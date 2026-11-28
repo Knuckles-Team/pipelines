@@ -223,3 +223,7 @@ Each row names its test. The repository pre-commit and pre-push hooks and the pu
 - `SCION-CONNECTOR-CONTROL-R916.2` provides the declaration builders the surface gate reads (`PIPE-GATES-R014.5`); contract `contracts/connector-surface-declarations.md`.
 - `SCION-CONNECTOR-CONTROL-R916.8` provides the prompt agent-definition fields (`PIPE-GATES-R014.3`).
 - `MEDULLA-SRC-AUTH-R001` resolves routing from the data locations (`PIPE-GATES-R014.7`).
+
+### First-try release gate (`PIPE-GATES-R107`)
+
+Delivered last, after the usability rows `ARBORA-FLEET-R092.1` to `.5`, the suite `ARBORA-FLEET-R093` and the harness `ARBORA-FLEET-R094`. One hook `mcp-first-try` in `pipelines_hooks/mcp_first_try/` holds a pure `verdict` over the report, the declared configuration and the previous release report, plus a transition table for the run states. The seam is the contract `contracts/mcp-first-try-report.md`. The release workflow runs the hook and attaches the report. The 0.90 threshold is recorded in `research.md`.

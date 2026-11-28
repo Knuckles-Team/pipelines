@@ -53,3 +53,10 @@
   - servicenow-api: `SdkAuthModel.password`
   - servicenow-api: `SdkAuthModel.list_credentials`
   - vaultwarden-mcp: `ResolvedProviderRuntime.credentials`
+
+## First-try release threshold (PIPE-GATES-R107)
+
+- Unknown: what first-try pass rate on a small local model shows that the door is usable without operator hints.
+- Finding: the suite holds one or more tasks for every operation family, and a task that fails on the first try means a person would have to read documentation or retry. A rate of 0.90 allows one failure in ten tasks, which the failure-kind counts can then explain; a lower bar would hide a whole capability area, because areas hold about a tenth of the tasks.
+- Decision: the threshold is 0.90 on the `reference` profile, declared in `.config/mcp-first-try.toml` so a repository can raise it but the gate refuses a value outside 0 to 1. The gate also refuses a regression against the last release, so the bar only moves up in practice.
+- Decision: CI replays recorded transcripts and never calls a model, so the gate stays deterministic; the model run happens on a dedicated runner before release.
