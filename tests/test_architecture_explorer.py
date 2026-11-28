@@ -1767,7 +1767,7 @@ setTimeout(async()=>{
    evidence.push({id,bar,counts,topLevel:topLevel.has(id),baseHeight,expectedHeight,originalBottom});
   }
   if(a.selected==='root'&&window.innerWidth>1000){
-   const headings=['People and Clients','Front Ends','Arbora Door','Agent Control Plane and Skills','Engine Core, Connectors and Sources'].map(text=>window.__allPaint.find(p=>p.text===text));
+   const headings=['People and Clients','Front Ends','Embedded City','Arbora Door','Agent Control Plane and Skills','Engine Core, Connectors and Sources'].map(text=>window.__allPaint.find(p=>p.text===text));
    if(headings.some(p=>!p)||new Set(headings.map(p=>p.font)).size!==1)throw Error('Overview headings must share one complete-label font size');
    for(const [id,role] of [['sdk','Connector SDK'],['au','Agent Harness'],['skills','Agent Skills'],['webui','Browser Experience'],['tui','TUI / CLI'],['geniusbot','Desktop GUI']]){
     const r=a.rect(id),x=(r[0]-a.cam.x)*a.cam.k,y=(r[1]-a.cam.y)*a.cam.k,w=r[2]*a.cam.k,h=r[3]*a.cam.k;
@@ -2836,7 +2836,7 @@ def test_arbora_city_is_a_core_front_end_part() -> None:
     model = json.loads((PKG / "model.json").read_text())
     registry = json.loads((PKG / "registry.json").read_text())
     city = next(node for node in model["children"] if node["id"] == "city")
-    assert (city["label"], city["repo"], city["layer"], city["band"]) == ("Arbora City", "arbora-city", "entry", 1)
+    assert (city["label"], city["repo"], city["layer"], city["band"]) == ("Arbora City", "arbora-city", "entry", 2)
     assert [c["id"] for c in city["children"]] == [
         "city.engine",
         "city.source",

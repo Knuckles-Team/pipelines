@@ -434,6 +434,120 @@
    "band": 1
   },
   {
+   "id": "geniusbot",
+   "label": "Axil",
+   "role": "Desktop GUI",
+   "desc": "Axil gives a local window onto the ecosystem. It sends operations to Arbora and shows the results. It reaches data only through Arbora.",
+   "layer": "entry",
+   "repo": "axil",
+   "fam": [
+    "desktop-client"
+   ],
+   "band": 1,
+   "children": [
+    {
+     "id": "geniusbot.backend",
+     "label": "Backend Integration",
+     "role": "adapter, registry, transport and errors",
+     "desc": "Existing desktop-client requirements for adapter, registry, transport and errors. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R001(\\.|$)",
+      "AXIL-CLIENT-R002(\\.|$)",
+      "AXIL-CLIENT-R003(\\.|$)",
+      "AXIL-CLIENT-R005(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.lifecycle",
+     "label": "Desktop Lifecycle",
+     "role": "workers, lazy panels, tray and streams",
+     "desc": "Existing desktop-client requirements for workers, lazy panels, tray and streams. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R004(\\.|$)",
+      "AXIL-CLIENT-R008(\\.|$)",
+      "AXIL-CLIENT-R010(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.approvals",
+     "label": "Governed Approvals",
+     "role": "backend approval authority",
+     "desc": "Existing desktop-client requirements for backend approval authority. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R006(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.terminal",
+     "label": "Embedded Terminal",
+     "role": "terminal sandbox",
+     "desc": "Existing desktop-client requirements for terminal sandbox. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R007(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.panels",
+     "label": "Operator Panels",
+     "role": "voice, specialists and finance",
+     "desc": "Existing desktop-client requirements for voice, specialists and finance. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R009(\\.|$)",
+      "AXIL-CLIENT-R011(\\.|$)",
+      "AXIL-CLIENT-R014(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.packaging",
+     "label": "Packaging",
+     "role": "manifest and distribution",
+     "desc": "Existing desktop-client requirements for manifest and distribution. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R012(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.tokens",
+     "label": "Design Tokens",
+     "role": "generated colors",
+     "desc": "Existing desktop-client requirements for generated colors. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R013(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.docs",
+     "label": "Documentation and Guardrails",
+     "role": "skills, docs and shared hooks",
+     "desc": "Existing desktop-client requirements for skills, docs and shared hooks. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R015(\\.|$)",
+      "AXIL-CLIENT-R016(\\.|$)",
+      "AXIL-CLIENT-R017(\\.|$)",
+      "AXIL-CLIENT-R018(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.runs",
+     "label": "Run Inspection",
+     "role": "read-only harness surface",
+     "desc": "Existing desktop-client requirements for read-only harness surface. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R019(\\.|$)"
+     ]
+    },
+    {
+     "id": "geniusbot.quality",
+     "label": "Source Quality",
+     "role": "source-quality obligations",
+     "desc": "Existing desktop-client requirements for source-quality obligations. Delivery state comes from the owning spec rows.",
+     "ids": [
+      "AXIL-CLIENT-R020(\\.|$)"
+     ]
+    }
+   ]
+  },
+  {
    "id": "tui",
    "label": "Tuig",
    "role": "TUI / CLI",
@@ -550,217 +664,6 @@
    "band": 1
   },
   {
-   "id": "geniusbot",
-   "label": "Axil",
-   "role": "Desktop GUI",
-   "desc": "Axil gives a local window onto the ecosystem. It sends operations to Arbora and shows the results. It reaches data only through Arbora.",
-   "layer": "entry",
-   "repo": "axil",
-   "fam": [
-    "desktop-client"
-   ],
-   "band": 1,
-   "children": [
-    {
-     "id": "geniusbot.backend",
-     "label": "Backend Integration",
-     "role": "adapter, registry, transport and errors",
-     "desc": "Existing desktop-client requirements for adapter, registry, transport and errors. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R001(\\.|$)",
-      "AXIL-CLIENT-R002(\\.|$)",
-      "AXIL-CLIENT-R003(\\.|$)",
-      "AXIL-CLIENT-R005(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.lifecycle",
-     "label": "Desktop Lifecycle",
-     "role": "workers, lazy panels, tray and streams",
-     "desc": "Existing desktop-client requirements for workers, lazy panels, tray and streams. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R004(\\.|$)",
-      "AXIL-CLIENT-R008(\\.|$)",
-      "AXIL-CLIENT-R010(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.approvals",
-     "label": "Governed Approvals",
-     "role": "backend approval authority",
-     "desc": "Existing desktop-client requirements for backend approval authority. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R006(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.terminal",
-     "label": "Embedded Terminal",
-     "role": "terminal sandbox",
-     "desc": "Existing desktop-client requirements for terminal sandbox. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R007(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.panels",
-     "label": "Operator Panels",
-     "role": "voice, specialists and finance",
-     "desc": "Existing desktop-client requirements for voice, specialists and finance. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R009(\\.|$)",
-      "AXIL-CLIENT-R011(\\.|$)",
-      "AXIL-CLIENT-R014(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.packaging",
-     "label": "Packaging",
-     "role": "manifest and distribution",
-     "desc": "Existing desktop-client requirements for manifest and distribution. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R012(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.tokens",
-     "label": "Design Tokens",
-     "role": "generated colors",
-     "desc": "Existing desktop-client requirements for generated colors. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R013(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.docs",
-     "label": "Documentation and Guardrails",
-     "role": "skills, docs and shared hooks",
-     "desc": "Existing desktop-client requirements for skills, docs and shared hooks. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R015(\\.|$)",
-      "AXIL-CLIENT-R016(\\.|$)",
-      "AXIL-CLIENT-R017(\\.|$)",
-      "AXIL-CLIENT-R018(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.runs",
-     "label": "Run Inspection",
-     "role": "read-only harness surface",
-     "desc": "Existing desktop-client requirements for read-only harness surface. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R019(\\.|$)"
-     ]
-    },
-    {
-     "id": "geniusbot.quality",
-     "label": "Source Quality",
-     "role": "source-quality obligations",
-     "desc": "Existing desktop-client requirements for source-quality obligations. Delivery state comes from the owning spec rows.",
-     "ids": [
-      "AXIL-CLIENT-R020(\\.|$)"
-     ]
-    }
-   ]
-  },
-  {
-   "id": "city",
-   "label": "Arbora City",
-   "role": "Ecosystem City",
-   "desc": "Arbora City shows the ecosystem as a living 3D city. Overstory and Axil embed it as one package. It gets its data only through Arbora, by way of a source the host provides.",
-   "layer": "entry",
-   "repo": "arbora-city",
-   "band": 1,
-   "children": [
-    {
-     "id": "city.engine",
-     "label": "City engine",
-     "role": "three.js renderer",
-     "desc": "The engine draws the city, its roads and its traffic. It holds no network code.",
-     "kw": "engine|three|render|camera|districts",
-     "fam": [
-      "render",
-      "runtime",
-      "performance",
-      "traffic"
-     ]
-    },
-    {
-     "id": "city.source",
-     "label": "Source contract",
-     "role": "CitySource and demo simulation",
-     "desc": "The source contract is how a host feeds the city. A labelled demo simulation runs when no host source is given.",
-     "kw": "source|contract|citysource|demo|simulation",
-     "fam": [
-      "source",
-      "mapping"
-     ]
-    },
-    {
-     "id": "city.embed",
-     "label": "Embed bundle",
-     "role": "prebuilt bundle for hosts",
-     "desc": "The embed bundle is a prebuilt build that web and desktop hosts load directly.",
-     "kw": "embed|bundle|host|web view",
-     "fam": [
-      "package"
-     ]
-    },
-    {
-     "id": "city.assets",
-     "label": "Asset kit",
-     "role": "versioned building and prop assets",
-     "desc": "The asset kit is a versioned set of models and textures for the city.",
-     "kw": "asset|kit|models|textures|version",
-     "fam": [
-      "kit"
-     ]
-    },
-    {
-     "id": "city.world",
-     "label": "World and interiors",
-     "role": "districts, buildings, rooms",
-     "desc": "The world is the city the graph becomes: districts, buildings, streets and the rooms inside buildings, grown deterministically from the mapped content.",
-     "kw": "world|district|building|street|interior|room",
-     "fam": [
-      "world",
-      "interiors"
-     ]
-    },
-    {
-     "id": "city.avatar",
-     "label": "Avatars",
-     "role": "people and agents in the city",
-     "desc": "Avatars show people and agents moving through the city.",
-     "kw": "avatar|character|walk",
-     "fam": [
-      "avatar"
-     ]
-    },
-    {
-     "id": "city.control",
-     "label": "Controls and access",
-     "role": "navigation, input, accessibility",
-     "desc": "Controls move the viewer through the city by pointer, keyboard and touch. Accessibility keeps every control and every place reachable without a mouse or sight.",
-     "kw": "control|input|navigation|keyboard|accessib",
-     "fam": [
-      "control",
-      "accessibility"
-     ]
-    },
-    {
-     "id": "city.audio",
-     "label": "Audio",
-     "role": "city sound",
-     "desc": "Audio gives the city ambient and event sound, and it can be muted.",
-     "kw": "audio|sound|mute",
-     "fam": [
-      "audio"
-     ]
-    }
-   ]
-  },
-  {
    "id": "messaging",
    "label": "Messaging",
    "role": "Chat + Voice Channels, Hosted by Arbora",
@@ -863,6 +766,103 @@
     }
    ],
    "band": 1
+  },
+  {
+   "id": "city",
+   "label": "Arbora City",
+   "role": "Ecosystem City",
+   "desc": "Arbora City shows the ecosystem as a living 3D city. Overstory and Axil embed it as one package. It gets its data only through Arbora, by way of a source the host provides.",
+   "layer": "entry",
+   "repo": "arbora-city",
+   "band": 2,
+   "children": [
+    {
+     "id": "city.engine",
+     "label": "City engine",
+     "role": "three.js renderer",
+     "desc": "The engine draws the city, its roads and its traffic. It holds no network code.",
+     "kw": "engine|three|render|camera|districts",
+     "fam": [
+      "render",
+      "runtime",
+      "performance",
+      "traffic"
+     ]
+    },
+    {
+     "id": "city.source",
+     "label": "Source contract",
+     "role": "CitySource and demo simulation",
+     "desc": "The source contract is how a host feeds the city. A labelled demo simulation runs when no host source is given.",
+     "kw": "source|contract|citysource|demo|simulation",
+     "fam": [
+      "source",
+      "mapping"
+     ]
+    },
+    {
+     "id": "city.embed",
+     "label": "Embed bundle",
+     "role": "prebuilt bundle for hosts",
+     "desc": "The embed bundle is a prebuilt build that web and desktop hosts load directly.",
+     "kw": "embed|bundle|host|web view",
+     "fam": [
+      "package"
+     ]
+    },
+    {
+     "id": "city.assets",
+     "label": "Asset kit",
+     "role": "versioned building and prop assets",
+     "desc": "The asset kit is a versioned set of models and textures for the city.",
+     "kw": "asset|kit|models|textures|version",
+     "fam": [
+      "kit"
+     ]
+    },
+    {
+     "id": "city.world",
+     "label": "World and interiors",
+     "role": "districts, buildings, rooms",
+     "desc": "The world is the city the graph becomes: districts, buildings, streets and the rooms inside buildings, grown deterministically from the mapped content.",
+     "kw": "world|district|building|street|interior|room",
+     "fam": [
+      "world",
+      "interiors"
+     ]
+    },
+    {
+     "id": "city.avatar",
+     "label": "Avatars",
+     "role": "people and agents in the city",
+     "desc": "Avatars show people and agents moving through the city.",
+     "kw": "avatar|character|walk",
+     "fam": [
+      "avatar"
+     ]
+    },
+    {
+     "id": "city.control",
+     "label": "Controls and access",
+     "role": "navigation, input, accessibility",
+     "desc": "Controls move the viewer through the city by pointer, keyboard and touch. Accessibility keeps every control and every place reachable without a mouse or sight.",
+     "kw": "control|input|navigation|keyboard|accessib",
+     "fam": [
+      "control",
+      "accessibility"
+     ]
+    },
+    {
+     "id": "city.audio",
+     "label": "Audio",
+     "role": "city sound",
+     "desc": "Audio gives the city ambient and event sound, and it can be muted.",
+     "kw": "audio|sound|mute",
+     "fam": [
+      "audio"
+     ]
+    }
+   ]
   },
   {
    "id": "arbora",
@@ -2021,7 +2021,7 @@
      ]
     }
    ],
-   "band": 2,
+   "band": 3,
    "scale": 1.7,
    "direction": "RIGHT"
   },
@@ -2302,7 +2302,7 @@
      ]
     }
    ],
-   "band": 3,
+   "band": 4,
    "scale": 1.1
   },
   {
@@ -2396,7 +2396,7 @@
      ]
     }
    ],
-   "band": 3
+   "band": 4
   },
   {
    "id": "sources",
@@ -2408,7 +2408,7 @@
    ],
    "external": true,
    "layer": "person",
-   "band": 4
+   "band": 5
   },
   {
    "id": "connectors",
@@ -3837,7 +3837,7 @@
      ]
     }
    ],
-   "band": 4,
+   "band": 5,
    "scale": 1.7,
    "aspect": 0.75
   },
@@ -4321,7 +4321,7 @@
      ]
     }
    ],
-   "band": 4,
+   "band": 5,
    "scale": 1.15,
    "fam": [
     "centralized-capabilities"
@@ -6584,7 +6584,7 @@
      ]
     }
    ],
-   "band": 4,
+   "band": 5,
    "scale": 2.0
   },
   {
@@ -6732,7 +6732,7 @@
      "desc": "The organization site publishes Canopy at its architecture address. It rebuilds the page on every merge to main and at least every 30 minutes."
     }
    ],
-   "band": 4,
+   "band": 5,
    "edges": [
     [
      "pipe.site",
@@ -6752,109 +6752,110 @@
  "bands": [
   "People and clients",
   "Front ends",
+  "Embedded city",
   "Arbora door",
   "Agent control plane and skills",
   "Engine core, connectors and sources"
  ],
  "fixed_layout": {
   "w": 3360,
-  "h": 1830,
+  "h": 2060,
   "kids": {
    "people": [
-    1540,
+    1512,
     90,
     336,
     110
    ],
    "clients": [
-    2660,
+    2604,
     90,
-    420,
+    672,
     110
    ],
    "webui": [
-    1008,
+    980,
     290,
-    322,
-    150
-   ],
-   "tui": [
-    1372,
-    290,
-    322,
+    320,
     150
    ],
    "geniusbot": [
-    1736,
+    1340,
     290,
-    322,
+    320,
+    150
+   ],
+   "tui": [
+    1700,
+    290,
+    320,
     150
    ],
    "messaging": [
-    2464,
+    2060,
     290,
-    322,
+    320,
+    150
+   ],
+   "city": [
+    980,
+    520,
+    680,
     150
    ],
    "arbora": [
     980,
-    520,
+    750,
     1400,
     280
    ],
    "au": [
-    1008,
-    880,
-    784,
+    980,
+    1110,
+    680,
     150
    ],
    "skills": [
-    1904,
-    880,
-    476,
+    1700,
+    1110,
+    680,
     150
    ],
    "root.unmapped": [
     2604,
-    880,
+    1110,
     672,
     150
    ],
    "connectors": [
     56,
-    470,
+    700,
     728,
     700
    ],
    "sources": [
     56,
-    1240,
+    1470,
     336,
     150
    ],
    "sdk": [
     448,
-    1240,
+    1470,
     336,
     150
    ],
    "eg": [
     980,
-    1100,
+    1330,
     1400,
     700
    ],
    "pipelines": [
     2604,
-    1160,
+    1390,
     672,
     280
-   ],
-   "city": [
-    2100,
-    290,
-    322,
-    150
    ]
   },
   "edges": [
@@ -6864,50 +6865,26 @@
     "label": "asks",
     "pts": [
      [
-      1708,
+      1680,
       200
      ],
      [
-      1708,
+      1680,
       245
      ],
      [
-      1169,
+      1140,
       245
      ],
      [
-      1169,
+      1140,
       290
      ]
     ],
     "lp": [
-     1414,
+     1410,
      232
     ]
-   },
-   {
-    "from": "people",
-    "to": "tui",
-    "label": "commands",
-    "pts": [
-     [
-      1708,
-      200
-     ],
-     [
-      1708,
-      245
-     ],
-     [
-      1533,
-      245
-     ],
-     [
-      1533,
-      290
-     ]
-    ],
-    "lp": null
    },
    {
     "from": "people",
@@ -6915,19 +6892,43 @@
     "label": "operates",
     "pts": [
      [
-      1708,
+      1680,
       200
      ],
      [
-      1708,
+      1680,
       245
      ],
      [
-      1897,
+      1500,
       245
      ],
      [
-      1897,
+      1500,
+      290
+     ]
+    ],
+    "lp": null
+   },
+   {
+    "from": "people",
+    "to": "tui",
+    "label": "commands",
+    "pts": [
+     [
+      1680,
+      200
+     ],
+     [
+      1680,
+      245
+     ],
+     [
+      1860,
+      245
+     ],
+     [
+      1860,
       290
      ]
     ],
@@ -6939,43 +6940,62 @@
     "label": "chats",
     "pts": [
      [
-      1708,
+      1680,
       200
      ],
      [
-      1708,
+      1680,
       245
      ],
      [
-      2625,
+      2220,
       245
      ],
      [
-      2625,
+      2220,
       290
      ]
     ],
     "lp": [
-     2166,
+     1950,
      232
     ]
    },
    {
     "from": "webui",
-    "to": "arbora",
-    "label": "typed operations",
+    "to": "city",
+    "label": "built on",
     "pts": [
      [
-      1169,
+      1140,
       440
      ],
      [
-      1169,
+      1140,
       520
      ]
     ],
     "lp": [
-     1169,
+     1140,
+     480
+    ]
+   },
+   {
+    "from": "geniusbot",
+    "to": "city",
+    "label": "built on",
+    "pts": [
+     [
+      1500,
+      440
+     ],
+     [
+      1500,
+      520
+     ]
+    ],
+    "lp": [
+     1500,
      480
     ]
    },
@@ -6985,97 +7005,16 @@
     "label": "A2A / REST",
     "pts": [
      [
-      1533,
+      1860,
       440
      ],
      [
-      1533,
-      520
+      1860,
+      750
      ]
     ],
     "lp": [
-     1533,
-     480
-    ]
-   },
-   {
-    "from": "geniusbot",
-    "to": "arbora",
-    "label": "operations",
-    "pts": [
-     [
-      1897,
-      440
-     ],
-     [
-      1897,
-      520
-     ]
-    ],
-    "lp": [
-     1897,
-     480
-    ]
-   },
-   {
-    "from": "webui",
-    "to": "city",
-    "label": "built on",
-    "pts": [
-     [
-      1100,
-      440
-     ],
-     [
-      1100,
-      462
-     ],
-     [
-      2161,
-      462
-     ],
-     [
-      2161,
-      440
-     ]
-    ],
-    "lp": [
-     1630,
-     462
-    ]
-   },
-   {
-    "from": "geniusbot",
-    "to": "city",
-    "label": "built on",
-    "pts": [
-     [
-      2058,
-      365
-     ],
-     [
-      2100,
-      365
-     ]
-    ],
-    "lp": null
-   },
-   {
-    "from": "city",
-    "to": "arbora",
-    "label": "typed operations",
-    "pts": [
-     [
-      2261,
-      440
-     ],
-     [
-      2261,
-      520
-     ]
-    ],
-    "lp": [
-     2261,
+     1860,
      480
     ]
    },
@@ -7085,21 +7024,36 @@
     "label": "messages",
     "pts": [
      [
-      2625,
+      2220,
       440
      ],
      [
-      2625,
-      660
-     ],
-     [
-      2380,
-      660
+      2220,
+      750
      ]
     ],
     "lp": [
-     2625,
-     560
+     2220,
+     480
+    ]
+   },
+   {
+    "from": "city",
+    "to": "arbora",
+    "label": "typed operations",
+    "pts": [
+     [
+      1320,
+      670
+     ],
+     [
+      1320,
+      750
+     ]
+    ],
+    "lp": [
+     1320,
+     710
     ]
    },
    {
@@ -7108,21 +7062,21 @@
     "label": "MCP / REST / A2A",
     "pts": [
      [
-      2870,
+      2940,
       200
      ],
      [
-      2870,
-      660
+      2940,
+      890
      ],
      [
       2380,
-      660
+      890
      ]
     ],
     "lp": [
-     2625,
-     645
+     2660,
+     875
     ]
    },
    {
@@ -7132,16 +7086,16 @@
     "pts": [
      [
       980,
-      660
+      890
      ],
      [
       784,
-      660
+      890
      ]
     ],
     "lp": [
      882,
-     645
+     875
     ]
    },
    {
@@ -7150,17 +7104,17 @@
     "label": "run plans",
     "pts": [
      [
-      1400,
-      800
+      1320,
+      1030
      ],
      [
-      1400,
-      880
+      1320,
+      1110
      ]
     ],
     "lp": [
-     1400,
-     840
+     1320,
+     1070
     ]
    },
    {
@@ -7169,17 +7123,17 @@
     "label": "find / load",
     "pts": [
      [
-      2142,
-      800
+      2040,
+      1030
      ],
      [
-      2142,
-      880
+      2040,
+      1110
      ]
     ],
     "lp": [
-     2142,
-     840
+     2040,
+     1070
     ]
    },
    {
@@ -7188,17 +7142,17 @@
     "label": "facts, decisions",
     "pts": [
      [
-      1400,
-      1030
+      1320,
+      1260
      ],
      [
-      1400,
-      1100
+      1320,
+      1330
      ]
     ],
     "lp": [
-     1400,
-     1065
+     1320,
+     1295
     ]
    },
    {
@@ -7208,16 +7162,16 @@
     "pts": [
      [
       224,
-      1240
+      1470
      ],
      [
       224,
-      1170
+      1400
      ]
     ],
     "lp": [
      224,
-     1205
+     1435
     ]
    },
    {
@@ -7227,16 +7181,16 @@
     "pts": [
      [
       616,
-      1170
+      1400
      ],
      [
       616,
-      1240
+      1470
      ]
     ],
     "lp": [
      616,
-     1205
+     1435
     ]
    },
    {
@@ -7246,16 +7200,16 @@
     "pts": [
      [
       784,
-      1315
+      1545
      ],
      [
       980,
-      1315
+      1545
      ]
     ],
     "lp": [
      882,
-     1300
+     1530
     ]
    },
    {
@@ -7265,16 +7219,16 @@
     "pts": [
      [
       2604,
-      1300
+      1530
      ],
      [
       2380,
-      1300
+      1530
      ]
     ],
     "lp": [
      2492,
-     1285
+     1515
     ]
    }
   ],
@@ -7290,33 +7244,38 @@
     470
    ],
    [
-    "Arbora door",
+    "Embedded city",
     470,
-    840
+    700
    ],
    [
-    "Agent control plane and skills",
-    840,
+    "Arbora door",
+    700,
     1070
    ],
    [
-    "Engine core, connectors and sources",
+    "Agent control plane and skills",
     1070,
-    1830
+    1300
+   ],
+   [
+    "Engine core, connectors and sources",
+    1300,
+    2060
    ]
   ],
   "zones": [
    [
     "External systems and connectors",
     28,
-    450,
+    680,
     784,
     960
    ],
    [
     "Delivery",
     2576,
-    1130,
+    1360,
     728,
     330
    ]
