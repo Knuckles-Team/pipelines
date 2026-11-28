@@ -232,7 +232,7 @@ jobs:
           name=$(node -p "require('./package.json').name")
           path=${WORKFLOW_REF#"$REPOSITORY"/.github/workflows/}
           file=${path%%@*}
-          if timeout 120 npm trust github "$name" --repo "$REPOSITORY" --file "$file" --yes < /dev/null; then
+          if timeout 120 npm trust github "$name" --repo "$REPOSITORY" --file "$file" --allow-publish --yes < /dev/null; then
             echo "Registered $REPOSITORY $file as the trusted publisher of $name."
           else
             echo "::warning::TRUSTED_PUBLISHER_UNREGISTERED: npm refused to register the trusted publisher with a token. On npmjs.com open $name, Settings, Trusted publishing, and add GitHub Actions for $REPOSITORY with workflow $file. Later releases need it."

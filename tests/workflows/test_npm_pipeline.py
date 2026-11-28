@@ -78,7 +78,12 @@ def test_the_lane_registers_the_trusted_publisher_after_the_first_publish_and_wa
     # spec: PIPE-RELEASE-R033.3
     step = _steps()["Register the trusted publisher"]
     assert step["if"] == "steps.mode.outputs.mode == 'first'"
-    assert "npm trust github" in step["run"] and "--file" in step["run"] and "--yes" in step["run"]
+    assert (
+        "npm trust github" in step["run"]
+        and "--allow-publish" in step["run"]
+        and "--file" in step["run"]
+        and "--yes" in step["run"]
+    )
     assert "TRUSTED_PUBLISHER_UNREGISTERED" in step["run"] and "exit 1" not in step["run"]
     assert "^11.10.0" in _steps()["Detect the publish mode"]["run"]
 
