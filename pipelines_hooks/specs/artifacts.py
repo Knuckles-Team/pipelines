@@ -149,13 +149,13 @@ def check_quickstart(spec_dir: Path, requirements: str) -> list[str]:
 
 
 def check_research(spec_dir: Path, plan: str) -> list[str]:
-    """``research.md`` exists exactly when Phase 0 lists unknowns."""
+    """``research.md`` exists whenever Phase 0 lists unknowns; readiness (PIPE-READINESS) requires it for every spec."""
     body = section(plan, "Phase 0")
     unknowns = bool(body) and not NO_UNKNOWNS_RE.match(body) and not body.startswith("[")
     present = (spec_dir / "research.md").is_file()
     if unknowns and not present:
         return ["plan.md: Phase 0 lists unknowns and research.md is missing"]
-    return ["plan.md: research.md exists but Phase 0 lists no unknowns"] if present and not unknowns else []
+    return []
 
 
 def check_artifacts(spec_dir: Path, texts: Mapping[str, str]) -> list[str]:

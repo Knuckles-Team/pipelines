@@ -1,0 +1,228 @@
+"""spec-readiness: a thick spec has grounding, row shape, a failure-mode matrix and a closed review."""
+
+from __future__ import annotations
+
+import datetime
+from pathlib import Path
+
+import pytest
+
+from pipelines_hooks.specs import readiness, standard
+
+ROW = (
+    "| `X-A-R001` | **Answer.** Trigger: When a caller asks. Outcome: the answer is returned. Refuses: BAD_INPUT. "
+    "Caller chain: `a.py:run` to `b.py:answer`. Shape: add `answer` in `b.py`. Depends: none. | `tests/t.py::test_a` |\n"
+)
+CELL = "n/a: nothing to do here"
+MATRIX = (
+    "## Failure modes\n\n| " + " | ".join(readiness.FM_COLUMNS) + " |\n|" + "---|" * 9 + "\n"
+    "| `X-A-R001` | X-A-R001 | " + " | ".join([CELL] * 7) + " |\n"
+)
+RESEARCH = (
+    """# X-A — Research
+
+## Grounding
+
+- Caller: `a.py:12` calls it.
+
+## Assumptions
+
+- A-1: It works. Status: resolved-by-fact `a.py:12`. Decision: use it.
+- A-2: Callers retry. Status: decided D-1. Decision: idempotent.
+
+## Gap sweep
+
+"""
+    + "".join(f"- {k}: X-A-R001\n" for k in readiness.GAP_ITEMS)
+    + """
+## Contradictions
+
+"""
+    + "".join(f"- {s}: none found\n" for s in readiness.CONTRADICTION_SCOPES)
+    + """- C-1: Two rows differ. Resolution: decided D-2.
+
+## Alternatives
+
+- Another store. Rejected: it adds a second owner.
+
+## Review
+
+- Author: agent-one
+- Reviewer: agent-two
+- R-1: a gap. Closed by: X-A-R001
+"""
+)
+FILES = {
+    "requirements.md": "| ID | Requirement | Acceptance |\n|---|---|---|\n" + ROW,
+    "test-spec.md": "# Test contract\n\n| T-1 | X-A-R001 | Unit | in | out |\n\n" + MATRIX,
+    "research.md": RESEARCH,
+    "data-model.md": "# Data model\n",
+}
+
+
+def _spec(tmp: Path, **change: str) -> Path:
+    spec = tmp / "specs" / "a"
+    spec.mkdir(parents=True)
+    for name, text in {**FILES, **change}.items():
+        (spec / name).write_text(text)
+    return spec
+
+
+def _ids(spec: Path) -> list[str]:
+    return [f.split()[0] for f in readiness.check_readiness(spec)]
+
+
+def test_a_conforming_spec_is_clean(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.1
+    # spec: PIPE-READINESS-R001
+    assert readiness.check_readiness(_spec(tmp_path)) == []
+
+
+def test_missing_section_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.1
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("## Alternatives", "## Other")})
+    found = readiness.check_readiness(spec)
+    assert any(f.startswith("READY-SECTION research.md: missing section '## Alternatives'") for f in found)
+    empty = _spec(tmp_path / "e", **{"research.md": ""})
+    assert sum(f.startswith("READY-SECTION") for f in readiness.check_readiness(empty)) == 6
+
+
+def test_grounding_entry_without_citation_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.2
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("`a.py:12` calls it", "somebody calls it")})
+    assert _ids(spec) == ["READY-GROUNDING-CITE"]
+
+
+def test_open_assumption_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.3
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Status: decided D-1", "Status: open")})
+    assert _ids(spec) == ["READY-ASSUMPTION-OPEN"]
+    nocite = _spec(
+        tmp_path / "n", **{"research.md": RESEARCH.replace("resolved-by-fact `a.py:12`", "resolved-by-fact")}
+    )
+    assert _ids(nocite) == ["READY-ASSUMPTION-SHAPE"]
+
+
+def test_gap_sweep_item_missing_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.4
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("- deploy: X-A-R001\n", "")})
+    assert _ids(spec) == ["READY-GAP-ITEM"]
+    unknown = _spec(tmp_path / "u", **{"research.md": RESEARCH.replace("- docs: X-A-R001", "- docs: X-A-R999")})
+    assert _ids(unknown) == ["READY-GAP-ROW"]
+    bare = _spec(tmp_path / "b", **{"research.md": RESEARCH.replace("- docs: X-A-R001", "- docs: n/a")})
+    assert _ids(bare) == ["READY-GAP-ITEM"]
+
+
+def test_unresolved_contradiction_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.5
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Resolution: decided D-2", "Resolution: later")})
+    assert _ids(spec) == ["READY-CONTRA-OPEN"]
+    scope = _spec(tmp_path / "s", **{"research.md": RESEARCH.replace("- constitution: none found\n", "")})
+    assert _ids(scope) == ["READY-CONTRA-SCOPE"]
+
+
+def test_alternative_without_rejection_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.6
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Rejected: it adds", "Because it adds")})
+    assert _ids(spec) == ["READY-ALT"]
+
+
+def test_review_open_and_same_reviewer_fail(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.7
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Closed by: X-A-R001", "")})
+    assert _ids(spec) == ["READY-REVIEW-OPEN"]
+    same = _spec(tmp_path / "s", **{"research.md": RESEARCH.replace("agent-two", "agent-one")})
+    assert _ids(same) == ["READY-REVIEW-REVIEWER"]
+    pending = _spec(tmp_path / "p", **{"research.md": RESEARCH.replace("agent-two", "pending")})
+    assert _ids(pending) == ["READY-REVIEW-REVIEWER"]
+
+
+def test_failure_mode_matrix_gaps_fail(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.8
+    missing = _spec(
+        tmp_path,
+        **{"test-spec.md": FILES["test-spec.md"].replace("| `X-A-R001` | X-A-R001 |", "| `X-A-R002` | X-A-R001 |")},
+    )
+    assert "READY-FM-MISSING" in _ids(missing)
+    empty = _spec(tmp_path / "e", **{"test-spec.md": FILES["test-spec.md"].replace(CELL, "", 1)})
+    found = readiness.check_readiness(empty)
+    assert found == [
+        "READY-FM-CELL X-A-R001 test-spec.md: column 'Missing dependency' needs a row ID or 'n/a: <reason>'"
+    ]
+    unknown = _spec(
+        tmp_path / "u", **{"test-spec.md": FILES["test-spec.md"].replace("| X-A-R001 | n/a", "| X-A-R777 | n/a", 1)}
+    )
+    assert _ids(unknown) == ["READY-FM-REF"]
+    none = _spec(tmp_path / "n", **{"test-spec.md": "# Test contract\n\n| T-1 | X-A-R001 | Unit | in | out |\n"})
+    assert "READY-FM-MISSING" in _ids(none)
+
+
+def test_row_without_test_spec_entry_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.9
+    spec = _spec(
+        tmp_path, **{"test-spec.md": FILES["test-spec.md"].replace("| T-1 | X-A-R001 | Unit | in | out |\n", "")}
+    )
+    assert _ids(spec) == ["READY-TEST-ENTRY"]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "hook"),
+    [
+        ("Trigger: When a caller asks. ", "", "READY-ROW-TRIGGER"),
+        ("Outcome: the answer is returned. ", "", "READY-ROW-OUTCOME"),
+        ("Outcome: the answer is returned.", "Outcome: it returns; and it logs.", "READY-ROW-OUTCOME"),
+        ("Outcome: the answer is returned.", "Outcome: it returns. It also logs.", "READY-ROW-OUTCOME"),
+        ("Refuses: BAD_INPUT.", "Refuses: bad.", "READY-ROW-REFUSES"),
+    ],
+)
+def test_row_shape_fails(tmp_path: Path, old: str, new: str, hook: str) -> None:
+    # spec: PIPE-READINESS-R001.10
+    spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"].replace(old, new)})
+    assert _ids(spec) == [hook]
+
+
+def test_lifecycle_without_state_machine_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.11
+    row = FILES["requirements.md"].replace("Shape:", "Lifecycle: order. Shape:")
+    spec = _spec(tmp_path, **{"requirements.md": row})
+    assert _ids(spec) == ["READY-LIFECYCLE"]
+    machine = (
+        "## State machine: order\n\n| From | Event | To |\n|---|---|---|\n| new | pay | paid |\n\n"
+        "Initial: new\nTerminal: paid\nRefusal: ILLEGAL_EDGE\nIllegal pairs: paid to new\n"
+    )
+    ok = _spec(tmp_path / "ok", **{"requirements.md": row, "data-model.md": machine})
+    assert readiness.check_readiness(ok) == []
+    partial = _spec(
+        tmp_path / "p", **{"requirements.md": row, "data-model.md": machine.replace("Illegal pairs: paid to new\n", "")}
+    )
+    assert _ids(partial) == ["READY-LIFECYCLE"]
+
+
+def test_row_without_depends_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.12
+    spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"].replace("Depends: none. ", "")})
+    assert _ids(spec) == ["READY-DEPENDS"]
+
+
+def test_touched_spec_blocks_and_untouched_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # spec: PIPE-READINESS-R002
+    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Status: decided D-1", "Status: open")})
+    monkeypatch.setenv(standard.READINESS_ENV, "1")
+    touched = {"specs/a/research.md"}
+    blocking = standard.check_readiness(spec, tmp_path, touched)
+    assert blocking and not any(standard.ADVISORY_TAG in f or standard.STAGED_TAG in f for f in blocking)
+    assert all(standard.ADVISORY_TAG in f for f in standard.check_readiness(spec, tmp_path, set()))
+    monkeypatch.setenv(standard.READINESS_ENV, "0")
+    assert standard.READINESS_BLOCKING_FROM > datetime.date(2026, 11, 1)
+    staged = standard.check_readiness(spec, tmp_path, touched)
+    after = datetime.date.today() >= standard.READINESS_BLOCKING_FROM
+    assert all((standard.STAGED_TAG in f) != after for f in staged)
+    found = [f"spec-standard: specs/a: {m}" for m in blocking + ["x"]]
+    assert "1 of 1 spec(s) non-conforming" in standard.readiness_summary(tmp_path, [spec], found)
+
+
+def test_skeleton_has_every_section() -> None:
+    # spec: PIPE-READINESS-R003
+    text = (Path(__file__).resolve().parent.parent / "templates" / "spec" / "research.md").read_text()
+    assert all(f"## {name}" in text for name in readiness.SECTIONS)
+    assert all(f"- {k}:" in text for k in readiness.GAP_ITEMS)

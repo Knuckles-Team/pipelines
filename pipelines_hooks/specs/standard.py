@@ -10,6 +10,7 @@ for an untouched one. No baseline and no suppression.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -23,6 +24,7 @@ from pipelines_hooks.specs import (
     dependencies,
     narrative,
     placement,
+    readiness,
     row_paths,
 )
 from pipelines_hooks.specs.bindings import test_bindings
@@ -183,6 +185,39 @@ def check_touched_rules(
     return out
 
 
+#: Readiness is staged: it only reports until this date, then a touched spec directory must conform.
+READINESS_BLOCKING_FROM = datetime.date(2026, 12, 15)
+#: Set to 1 to enforce readiness for a touched spec directory before the date.
+READINESS_ENV = "PIPELINES_READINESS_BLOCKING"
+STAGED_TAG = " (advisory: readiness staged)"
+
+
+def readiness_blocking() -> bool:
+    return os.environ.get(READINESS_ENV) == "1" or datetime.date.today() >= READINESS_BLOCKING_FROM
+
+
+def check_readiness(spec_dir: Path, root: Path | None, touched: set[str]) -> list[str]:
+    """Readiness findings (PIPE-READINESS): blocking for a touched spec directory, advisory otherwise."""
+    base = root or spec_dir.parent.parent
+    if not narrative.is_touched(touched, spec_dir, base, ""):
+        mark = ADVISORY_TAG
+    else:
+        mark = "" if readiness_blocking() else STAGED_TAG
+    return [m + mark for m in readiness.check_readiness(spec_dir)]
+
+
+def readiness_summary(root: Path, dirs: list[Path], found: list[str]) -> str:
+    """The staged per-repository count of spec directories that do not conform."""
+    bad = {d.name for d in dirs if any(f.startswith(f"spec-standard: specs/{d.name}: READY-") for f in found)}
+    blocking = {
+        d.name
+        for d in dirs
+        if any(f.startswith(f"spec-standard: specs/{d.name}: READY-") and ADVISORY_TAG not in f for f in found)
+    }
+    state = "blocking" if readiness_blocking() else f"staged, blocking from {READINESS_BLOCKING_FROM}"
+    return f"spec-readiness: {root.name}: {len(bad)} of {len(dirs)} spec(s) non-conforming, {len(blocking)} touched ({state})"
+
+
 def check_spec(
     spec_dir: Path,
     index: str,
@@ -197,6 +232,7 @@ def check_spec(
     texts = {n: _read(spec_dir / n) for n in ("spec.md", "requirements.md")}
     found += narrative.check_markers(spec_dir, texts)
     found += check_touched_rules(spec_dir, root, touched or set(), bindings, base_ref)
+    found += check_readiness(spec_dir, root, touched or set())
     if spec_id:
         found += check_id(spec_dir, spec_id)
     found += check_tombstones(spec_dir)
@@ -267,7 +303,9 @@ def main(argv: list[str]) -> int:
     ]
     if dirs:
         found += [f"spec-standard: {m}" for m in narrative.check_constitution(root)]
-    advisory = (ADVISORY_TAG, CONSTITUTION_MARK, dependencies.WARNING_MARK) + (() if args.tombstones else (TOMBSTONE,))
+    advisory = (ADVISORY_TAG, STAGED_TAG, CONSTITUTION_MARK, dependencies.WARNING_MARK) + (
+        () if args.tombstones else (TOMBSTONE,)
+    )
     findings = [f for f in found if not any(mark in f for mark in advisory)]
     if (root / "specs").is_dir():
         named = check_repository(root)
@@ -275,6 +313,8 @@ def main(argv: list[str]) -> int:
         findings += named
     for finding in found:
         print(finding if finding in findings else f"ADV {finding}")
+    if dirs:
+        print(readiness_summary(root, dirs, found))
     if findings:
         print(f"spec-standard: FAIL: {len(findings)} finding(s)")
         return 1

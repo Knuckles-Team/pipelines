@@ -77,14 +77,15 @@ def test_a_served_behaviour_row_needs_a_quickstart(tmp_path: Path) -> None:
     assert _check(_spec(tmp_path / "z"), PLAN_NONE, quoted) == []
 
 
-def test_research_exists_only_when_the_plan_lists_unknowns(tmp_path: Path) -> None:
+def test_research_is_required_when_the_plan_lists_unknowns_and_allowed_always(tmp_path: Path) -> None:
     # spec: PIPE-GATES-R044
     spec = _spec(tmp_path)
     unknown = PLAN_NONE.replace("no unknowns", "- Does the store accept the key?")
     assert any("research.md is missing" in f for f in _check(spec, unknown))
     (spec / "research.md").write_text("# Research\n")
     assert _check(spec, unknown) == []
-    assert any("lists no unknowns" in f for f in _check(spec, PLAN_NONE))
+    # PIPE-READINESS-R001.1 requires research.md for every spec, so it may exist with no unknowns.
+    assert _check(spec, PLAN_NONE) == []
 
 
 def test_a_checklist_is_required_before_landing(tmp_path: Path) -> None:

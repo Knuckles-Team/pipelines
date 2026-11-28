@@ -128,7 +128,10 @@ def root(tmp_path: Path) -> Path:
 
 def _run(root: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
     code = main(["--root", str(root)])
-    return code, capsys.readouterr().out
+    out = capsys.readouterr().out
+    # Readiness output (PIPE-READINESS) has its own tests in test_spec_readiness.py.
+    kept = [ln for ln in out.splitlines(keepends=True) if "READY-" not in ln and not ln.startswith("spec-readiness:")]
+    return code, "".join(kept)
 
 
 def test_clean(root, capsys):

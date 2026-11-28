@@ -301,6 +301,24 @@ Spec prose follows the MEDULLA-STE-Lite standard in [ste.md](ste.md):
 
 New and changed spec text must pass `ste-staged`. A repository opts in by adding `specs` to `[tool.pipelines_hooks.ste].paths`.
 
+## Spec readiness
+
+A spec is READY when it is thick: no assumption, gap or contradiction is left for the implementer. Every spec follows one formula, in this order, and `spec-standard` checks the structure of each step (PIPE-READINESS). The skeleton for `research.md` is `templates/spec/research.md`.
+
+1. **Grounding.** Before any row is written, `research.md` `## Grounding` lists every caller, entry point, data store, contract, existing row and cross-repository row the change touches. Each entry carries a `file:line` or a row ID. Find the other repositories' rows with `pipelines-hook spec-id-index`. Gate `READY-GROUNDING-CITE`.
+2. **Row shape.** Each non-rollup row holds `Trigger: When|While|If ...`, `Outcome:` (one sentence, one observable outcome), `Refuses: CODE_A, CODE_B.` (codes from the one taxonomy, or `Refuses: none.`), the bound test as `path::name`, and `Depends:`. Gates `READY-ROW-TRIGGER`, `READY-ROW-OUTCOME`, `READY-ROW-REFUSES`, `READY-DEPENDS`.
+3. **Failure-mode matrix.** `test-spec.md` holds `## Failure modes`, one table line per non-rollup row, with the columns `Row`, `Invalid input`, `Missing dependency`, `Concurrency or race`, `Partial failure`, `Retry and idempotency`, `Timeout or limit`, `Authz boundary`, `Upgrade, migration, rollback`. A cell is the ID of a covering row of the spec or `n/a: <reason>`; an empty cell is a finding. A row also needs a test-spec entry outside the matrix. Gates `READY-FM-MISSING`, `READY-FM-CELL`, `READY-FM-REF`, `READY-TEST-ENTRY`. There is no per-spec `failure-modes.md`.
+4. **Lifecycles.** A row for a lifecycle carries `Lifecycle: <name>`. `data-model.md` then holds `## State machine: <name>` with a `From | Event | To` edge table and the lines `Initial:`, `Terminal:`, `Refusal:` (the typed refusal) and `Illegal pairs:` (every state and event pair the table does not allow). Gate `READY-LIFECYCLE`.
+5. **Assumption ledger.** `## Assumptions` lists `- A-n: <statement>. Status: open | resolved-by-fact <citation> | decided D-n. Decision: <text>`. A spec is not READY with an `open` entry. Gates `READY-ASSUMPTION-OPEN`, `READY-ASSUMPTION-SHAPE`.
+6. **Gap sweep.** `## Gap sweep` answers `crud`, `consumers`, `config`, `docs`, `observability` (trace events, metrics), `security-privacy`, `performance`, `deploy` and `non-goals`, each with a row ID of the spec or `n/a: <reason>`. Gates `READY-GAP-ITEM`, `READY-GAP-ROW`.
+7. **Contradiction sweep.** `## Contradictions` has a line for each scope: `same-repo`, `cross-repo-index` (`pipelines-hook spec-id-index`), `constitution` and `ecosystem-boundaries`; each finding is `C-n ... Resolution: resolved <cite> | decided D-n`. Gates `READY-CONTRA-SCOPE`, `READY-CONTRA-OPEN`.
+8. **Alternatives.** `## Alternatives` lists each alternative with `Rejected: <reason>`. Gate `READY-ALT`.
+9. **Adversarial review.** A reviewer who is not the author runs the `spec-red-team` skill. `## Review` names `Author:` and `Reviewer:` (different, and not `pending`); each finding is `R-n ... Closed by: <row ID> | decided D-n`. Gates `READY-REVIEW-OPEN`, `READY-REVIEW-REVIEWER`.
+
+The six sections `Grounding`, `Assumptions`, `Gap sweep`, `Contradictions`, `Alternatives` and `Review` must exist and hold a real line (gate `READY-SECTION`). `research.md` therefore exists for every spec. Every `Depends:` ID must resolve, which the Dependencies check already enforces.
+
+*Rollout*: there is no baseline and no suppression. Until 2026-12-15 every readiness finding prints with the `ADV` prefix, and each run prints `spec-readiness: <repository>: N of M spec(s) non-conforming`. From that date a change that touches any file of a spec directory fails on every readiness finding of that directory; untouched directories stay advisory and keep counting. `PIPELINES_READINESS_BLOCKING=1` enforces it earlier. *Gate*: `spec-standard`, rows `PIPE-READINESS-R001` to `PIPE-READINESS-R003`.
+
 ## The gate
 
 `pipelines-hook spec-standard` checks each spec directory:
@@ -325,6 +343,7 @@ New and changed spec text must pass `ste-staged`. A repository opts in by adding
 | Templates | `.specify/templates/` differs from the vended templates (`spec-templates`) |
 | Index | `specs/README.md` does not list the spec |
 | Contract coverage | A touched spec's row cites another repository's row and no contract names the pair |
+| Readiness | A touched spec lacks a thick-spec element: the `research.md` sections, a failure-mode matrix line, a test-spec entry, the row shape, a state machine or a closed review (hook IDs `READY-*`; staged until 2026-12-15, then blocking for a touched directory) |
 | Third-party names | Authored `specs/**/*.md` text names a product or project on the denylist in `pipelines_hooks/specs/third_party_names.toml` |
 
 The clarification, file-set, title, ID, name, index and third-party checks always fail on a finding. The narrative, task-line, plan, analysis, checklist and status checks fail for a file the change touches, that is a staged file or a file that differs from the base revision, and are advisory for every other file. An advisory finding prints with the prefix `ADV` and does not change the exit code. An older spec is rewritten when it is next extended.
