@@ -6616,7 +6616,8 @@
        "role": "bounded checks",
        "desc": "Shared validation runs bounded checks. Required checks fail closed.",
        "fam": [
-        "shared-validation"
+        "shared-validation",
+        "spec-readiness"
        ]
       },
       {
