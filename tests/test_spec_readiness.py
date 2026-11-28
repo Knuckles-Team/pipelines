@@ -74,6 +74,7 @@ def _ids(spec: Path) -> list[str]:
 
 def test_a_conforming_spec_is_clean(tmp_path: Path) -> None:
     # spec: PIPE-READINESS-R001.1
+    # spec: PIPE-READINESS-R001
     assert readiness.check_readiness(_spec(tmp_path)) == []
 
 
