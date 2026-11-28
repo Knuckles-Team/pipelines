@@ -6,6 +6,9 @@ Provider: arbora ARBORA-FLEET-R094.5
 Provider: arbora ARBORA-FLEET-R094
 Provider: arbora ARBORA-FLEET-R093
 Consumer: pipelines PIPE-GATES-R107.1
+Consumer: pipelines PIPE-GATES-R107
+Consumer: pipelines PIPE-GATES-R107.4
+Consumer: pipelines PIPE-GATES-R107.5
 
 ## Wire shape
 
