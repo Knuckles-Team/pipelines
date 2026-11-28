@@ -39,7 +39,7 @@
 - cross-repo-index: none found; `PIPE-READINESS-` is a new prefix and no row of another repository uses it
 - constitution: none found against the gate articles
 - ecosystem-boundaries: none found; pipelines owns the spec standard and its gates
-- C-1: `check_research` failed a `research.md` with no unknowns, which readiness now requires. Resolution: decided D-1.
+- C-1: `PIPE-GATES-R044` said `research.md` exists exactly when Phase 0 lists unknowns, which readiness contradicts. Resolution: decided D-1; the R044 row text and its bound test name now say `research.md` is required with unknowns and allowed without.
 
 ## Alternatives
 
@@ -48,7 +48,24 @@
 - A baseline of non-conforming specs. Rejected: the owner rule is no ratchets; the count prints instead.
 - Judging row quality with a model. Rejected: the gate must be deterministic; judgement is the reviewer's step.
 
+## Decisions
+
+- D-1: `research.md` is required for every spec; `PIPE-GATES-R044` is reworded to match.
+- D-2: Rollout is staged to 2026-12-15, then a touched directory blocks. This is a dated grace period, not a baseline: nothing is listed or suppressed, an untouched directory keeps counting, and `PIPELINES_READINESS_BLOCKING=1` enforces earlier. The touched-only scope is the same as `PIPE-GATES-R044` and `PIPE-GATES-R045`; the date is the only addition, and it is a code constant so that moving it is a reviewed change. The rollback is a change of that constant; no per-run switch relaxes the gate.
+- D-3: The matrix lives in `test-spec.md`.
+- D-4: The lifecycle table lives in `data-model.md`.
+- D-5: The gate fails open when git cannot name the touched paths (an untouched directory is advisory); this is the existing behaviour of every touched-scope gate and the full CI run on the default branch is the backstop. Not changed here.
+- D-6: Independence of the reviewer is attested by the `Reviewer:` line, not proven; the gate checks it is present, not `pending` and different from the author, and judgement stays with the reviewer. A `D-n` named in a closure is not looked up; a follow-up row to verify it would need a decisions section format shared with every spec, so it is not added here.
+
 ## Review
 
 - Author: the authoring agent
-- Reviewer: pending
+- Reviewer: independent agent (spec-red-team)
+- R-1: contradiction with `PIPE-GATES-R044` ("exists exactly when Phase 0 lists unknowns") and its row cited a test name that no longer exists, and C-1 named only the code. Closed by: decided D-1
+- R-2: rows cited the hook at `.pre-commit-hooks.yaml:519` while Grounding cites `:526`, the real line. Closed by: PIPE-READINESS-R001.1
+- R-3: date-staged rollout versus no ratchets and the other scoped gates, which block a touched file at once. Closed by: decided D-2
+- R-4: `PIPE-READINESS-R001.7` did not cover a `pending` reviewer, which the code reports as `READY-REVIEW-REVIEWER`. Closed by: PIPE-READINESS-R001.7
+- R-5: `PIPE-READINESS-R002` did not name the date constant or the environment switch, and the refusal codes (`READY_X_Y`) differ from the printed IDs (`READY-X-Y`) with no stated mapping. Closed by: PIPE-READINESS-R002
+- R-6: fail-open when git cannot list touched paths, and the unchecked `D-n` and attested reviewer. Closed by: decided D-5
+- R-7: reviewer independence and `D-n` existence are not machine-checked. Closed by: decided D-6
+- R-8: do `READY-*` messages always name spec, row or section, and file? Checked: the spec comes from the `spec-standard: specs/<dir>:` prefix, the file is always present, and the subject is a row ID, an `A-n`/`C-n`/`R-n`, or a named section. `READY-SECTION`, `READY-FM-MISSING` (no table) and `READY-REVIEW-REVIEWER` name a section rather than a row, which is correct. No gap. Closed by: PIPE-READINESS-R001.1
