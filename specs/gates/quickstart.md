@@ -18,3 +18,11 @@ Run the gate proofs from a checkout of this repository.
 
 1. Run `uv run --frozen python -m pytest -q tests/hooks/test_contract_coverage.py` once `PIPE-GATES-R034` lands.
 2. Expect a citation of another repository's row without a contract to fail for a touched spec and warn for an untouched one.
+
+## Check the first-try release gate (`PIPE-GATES-R107`)
+
+1. Put `profile`, `threshold` and `min_tasks` in `.config/mcp-first-try.toml`.
+2. Run `pipelines-hook mcp-first-try` with the release's `report.json` and its recorded transcripts.
+3. Read the refusal: it names the rate, the family or the key that failed.
+
+Test command: `pytest tests/hooks/test_mcp_first_try_gate.py`.
