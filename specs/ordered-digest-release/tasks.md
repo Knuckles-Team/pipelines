@@ -203,3 +203,4 @@ commit).
 - [x] T132 PIPE-RELEASE-R033.5 A publishable npm package must call the shared lane.
 - [x] T133 PIPE-RELEASE-R033.6 A version is bumped with bump2version and tagged only on green CI.
 - [ ] T122 PIPE-RELEASE-R007.18 fast-tests covers the affected non-browser tests; browser tests are proved by their own workflow.
+- [x] T134 PIPE-RELEASE-R033.7 Publishing runs on a GitHub-hosted runner.
