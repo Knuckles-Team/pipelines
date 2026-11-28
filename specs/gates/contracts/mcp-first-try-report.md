@@ -1,6 +1,10 @@
 # Contract — mcp-first-try-report
 
 Provider: arbora ARBORA-FLEET-R094.4
+Provider: arbora ARBORA-FLEET-R094.3
+Provider: arbora ARBORA-FLEET-R094.5
+Provider: arbora ARBORA-FLEET-R094
+Provider: arbora ARBORA-FLEET-R093
 Consumer: pipelines PIPE-GATES-R107.1
 
 ## Wire shape
