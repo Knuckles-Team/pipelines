@@ -278,7 +278,7 @@ def test_swimlanes_use_only_quiet_gutter_typography_and_short_markers() -> None:
     assert "ctx.strokeText(a.text,x,y)" in source
     assert "ctx.strokeStyle=C.opaque?C.surface:C.edgeHalo" in source
     assert "ctx.fillRect(x-12,y+a.fs*.5,7,1.5)" in source
-    assert 'const key=n.id==="root"?["person","entry","gateway","control","core","server"][i]:n.layer;' in bands
+    assert 'const key=n.id==="root"?["person","entry","entry","gateway","control","core"][i]:n.layer;' in bands
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
