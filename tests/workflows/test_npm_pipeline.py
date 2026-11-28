@@ -26,28 +26,32 @@ def test_the_lane_declares_its_inputs_and_publishes_only_on_a_tag() -> None:
     assert call["secrets"]["NPM_TOKEN"]["required"] is False
 
     steps = {step["name"]: step for step in document["jobs"]["npm"]["steps"]}
-    for name in ("Verify the tag version", "Pre-publish", "Detect the publish mode"):
-        condition = steps[name]["if"]
-        assert "inputs.publish" in condition and "refs/tags/v" in condition, name
-    assert "npm publish --provenance --access public" in steps["Publish by trusted publishing"]["run"]
+    condition = steps["Verify the tag version"]["if"]
+    assert "inputs.publish" in condition and "refs/tags/v" in condition
+    publish = document["jobs"]["publish"]
+    assert publish["needs"] == "npm"
+    assert "inputs.publish" in publish["if"] and "refs/tags/v" in publish["if"]
+    published = {step["name"]: step for step in publish["steps"]}
+    assert "npm publish --provenance --access public" in published["Publish by trusted publishing"]["run"]
     assert "pipelines-hook npm-tag-version" in steps["Verify the tag version"]["run"]
     for gate in ("Typecheck", "Lint", "Test", "Build"):
         assert "GATE_FAILED" in steps[gate]["run"], gate
     order = list(steps)
+    assert order.index("Build") < order.index("Verify the tag version")
+    later = list(published)
     assert (
-        order.index("Build")
-        < order.index("Verify the tag version")
-        < order.index("Pre-publish")
-        < order.index("Detect the publish mode")
-        < order.index("Publish the first release with the token")
-        < order.index("Register the trusted publisher")
-        < order.index("Publish by trusted publishing")
+        later.index("Build for publish")
+        < later.index("Pre-publish")
+        < later.index("Detect the publish mode")
+        < later.index("Publish the first release with the token")
+        < later.index("Register the trusted publisher")
+        < later.index("Publish by trusted publishing")
     )
     assert document["jobs"]["npm"]["permissions"]["id-token"] == "write"
 
 
 def _steps() -> dict[str, dict]:
-    return {step["name"]: step for step in _load()["jobs"]["npm"]["steps"]}
+    return {step["name"]: step for step in _load()["jobs"]["publish"]["steps"]}
 
 
 def test_every_publish_carries_provenance() -> None:
@@ -85,3 +89,13 @@ def test_a_known_package_publishes_by_oidc_with_an_empty_token() -> None:
     assert step["if"] == "steps.mode.outputs.mode == 'oidc'"
     assert step["env"] == {"NODE_AUTH_TOKEN": ""}
     assert "NPM_TOKEN" not in step["run"]
+
+
+def test_publishing_runs_on_a_github_hosted_runner_after_the_gates() -> None:
+    # spec: PIPE-RELEASE-R033.7
+    jobs = _load()["jobs"]
+    assert jobs["npm"]["runs-on"] == "self-hosted"
+    publish = jobs["publish"]
+    assert publish["runs-on"] == "ubuntu-latest" and publish["needs"] == "npm"
+    assert publish["permissions"]["id-token"] == "write"
+    assert all("npm publish" not in str(step.get("run", "")) for step in jobs["npm"]["steps"])
