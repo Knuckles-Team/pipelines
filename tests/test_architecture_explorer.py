@@ -2846,6 +2846,22 @@ def test_arbora_city_is_a_core_front_end_part() -> None:
         "city.avatar",
         "city.control",
         "city.audio",
+        "city.universe",
+        "city.voyage",
+        "city.agents",
+        "city.discovery",
+        "city.game",
+    ]
+    game = next(c for c in city["children"] if c["id"] == "city.game")
+    assert [g["id"] for g in game["children"]] == [
+        "city.game.space",
+        "city.game.combat",
+        "city.game.building",
+        "city.game.characters",
+        "city.game.vehicles",
+        "city.game.progress",
+        "city.game.presentation",
+        "city.game.platform",
     ]
     assert not city.get("code") and not any(c.get("code") for c in city["children"])
     for edge in (
