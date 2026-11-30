@@ -85,6 +85,11 @@ on:
         required: false
         type: boolean
         default: false
+      rust-manifest-path:
+        description: Cargo.toml path of the workspace the per-unit jobs list and run when rust is true; empty uses the repository root.
+        required: false
+        type: string
+        default: ''
       stages:
         description: Space-separated hook stages run over the diff (a connector pull request runs `pre-commit` only).
         required: false
@@ -281,7 +286,9 @@ jobs:
         run: rustup toolchain install stable --profile minimal
       - name: List the workspace units
         id: units
-        run: python3 "$RUNNER_TEMP/pipelines-src/scripts/rust_per_unit.py" matrix
+        env:
+          MANIFEST_PATH: ${{ inputs.rust-manifest-path }}
+        run: python3 "$RUNNER_TEMP/pipelines-src/scripts/rust_per_unit.py" matrix --manifest-path "$MANIFEST_PATH"
 
   per-unit:
     name: per-unit ${{ matrix.unit }}
@@ -314,7 +321,8 @@ jobs:
       - name: Build and test the unit alone
         env:
           UNIT: ${{ matrix.unit }}
-        run: python3 "$RUNNER_TEMP/pipelines-src/scripts/rust_per_unit.py" run --unit "$UNIT"
+          MANIFEST_PATH: ${{ inputs.rust-manifest-path }}
+        run: python3 "$RUNNER_TEMP/pipelines-src/scripts/rust_per_unit.py" run --unit "$UNIT" --manifest-path "$MANIFEST_PATH"
 
   gates:
     name: gates

@@ -65,3 +65,15 @@ def test_a_failing_unit_fails_the_aggregate(tmp_path: Path, capsys) -> None:
     # The job carries no continue-on-error, so its failure fails the called workflow and the caller's aggregate.
     assert not any("continue-on-error" in WORKFLOW["jobs"][name] for name in ("rust-units", "per-unit"))
     assert not any("continue-on-error" in step for step in WORKFLOW["jobs"]["per-unit"]["steps"])
+
+
+# spec: PIPE-GATES-R064
+def test_a_manifest_path_reaches_every_cargo_call() -> None:
+    """A workspace below the root is listed and run through its own Cargo.toml."""
+    for command in rust_per_unit.unit_commands("unit-a", "native/tool/Cargo.toml"):
+        assert command[2:4] == ["--manifest-path", "native/tool/Cargo.toml"]
+        assert command[-3:] == ["--all-features", "-p", "unit-a"]
+    assert rust_per_unit.unit_commands("unit-a", "") == rust_per_unit.unit_commands("unit-a")
+    workflow = (ROOT / ".github" / "workflows" / "gates_pipeline.yml").read_text(encoding="utf-8")
+    assert workflow.count('--manifest-path "$MANIFEST_PATH"') == 2
+    assert "rust-manifest-path:" in workflow
