@@ -17,7 +17,8 @@ PYTHON_WORKFLOW = WORKFLOWS / "python_pipeline.yml"
 SKIP_TEMPLATE = Path(__file__).parents[1] / "templates/workflows/gates-skip.yml"
 
 EXPECTED_INPUTS = {
-    "python-version", "config", "ci-config", "test-scope", "src-root", "runner", "rust", "all-files",
+    "python-version", "config", "ci-config", "test-scope", "src-root", "runner", "rust",
+    "rust-manifest-path", "all-files",
     "extra-manual-hooks", "stages", "skip-hooks", "setup-command", "uv-cache-local-path", "spec-hooks", "timeout-minutes", "scanners", "pr-text-strict", "test-shards",
 }  # fmt: skip
 

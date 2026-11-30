@@ -5,7 +5,8 @@ entry per workspace unit to ``GITHUB_OUTPUT`` (``matrix=<json>``); a workspace o
 empty matrix. ``rust_per_unit.py run --unit NAME`` runs ``cargo build --all-features -p NAME`` and
 ``cargo test --all-features -p NAME``; a failing command exits 1 and prints
 ``PER_UNIT_FAILED: <unit>: <command>``. The unit list comes only from the workspace manifest; the
-script holds no repository names. Exit 0 green, 1 a failing unit, 2 metadata that cannot be read.
+script holds no repository names. ``--manifest-path PATH`` (both modes) points every cargo call at
+a workspace whose ``Cargo.toml`` is not at the repository root. Exit 0 green, 1 a failing unit, 2 metadata that cannot be read.
 """
 
 from __future__ import annotations
@@ -35,12 +36,17 @@ def matrix(units: list[str]) -> dict:
     return {"include": [{"unit": unit} for unit in units]}
 
 
-def unit_commands(unit: str) -> list[list[str]]:
-    return [["cargo", cmd, "--all-features", "-p", unit] for cmd in ("build", "test")]
+def manifest_args(manifest_path: str | None) -> list[str]:
+    """The cargo ``--manifest-path`` arguments; none when the manifest is at the root."""
+    return ["--manifest-path", manifest_path] if manifest_path else []
 
 
-def run_unit(unit: str, cargo: str = "cargo") -> int:
-    for command in unit_commands(unit):
+def unit_commands(unit: str, manifest_path: str | None = None) -> list[list[str]]:
+    return [["cargo", cmd, *manifest_args(manifest_path), "--all-features", "-p", unit] for cmd in ("build", "test")]
+
+
+def run_unit(unit: str, cargo: str = "cargo", manifest_path: str | None = None) -> int:
+    for command in unit_commands(unit, manifest_path):
         command[0] = cargo
         if subprocess.run(command, check=False).returncode != 0:
             print(f"PER_UNIT_FAILED: {unit}: {' '.join(['cargo', *command[1:]])}", file=sys.stderr)
@@ -51,14 +57,19 @@ def run_unit(unit: str, cargo: str = "cargo") -> int:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
-    sub.add_parser("matrix")
+    listing = sub.add_parser("matrix")
+    listing.add_argument("--manifest-path", default="")
     run = sub.add_parser("run")
     run.add_argument("--unit", required=True)
+    run.add_argument("--manifest-path", default="")
     args = parser.parse_args(argv)
     if args.mode == "run":
-        return run_unit(args.unit)
+        return run_unit(args.unit, manifest_path=args.manifest_path)
     done = subprocess.run(
-        ["cargo", "metadata", "--no-deps", "--format-version", "1"], capture_output=True, text=True, check=False
+        ["cargo", "metadata", *manifest_args(args.manifest_path), "--no-deps", "--format-version", "1"],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     try:
         if done.returncode != 0:
