@@ -396,3 +396,11 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [x] T478 PIPE-PAGES-R060 The Pages deploy retries once on the artifact-lookup race.
 - [x] T479 PIPE-PAGES-R061 Arbora City appears as a core part.
 - [x] T480 PIPE-PAGES-R062 A source graph over its readable budget is deferred, and the page records why.
+- [ ] T481 PIPE-PAGES-R063 Each spec places itself on Canopy; the model holds no family claims (rollup)
+- [ ] T482 PIPE-PAGES-R063.1 Declaration: one `Part:` line in each spec header
+- [ ] T483 PIPE-PAGES-R063.2 Gate: a spec without a valid part fails in its own repository, at commit
+- [ ] T484 PIPE-PAGES-R063.3 Build: child parts and placement come from the declarations
+- [ ] T485 PIPE-PAGES-R063.4 Canopy never refuses for placement
+- [ ] T486 PIPE-PAGES-R063.5 Migration: the current family claims move into the repositories, then the model drops them
+- [ ] T487 PIPE-PAGES-R063.6 Guidance: spec creation always declares a part
+- [ ] T488 PIPE-PAGES-R064 Canopy's header links the harness plugins
