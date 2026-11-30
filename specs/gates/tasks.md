@@ -304,3 +304,4 @@
 - [ ] T295 PIPE-GATES-R107.3 The report is a release artifact.
 - [ ] T296 PIPE-GATES-R107.4 The eval run is an explicit state machine with typed refusals.
 - [ ] T297 PIPE-GATES-R107.5 CI replays the recorded transcript and needs no model.
+- [x] T298 PIPE-GATES-R108 The constitution states the system design defaults.

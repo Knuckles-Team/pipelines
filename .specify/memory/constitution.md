@@ -2,7 +2,7 @@
 
 This constitution states the principles that every repository of the ecosystem follows. Each principle traces to a gate, a standard or a test that enforces it today. A `plan.md` Constitution Check answers the "Plan check" question of each article.
 
-**Version**: 1.13.1 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-12
+**Version**: 1.14.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-29
 
 ## Core Principles
 
@@ -822,6 +822,31 @@ Standards and tests:
 
 **Plan check:** Does every ontology IRI the change adds or touches sit under the one HTTPS base in a domain-named, versionless module, with versions only in `owl:versionIRI`, and is the base derived from its single definition rather than typed again?
 
+### XXXIV. Systems scale out and fail small
+
+Design from numbers: a spec that adds a served path states its expected peak request rate and its latency budget, and sizes for the peak, not the average. Every server is stateless between requests: session state lives in the engine or in a signed token, and files live in object storage, never on a server's local disk, so any instance can answer and instances can be added or replaced at will. Scale up first and scale out when one instance cannot keep up or must not be the only one; then remove each single point of failure with health checks, at least two instances behind the balancer, and placement across failure domains.
+
+Caches hold what is read often and changes rarely, never a value that must be exact now, such as a balance, a lease or a decision. The default is cache-aside. A write deletes the cached key rather than updating it. Every entry has a time to live with random jitter, a hot key refills through a single flight so one caller loads it, and every cache reports its hit rate. Every served read declares its consistency choice: a read that must be correct refuses rather than answer stale, and a read that may be stale says so. A caller always reads its own write: after a write, its reads go to the copy that holds it. Data split across machines is placed by a stated key with consistent hashing and virtual nodes, so adding a machine moves about one share of the keys, and a design avoids joins and transactions across shards.
+
+Work that is slow goes on a queue between accepting and doing it. Delivery is at least once, so every handler is idempotent, every write request carries an idempotency key, and a message that fails a bounded number of times moves to a dead-letter queue with its last error. Every call has a timeout. A retry happens only for an error that may pass, such as a timeout or an unavailable answer, never for a refusal of the request itself, and it waits with exponential backoff and random jitter. Every door applies a rate limit per principal with a token bucket whose counters every instance shares, and an over-limit answer is the typed exhausted code with the time after which to retry. A dependency that keeps failing is cut off by a circuit breaker for a while; low-priority work is shed first, and a degraded answer, such as a stale cache entry marked stale, is served instead of none.
+
+*Rationale*: These are the failure modes every growing system meets: the instance that cannot be replaced, the cache stampede, the replayed message, the retry storm and the one slow dependency that takes everything down. Stating the defaults once lets every spec adopt them by reference and every plan check them.
+
+**Enforced by:**
+
+Gates:
+
+<!-- generated:begin constitution hooks: spec-templates -->
+- `spec-templates`: Spec templates - .specify/templates equals the vended pipelines templates
+<!-- generated:end -->
+
+Standards and tests:
+
+- `tests/test_constitution.py::test_the_system_design_article_is_traced` keeps this article whole.
+- The checklist template's System design items, checked by the analyze step of every spec.
+
+**Plan check:** Does each new or changed served path state its peak rate and latency budget, keep servers stateless, declare its consistency choice and read-your-writes behaviour, give every call a timeout, retry only retryable errors with backoff and jitter, carry idempotency keys with idempotent handlers and a dead-letter path, rate-limit per principal with a retry time, and cache only with delete-on-write, jittered expiry, single-flight refill and a reported hit rate?
+
 ## Additional Constraints
 
 The limits below are rendered from the gate configuration by `scripts/constitution.py`. A change to a limit changes the configuration, and the table follows. `python scripts/constitution.py --check` fails when the table is out of date.
@@ -897,4 +922,4 @@ Every contributor and agent works in isolation:
 - **Inheritance.** Each repository keeps `.specify/memory/constitution.md`, which states the organization version it inherits and links this file.
 - **Compliance.** A plan that cannot answer yes to a Plan check records the deviation. It records it in the section "Risks, alternatives, and decisions" with an owner.
 
-**Version**: 1.13.1 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-12
+**Version**: 1.14.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-29

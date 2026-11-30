@@ -222,7 +222,7 @@ def test_the_state_machine_article_is_traced() -> None:
         assert rule in article
     version = VERSION.search(text)
     assert version is not None and tuple(map(int, version.group(1).split("."))) >= (1, 8, 0)
-    assert "version 1.13.1" in TEMPLATE.read_text(encoding="utf-8")
+    assert "version 1.14.0" in TEMPLATE.read_text(encoding="utf-8")
 
 
 def test_the_design_principles_are_in_articles_xi_and_xxv() -> None:
@@ -295,4 +295,28 @@ def test_the_ontology_iri_article_is_traced() -> None:
         assert rule in article
     version = VERSION.search(text)
     assert version is not None and tuple(map(int, version.group(1).split("."))) >= (1, 12, 0)
-    assert "version 1.13.1" in TEMPLATE.read_text(encoding="utf-8")
+    assert "version 1.14.0" in TEMPLATE.read_text(encoding="utf-8")
+
+
+def test_the_system_design_article_is_traced() -> None:
+    # spec: PIPE-GATES-R108
+    text = FILE.read_text(encoding="utf-8")
+    article = dict(_bodies())["XXXIV. Systems scale out and fail small"]
+    for rule in (
+        "peak request rate",
+        "stateless between requests",
+        "deletes the cached key",
+        "single flight",
+        "reads its own write",
+        "consistent hashing",
+        "idempotency key",
+        "dead-letter queue",
+        "Every call has a timeout",
+        "exponential backoff and random jitter",
+        "token bucket",
+        "circuit breaker",
+    ):
+        assert rule in article
+    version = VERSION.search(text)
+    assert version is not None and tuple(map(int, version.group(1).split("."))) >= (1, 14, 0)
+    assert "version 1.14.0" in TEMPLATE.read_text(encoding="utf-8")
