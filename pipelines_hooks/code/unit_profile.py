@@ -77,7 +77,7 @@ os.system = lambda command: (_guard_exec(command), _system(command))[1]
 for _name in ("execv", "execve", "execvp", "execvpe", "posix_spawn", "posix_spawnp"):
     if hasattr(os, _name):
         def _wrap(_orig=getattr(os, _name)):
-            return lambda path, *rest: (_guard_exec([path]), _orig(path, *rest))[1]
+            return lambda path, *rest, **kwargs: (_guard_exec([path]), _orig(path, *rest, **kwargs))[1]
         setattr(os, _name, _wrap())
 """
 _SECRET_ENV = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|CREDENTIAL|DOCKER_HOST|AUTH)", re.I)
