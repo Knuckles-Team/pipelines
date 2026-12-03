@@ -910,9 +910,11 @@
      "id": "city.game",
      "label": "Open-ended game",
      "role": "play",
-     "desc": "The game played in the city. Each game spec binds to its ecosystem analogy where one holds and is otherwise play.",
+     "desc": "The game played in the city. Each game spec binds to its ecosystem analogy where one holds and is otherwise play. It is the home for any city spec family that no more specific part owns yet.",
      "kw": "game|play",
-     "fam": [],
+     "fam": [
+      "*"
+     ],
      "children": [
       {
        "id": "city.game.space",
