@@ -1039,10 +1039,27 @@ def test_every_registered_repository_has_a_part_and_its_rows_place_without_the_a
     ]
     direct = Placer(tree).run(rows)
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
-    assert set(where.values()) == {"skills.graphs"}
-    assert tree.nodes["skills.graphs"]["label"] == "Skill graphs" and tree.nodes["skills.graphs"]["level"] > 0
+    assert set(where.values()) == {"skillgraphs.content"}
+    assert tree.nodes["skillgraphs.content"]["label"] == "Skill graphs" and tree.nodes["skillgraphs.content"]["level"] > 0
     assert unmapped_violations(tree, direct, model.get("unmapped_allow", [])) == []
-    assert registry["pages_node"]["skill-graphs"] == "skills"
+    assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
+
+
+@pytest.mark.spec("PIPE-PAGES-R065")
+def test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges() -> None:
+    model = json.loads((PKG / "model.json").read_text())
+    registry = json.loads((PKG / "registry.json").read_text())
+    tops = {c["id"]: c for c in model["children"]}
+    node, skills = tops["skillgraphs"], tops["skills"]
+    assert node["repo"] == "skill-graphs" and node["role"] == "graphs of knowledge as offline skills"
+    assert skills["repo"] == "universal-skills" and node["repo"] != skills["repo"]
+    assert all(c["id"] != "skillgraphs" and not c["id"].startswith("skills.graphs") for c in skills["children"])
+    edges = {(e[0], e[1]) for e in model["edges"]}
+    assert ("skillgraphs", "skills") in edges and ("skillgraphs", "eg") in edges
+    layout = model["fixed_layout"]
+    assert "skillgraphs" in layout["kids"]
+    assert {("skillgraphs", "skills"), ("skillgraphs", "eg")} <= {(e["from"], e["to"]) for e in layout["edges"]}
+    assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
 
 
 _GUIDE = "https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"

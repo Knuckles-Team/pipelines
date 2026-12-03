@@ -128,6 +128,18 @@
     "PIPE-GATES-R001",
     "PIPE-GATES-R034"
    ]
+  ],
+  [
+   "skillgraphs",
+   "skills",
+   "built by",
+   "dependsOn"
+  ],
+  [
+   "skillgraphs",
+   "eg",
+   "ontology",
+   "dependsOn"
   ]
  ],
  "children": [
@@ -2993,13 +3005,13 @@
      "id": "skills.builder",
      "label": "Skill graph builder",
      "role": "skill-graph-builder skill",
-     "desc": "The skill-graph-builder skill distills a body of knowledge into a skill graph. It can source content through the web crawler and web scraper skills, and writes graphs into the served skills folder that the skill-graphs repository publishes.",
+     "desc": "The skill-graph-builder skill distills a body of knowledge into a skill graph. It can source content through the web crawler and web scraper skills, and writes graphs into the served skills folder that the Skill graphs repository publishes.",
      "fam": [
       "skill-graph-builder"
      ],
      "links": [
       "skills.web",
-      "skills.graphs"
+      "skillgraphs"
      ]
     },
     {
@@ -3025,20 +3037,6 @@
      ],
      "links": [
       "ar.fleet.skills"
-     ]
-    },
-    {
-     "id": "skills.graphs",
-     "label": "Skill graphs",
-     "role": "packaged skill graphs",
-     "repo": "skill-graphs",
-     "fam": [
-      "catalog-content"
-     ],
-     "desc": "The skill-graphs repository distills knowledge into skills that Medulla imports natively, layering the ontology over each knowledge graph. The skill-graph-builder skill generates every graph and can source content with the web crawler and web scraper skills. Each graph is served through the SDK convention, so Arbora lists and loads it like any other skill, and the graph makes no direct effects.",
-     "code": [],
-     "links": [
-      "sdk.control"
      ]
     },
     {
@@ -3093,6 +3091,30 @@
     }
    ],
    "band": 4
+  },
+  {
+   "id": "skillgraphs",
+   "label": "Skill Graphs",
+   "role": "graphs of knowledge as offline skills",
+   "repo": "skill-graphs",
+   "layer": "delivery",
+   "band": 4,
+   "desc": "The skill-graphs repository distills knowledge into skills that Medulla imports natively, layering the ontology over each knowledge graph. The skill-graph-builder skill in Universal Skills generates every graph and can source content with the web crawler and web scraper skills. Each graph is served through the SDK convention, so Arbora lists and loads it like any other skill, and the graph makes no direct effects.",
+   "children": [
+    {
+     "id": "skillgraphs.content",
+     "label": "Skill graphs",
+     "role": "packaged skill graphs",
+     "fam": [
+      "catalog-content"
+     ],
+     "desc": "Each graph is one skill folder that Medulla imports offline, with the ontology layered over the knowledge graph. A graph makes no direct effects.",
+     "code": [],
+     "links": [
+      "sdk.control"
+     ]
+    }
+   ]
   },
   {
    "id": "sources",
@@ -7513,9 +7535,9 @@
     150
    ],
    "skills": [
-    1700,
+    2060,
     1110,
-    680,
+    320,
     150
    ],
    "root.unmapped": [
@@ -7553,6 +7575,12 @@
     1390,
     672,
     280
+   ],
+   "skillgraphs": [
+    1700,
+    1110,
+    300,
+    150
    ]
   },
   "edges": [
@@ -7820,16 +7848,16 @@
     "label": "find / load",
     "pts": [
      [
-      2040,
+      2220,
       1030
      ],
      [
-      2040,
+      2220,
       1110
      ]
     ],
     "lp": [
-     2040,
+     2220,
      1070
     ]
    },
@@ -7926,6 +7954,44 @@
     "lp": [
      2492,
      1515
+    ]
+   },
+   {
+    "from": "skillgraphs",
+    "to": "skills",
+    "label": "built by",
+    "pts": [
+     [
+      2000,
+      1185
+     ],
+     [
+      2060,
+      1185
+     ]
+    ],
+    "lp": [
+     2030,
+     1170
+    ]
+   },
+   {
+    "from": "skillgraphs",
+    "to": "eg",
+    "label": "ontology",
+    "pts": [
+     [
+      1850,
+      1260
+     ],
+     [
+      1850,
+      1330
+     ]
+    ],
+    "lp": [
+     1850,
+     1295
     ]
    }
   ],

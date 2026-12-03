@@ -385,3 +385,4 @@ This test is planned; this documentation change does not implement it.
 | T-PIPE-PAGES-R063.5 | PIPE-PAGES-R063.5 | Run `tests/test_emit_part_lines.py::test_each_claimed_family_gets_its_node_id_and_label` (planned). Migration: the current family claims move into the repositories, then the model drops them. |
 | T-PIPE-PAGES-R063.6 | PIPE-PAGES-R063.6 | Run `tests/test_part_line.py::test_spec_template_and_standard_define_the_part_line` (planned). Guidance: spec creation always declares a part. |
 | T-PIPE-PAGES-R064 | PIPE-PAGES-R064 | Run `tests/test_architecture_explorer.py::test_header_and_llms_txt_list_each_harness_plugin`. Canopy's header links the harness plugins. |
+| T-PIPE-PAGES-R065 | PIPE-PAGES-R065 | `tests/test_architecture_explorer.py::test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges`. |
