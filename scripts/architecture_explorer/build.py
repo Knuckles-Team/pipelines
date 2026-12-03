@@ -524,6 +524,7 @@ def render(data: dict, meta: dict) -> str:
     index = search_index(data, aliases)
     payload = json.dumps({"tree": data, "meta": meta, "search": index}, separators=(",", ":")).replace("</", "<\\/")
     page = template_with_stories(data, meta).replace("<!--__NOSCRIPT__-->", noscript_block(data, meta))
+    page = page.replace("<!--__PLUGINS__-->", plugins_markup())
     return page.replace("/*__DATA__*/null", payload)
 
 
@@ -544,6 +545,28 @@ REDIRECT = """<!doctype html>
 """
 
 
+PLUGINS = (
+    ("claude-code", "@knuckles-team/arbora-plugin-claude-code", "npm install @knuckles-team/arbora-plugin-claude-code"),
+    ("opencode", "@knuckles-team/arbora-plugin-opencode", "npm install @knuckles-team/arbora-plugin-opencode"),
+)
+PLUGINS_NOTE = "With no door configured the plugin runs a local stdio door with no external service."
+
+
+def plugin_lines() -> list[str]:
+    """One install line per supported harness plugin, shared by the header and llms.txt."""
+    return [f"{harness}: package {package}, install with `{command}`" for harness, package, command in PLUGINS]
+
+
+def plugins_markup() -> str:
+    """Return the header markup for the harness plugin install lines."""
+    items = "".join(
+        f"<li><strong>{html.escape(harness)}</strong>: <code>{html.escape(package)}</code>, "
+        f"install with <code>{html.escape(command)}</code></li>"
+        for harness, package, command in PLUGINS
+    )
+    return f'<details id="plugins"><summary>Harness plugins</summary><ul>{items}</ul><p>{PLUGINS_NOTE}</p></details>'
+
+
 def llms_txt() -> str:
     """Return the plain-text pointer for agents that land on the explorer."""
     lines = [
@@ -554,6 +577,8 @@ def llms_txt() -> str:
         f"Spec standard: {SPEC_STANDARD}",
         f"Spec templates: {TEMPLATES}",
         f"Skills: {SKILLS}",
+        *[f"Harness plugin, {line}" for line in plugin_lines()],
+        f"Harness plugins: {PLUGINS_NOTE}",
         f"Spec details JSON: {DETAILS_PATTERN}",
         "",
         "How to contribute:",

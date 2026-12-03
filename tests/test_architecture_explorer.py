@@ -2885,3 +2885,19 @@ def test_arbora_city_is_a_core_front_end_part() -> None:
     assert host["links"] == ["city"]
     tree = Tree(model)
     assert "city" in tree.nodes
+
+
+def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Path) -> None:
+    page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
+    html = page.read_text()
+    head = html[html.index("<header") : html.index("</header>")]
+    strip = head[head.index('id="agent-strip"') :]
+    assert "<!--__PLUGINS__-->" not in html
+    assert strip.index("Contribution guide") < strip.index('id="plugins"')
+    llms = explorer.llms_txt()
+    assert len(explorer.PLUGINS) == 2
+    for harness, package, command in explorer.PLUGINS:
+        assert package.startswith("@knuckles-team/arbora-plugin-")
+        assert f"<strong>{harness}</strong>" in strip and package in strip and command in strip
+        assert f"Harness plugin, {harness}: package {package}, install with `{command}`" in llms
+    assert explorer.PLUGINS_NOTE in strip and explorer.PLUGINS_NOTE in llms
