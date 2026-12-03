@@ -128,4 +128,8 @@ def test_the_lane_runs_in_a_generated_package_directory_after_prepare() -> None:
         step = body["steps"][names.index("Prepare the package")]
         assert step["if"] == "inputs.prepare != ''" and step["working-directory"] == "."
         assert "GATE_FAILED prepare" in step["run"]
-        assert names.index("Checkout Repository") < names.index("Prepare the package") < names.index("Install dependencies")
+        assert (
+            names.index("Checkout Repository")
+            < names.index("Prepare the package")
+            < names.index("Install dependencies")
+        )
