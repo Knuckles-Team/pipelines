@@ -49,10 +49,12 @@ def repository_slug(value: object) -> str:
 
 def repository_matches(left: object, right: object) -> bool:
     """Compare repository refs ignoring case differences."""
-    left_parts = canonical_repository(left).casefold().split("/")
-    right_parts = canonical_repository(right).casefold().split("/")
-    if not left_parts or not right_parts:
+    left_ref = canonical_repository(left).casefold()
+    right_ref = canonical_repository(right).casefold()
+    if "" in (left_ref, right_ref):
         return False
+    left_parts = left_ref.split("/")
+    right_parts = right_ref.split("/")
     if len(left_parts) == len(right_parts) == 2:
         return left_parts == right_parts
     return left_parts[-1] == right_parts[-1]
