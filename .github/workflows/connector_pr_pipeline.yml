@@ -54,9 +54,9 @@ jobs:
       config: .pre-commit-config.yaml
       stages: pre-commit
       skip-hooks: ${{ inputs.skip-hooks }}
-      # The dupehound-changed hook fails closed in CI without its scanner: the PR gate
-      # builds the pinned dupehound (cached) instead of skipping the hook.
-      scanners: dupehound
+      # The dupehound-changed and complexity hooks fail closed in CI without their scanners:
+      # the PR gate builds the pinned dupehound and cccc (cached) instead of skipping the hooks.
+      scanners: dupehound cccc
       # The connector hooks are `language: system`: they need the project's own
       # environment (all extras and groups, so the test extra's pytest-asyncio is
       # present), and bun (mermaid-validate) on PATH, as the release pipeline provides.

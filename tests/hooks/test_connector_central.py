@@ -526,7 +526,7 @@ def test_reference_connector_config_names_only_published_hooks() -> None:
 @pytest.mark.spec("PIPE-GATES-R016.40")
 def test_connector_pr_workflow_builds_the_pinned_dupehound_instead_of_skipping_it() -> None:
     pr = yaml.safe_load((WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8"))
-    assert pr["jobs"]["gates"]["with"]["scanners"] == "dupehound"
+    assert pr["jobs"]["gates"]["with"]["scanners"] == "dupehound cccc"
     assert "dupehound" not in pr[True]["workflow_call"]["inputs"]["skip-hooks"]["default"]
     gates = yaml.safe_load((WORKFLOWS / "gates_pipeline.yml").read_text(encoding="utf-8"))
     assert gates[True]["workflow_call"]["inputs"]["scanners"]["default"] == ""
