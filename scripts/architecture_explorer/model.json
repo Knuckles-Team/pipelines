@@ -786,7 +786,8 @@
       "render",
       "runtime",
       "performance",
-      "traffic"
+      "traffic",
+      "capture"
      ]
     },
     {
@@ -869,7 +870,8 @@
      "desc": "Stars are machines, planets are tenant graphs, moons are packs and the habitable zone is health.",
      "kw": "universe|star|planet|moon|machine|tenant|megastructure",
      "fam": [
-      "universe"
+      "universe",
+      "cosmos"
      ]
     },
     {
@@ -1026,7 +1028,8 @@
         "game-universe-news-sports",
         "game-universe-system-core",
         "game-universe-warp-gate",
-        "game-universe-wormhole"
+        "game-universe-wormhole",
+        "planet"
        ]
       },
       {
@@ -1286,7 +1289,8 @@
         "game-progression-xp-display",
         "game-progression-xp-req",
         "game-rank-tiers",
-        "game-trophies"
+        "game-trophies",
+        "empire"
        ]
       },
       {
@@ -1377,7 +1381,8 @@
         "game-weather-lightning",
         "game-weather-precipitation",
         "game-weather-system",
-        "game-weather-time"
+        "game-weather-time",
+        "hud"
        ]
       },
       {
@@ -3016,6 +3021,56 @@
      "code": [],
      "links": [
       "sdk.control"
+     ]
+    },
+    {
+     "id": "skills.finance",
+     "label": "Quantitative finance skills",
+     "role": "research and strategy skills",
+     "desc": "The finance skills guide factor research, alpha discovery, screening, tearsheets and strategy deployment. Each one calls served operations and works from recorded data.",
+     "fam": [
+      "academic-alpha-scanner",
+      "alpha-discovery",
+      "alpha-factor-mining",
+      "alternative-data-pipeline",
+      "automated-tearsheet",
+      "benchmark-tracking-error",
+      "crypto-arbitrage",
+      "dividend-rein",
+      "earnings-calendar-pipeline",
+      "esg-screening-pipeline",
+      "factor-exposure-monitor",
+      "factor-model-project",
+      "feature-store-builder",
+      "freqtrade-strategy-deploy"
+     ]
+    },
+    {
+     "id": "skills.agents",
+     "label": "Agent harness skills",
+     "role": "browser and spawner skills",
+     "desc": "The agent skills drive a browser session and spawn sub-agents through the harness cycle.",
+     "fam": [
+      "agent-browser",
+      "agent-spawner"
+     ]
+    },
+    {
+     "id": "skills.dev",
+     "label": "Arbora development skill",
+     "role": "developer workflow",
+     "desc": "The development skill routes ownership, bootstraps source checkouts and verifies repository-owned specs.",
+     "fam": [
+      "arbora-development"
+     ]
+    },
+    {
+     "id": "skills.infra",
+     "label": "Infrastructure monitor skill",
+     "role": "monitoring skill",
+     "desc": "The infrastructure monitor skill reads host and service health through served operations.",
+     "fam": [
+      "infrastructure-monitor"
      ]
     }
    ],
