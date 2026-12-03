@@ -104,7 +104,9 @@ def test_run_git_refuses_an_extracted_tree(tmp_path: Path) -> None:
         gitenv.run_git(tmp_path, ("status",))
 
 
-@pytest.mark.parametrize("failure", [OSError("no git"), subprocess.TimeoutExpired("git", 1), UnicodeDecodeError("utf-8", b"", 0, 1, "bad")])
+@pytest.mark.parametrize(
+    "failure", [OSError("no git"), subprocess.TimeoutExpired("git", 1), UnicodeDecodeError("utf-8", b"", 0, 1, "bad")]
+)
 def test_run_git_turns_process_failure_into_cannot_run(
     repo: Repo, monkeypatch: pytest.MonkeyPatch, failure: Exception
 ) -> None:
@@ -298,7 +300,9 @@ def test_run_git_runs_with_captured_text_and_no_check(repo: Repo, monkeypatch: p
     assert seen["timeout"] == gitenv.GIT_TIMEOUT_SECONDS
 
 
-def test_blob_text_failing_show_after_a_successful_probe_cannot_run(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_blob_text_failing_show_after_a_successful_probe_cannot_run(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch
+) -> None:
     calls: list[tuple[str, ...]] = []
 
     def run(root: Path, args: tuple[str, ...], *, preserve_index: bool = False) -> subprocess.CompletedProcess[str]:

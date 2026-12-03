@@ -29,7 +29,9 @@ def test_a_pyproject_without_the_table_has_an_empty_configuration(tmp_path: Path
 
 
 def test_the_declared_table_is_loaded(tmp_path: Path) -> None:
-    _pyproject(tmp_path, '[tool.pipelines_hooks]\npackages = ["a", "b"]\n[tool.pipelines_hooks.kiss]\npaths = ["src"]\n')
+    _pyproject(
+        tmp_path, '[tool.pipelines_hooks]\npackages = ["a", "b"]\n[tool.pipelines_hooks.kiss]\npaths = ["src"]\n'
+    )
     loaded = load_config(tmp_path)
     assert loaded.packages() == ("a", "b")
     assert loaded.required_packages() == ("a", "b")
