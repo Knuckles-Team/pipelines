@@ -261,3 +261,4 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-294 | PIPE-GATES-R107.3 | Unit | A report and configuration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-295 | PIPE-GATES-R107.4 | Unit | A report and configuration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-296 | PIPE-GATES-R107.5 | Unit | A report and configuration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-297 | PIPE-GATES-R108 | Unit | `tests/test_constitution.py::test_the_system_design_article_is_traced` reads Article XXXIV. | Every default is stated; the version is at least 1.14.0 and the template inherits 1.14.0. |
