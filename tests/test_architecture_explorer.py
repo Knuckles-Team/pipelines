@@ -2887,6 +2887,8 @@ def test_arbora_city_is_a_core_front_end_part() -> None:
     assert "city" in tree.nodes
 
 
+@pytest.mark.spec("PIPE-PAGES-R064")
+@_NEEDS_LAYOUT
 def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Path) -> None:
     page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
     html = page.read_text()
