@@ -818,7 +818,8 @@
      "desc": "The asset kit is a versioned set of models and textures for the city.",
      "kw": "asset|kit|models|textures|version",
      "fam": [
-      "kit"
+      "kit",
+      "capture"
      ]
     },
     {
@@ -850,7 +851,8 @@
      "kw": "control|input|navigation|keyboard|accessib",
      "fam": [
       "control",
-      "accessibility"
+      "accessibility",
+      "hud"
      ]
     },
     {
@@ -919,6 +921,7 @@
        "desc": "Star systems, planets, biomes, orbital travel and the wider universe of play.",
        "kw": "planet|space|star|universe|orbit|biome",
        "fam": [
+        "planet",
         "game-goldilocks-atmosphere",
         "game-goldilocks-calc",
         "game-goldilocks-habitability",
@@ -1268,6 +1271,7 @@
        "desc": "Shops, markets, currency, missions, achievements and ranks.",
        "kw": "economy|shop|market|currency|mission|achievement|rank",
        "fam": [
+        "empire",
         "game-achievements",
         "game-economy-auctions",
         "game-economy-bank",
@@ -3007,6 +3011,18 @@
      "links": [
       "ar.fleet.skills",
       "connectors"
+     ]
+    },
+    {
+     "id": "skills.library",
+     "label": "Skill library",
+     "role": "one spec per skill",
+     "desc": "Each skill in the library has its own spec directory with a skill.spec.yml. A skill calls served operations and makes no direct effects.",
+     "fam": [
+      "*"
+     ],
+     "links": [
+      "ar.fleet.skills"
      ]
     },
     {
