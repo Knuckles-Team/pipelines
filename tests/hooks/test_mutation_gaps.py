@@ -109,3 +109,11 @@ def test_mutation_gaps_hook_reports_untested_branch(tmp_path: Path, capsys: pyte
     assert "pkg/mod.py: killed" in out
     repo.commit({"tests/test_mod.py": STRICT_TEST})
     assert repo.run("mutation-gaps") == 0
+
+
+def test_nested_test_files_count_when_another_test_file_is_tracked_at_the_root(tmp_path: Path) -> None:
+    repo = Repo(tmp_path)
+    repo.git("init", "-q")
+    _fixture(repo, LAX_TEST, **{"unrelated_test.py": "def test_unrelated():\n    assert True\n"})
+    results = mutation_gaps.evaluate(MutationPolicy(modules=("pkg",), root=tmp_path), lambda mutant: True)
+    assert [(r.module, r.finding) for r in results] == [("pkg/mod.py", None)]

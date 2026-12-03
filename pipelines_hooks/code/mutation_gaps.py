@@ -150,7 +150,9 @@ def mutants_of(module: str, source: str) -> list[Mutant]:
 
 def _has_tests(root: Path, module: str) -> bool:
     stem = Path(module).stem
-    for path in tracked_or_walked(root, ("test_*.py", "*_test.py"), root=root):
+    # A git pathspec anchors "test_*.py" at the root, so the nested spelling is needed
+    # for tests/test_x.py; without it one tracked *_test.py hid every other test file.
+    for path in tracked_or_walked(root, ("test_*.py", "*/test_*.py", "*_test.py"), root=root):
         try:
             if stem in path.read_text(encoding="utf-8"):
                 return True
