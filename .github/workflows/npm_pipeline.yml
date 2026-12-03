@@ -4,6 +4,9 @@ name: Release npm Package
 # workflow at @main. The gates run on every call; the publish runs only on a v* tag with `publish: true`.
 # The lane records no state: the tag and the registry hold it.
 #
+# A caller whose package is generated at release time (PIPE-RELEASE-R033.8) sets `prepare`, a command run at the
+# checkout root before the install that writes the package, and `working-directory`, the package's directory.
+#
 # Credential: the repository secret NPM_TOKEN is used for one case only, the first publish of a package the
 # registry does not know yet. Every later publish uses npm trusted publishing (OIDC, no stored token) with the
 # token's environment empty. The caller's job must grant `id-token: write`.
@@ -21,6 +24,16 @@ on:
         description: pnpm or npm; the lockfile is installed frozen.
         required: false
         default: pnpm
+        type: string
+      working-directory:
+        description: Directory of the package, relative to the checkout. The install, the gates, the publish and the tag check run there.
+        required: false
+        default: '.'
+        type: string
+      prepare:
+        description: Command run at the checkout root before the install, for a package the caller generates; empty skips the step.
+        required: false
+        default: ''
         type: string
       typecheck:
         description: Command for the type check; empty skips the step.
@@ -63,6 +76,9 @@ permissions:
 jobs:
   npm:
     runs-on: self-hosted
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     permissions:
       contents: read
       id-token: write
@@ -72,6 +88,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Prepare the package
+        if: inputs.prepare != ''
+        working-directory: .
+        env:
+          GATE_COMMAND: ${{ inputs.prepare }}
+        run: bash -c "$GATE_COMMAND" || { echo "::error::GATE_FAILED prepare"; exit 1; }
 
       - name: Install pnpm
         if: inputs.package-manager == 'pnpm'
@@ -138,6 +161,9 @@ jobs:
     needs: npm
     if: inputs.publish && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
     permissions:
       contents: read
       id-token: write
@@ -147,6 +173,13 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Prepare the package
+        if: inputs.prepare != ''
+        working-directory: .
+        env:
+          GATE_COMMAND: ${{ inputs.prepare }}
+        run: bash -c "$GATE_COMMAND" || { echo "::error::GATE_FAILED prepare"; exit 1; }
 
       - name: Install pnpm
         if: inputs.package-manager == 'pnpm'

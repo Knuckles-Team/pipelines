@@ -7,7 +7,17 @@ from pathlib import Path
 import yaml
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/npm_pipeline.yml"
-STRING_INPUTS = {"node-version", "package-manager", "typecheck", "lint", "test", "build", "pre-publish"}
+STRING_INPUTS = {
+    "node-version",
+    "package-manager",
+    "typecheck",
+    "lint",
+    "test",
+    "build",
+    "pre-publish",
+    "working-directory",
+    "prepare",
+}
 
 
 def _load() -> dict:
@@ -104,3 +114,18 @@ def test_publishing_runs_on_a_github_hosted_runner_after_the_gates() -> None:
     assert publish["runs-on"] == "ubuntu-latest" and publish["needs"] == "npm"
     assert publish["permissions"]["id-token"] == "write"
     assert all("npm publish" not in str(step.get("run", "")) for step in jobs["npm"]["steps"])
+
+
+def test_the_lane_runs_in_a_generated_package_directory_after_prepare() -> None:
+    # spec: PIPE-RELEASE-R033.8
+    document = _load()
+    inputs = document[True]["workflow_call"]["inputs"]
+    assert inputs["working-directory"]["default"] == "." and inputs["prepare"]["default"] == ""
+    for job in ("npm", "publish"):
+        body = document["jobs"][job]
+        assert body["defaults"]["run"]["working-directory"] == "${{ inputs.working-directory }}"
+        names = [step["name"] for step in body["steps"]]
+        step = body["steps"][names.index("Prepare the package")]
+        assert step["if"] == "inputs.prepare != ''" and step["working-directory"] == "."
+        assert "GATE_FAILED prepare" in step["run"]
+        assert names.index("Checkout Repository") < names.index("Prepare the package") < names.index("Install dependencies")

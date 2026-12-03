@@ -204,3 +204,4 @@ commit).
 - [x] T133 PIPE-RELEASE-R033.6 A version is bumped with bump2version and tagged only on green CI.
 - [ ] T122 PIPE-RELEASE-R007.18 fast-tests covers the affected non-browser tests; browser tests are proved by their own workflow.
 - [x] T134 PIPE-RELEASE-R033.7 Publishing runs on a GitHub-hosted runner.
+- [ ] T135 PIPE-RELEASE-R033.8 The lane publishes a package its caller generates at release time, from a directory.
