@@ -71,3 +71,29 @@ def test_core_callers_enable_spec_dashboard() -> None:
 def test_a_caller_that_drifts_is_refused(mutate) -> None:
     for row in _evidence()["repos"].values():
         assert not calls_with_dashboard(mutate(row["content"]))
+
+
+DEV_FIXTURE = Path(__file__).parent / "fixtures/connector_spec_delivery/core_development_skills.json"
+DELIVERY_TERMS = (
+    "behaviour is fully implemented",
+    "wired to its production entry point",
+    "every test level its test-spec names passes",
+    "bound to the row",
+    "the gates verify it",
+)
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R005")
+def test_core_development_skills_carry_rapid_delivery_section() -> None:
+    repos = json.loads(DEV_FIXTURE.read_text(encoding="utf-8"))["repos"]
+    assert set(repos) == CORE
+    for name, row in repos.items():
+        assert SHA.match(row["main_sha"]) and SHA.match(row["last_commit"]), name
+        assert row["path"].endswith(f"/{name}-development/SKILL.md"), name
+        section = row["section"]
+        assert row["bytes"] == len(section.encode())
+        assert row["sha256"] == hashlib.sha256(section.encode()).hexdigest()
+        assert re.match(r"^## Delivery contract$", section.splitlines()[0]), name
+        for term in DELIVERY_TERMS:
+            assert term in section, (name, term)
+        assert "There is no time limit" in section and "no rule about how many agents" in section, name
