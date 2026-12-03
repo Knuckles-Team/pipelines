@@ -28,7 +28,7 @@ Outcome = Literal["pass", "fail", "skip"]
 Verdict = Literal["pass", "fail", "cannot-run"]
 _SECRET_RE = re.compile(
     r"(?i)((?:token|secret|passwd|password|api[_-]?key|authorization)\s*[=:]\s*)\S+"
-    r"|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)"
+    r"|\b(?:gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 )
 
 
