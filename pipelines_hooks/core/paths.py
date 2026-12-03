@@ -43,8 +43,7 @@ def relative_to_root(path: str | Path, root: Path) -> str:
 def _contains_segments(value: str, prefix: str) -> bool:
     segments = value.split("/")
     wanted = prefix.split("/")
-    limit = len(segments) - len(wanted) + 1
-    return any(segments[start : start + len(wanted)] == wanted for start in range(limit))
+    return any(segments[start : start + len(wanted)] == wanted for start in range(len(segments)))
 
 
 def _matches_directory_suffix(value: str, pattern: str) -> bool:

@@ -126,4 +126,9 @@ test_command = [
     "tests/test_release_source.py",
     "tests/test_spec_artifacts.py",
     "tests/test_spec_delivery_nav.py",
+    "tests/hooks/test_core_config.py",
+    "tests/hooks/test_core_gitenv.py",
+    "tests/hooks/test_core_paths.py",
+    "tests/hooks/test_core_repositories.py",
+    "tests/hooks/test_core_small_modules.py",
 ]
