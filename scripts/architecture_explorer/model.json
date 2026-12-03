@@ -3005,6 +3005,18 @@
      ]
     },
     {
+     "id": "skills.library",
+     "label": "Skill library",
+     "role": "one spec per skill",
+     "desc": "Each skill in the library has its own spec directory with a skill.spec.yml. A skill calls served operations and makes no direct effects.",
+     "fam": [
+      "*"
+     ],
+     "links": [
+      "ar.fleet.skills"
+     ]
+    },
+    {
      "id": "skills.graphs",
      "label": "Skill graphs",
      "role": "packaged skill graphs",
