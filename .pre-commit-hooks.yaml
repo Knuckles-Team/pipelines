@@ -203,6 +203,14 @@
   always_run: true
   require_serial: true
   stages: [pre-commit, pre-push]
+- id: image-theme
+  name: README and site images are legible and correctly directed in light and dark
+  entry: pipelines-hook image-theme
+  language: python
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-commit, pre-push]
 - id: ontology-governance
   name: Every staged ontology file carries the authority's verdict for each required rule class
   entry: pipelines-hook ontology-governance

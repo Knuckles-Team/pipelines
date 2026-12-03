@@ -330,6 +330,7 @@ jobs:
             pipelines_hooks.docs.deployment_docs:.config/deployment-docs.json
             pipelines_hooks.docs.guide_migration:.config/guide-migration.json
             pipelines_hooks.docs.readme_header:.config/readme-header.json
+            pipelines_hooks.docs.image_theme:.config/image-theme.json
             pipelines_hooks.hygiene.config_inventory:.config/project-config.toml
         run: |
           set -euo pipefail

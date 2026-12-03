@@ -59,6 +59,7 @@ GATES: dict[str, str] = {
     "env-documentation": "pipelines_hooks.docs.env_documentation",
     "tool-mapping": "pipelines_hooks.docs.tool_mapping",
     "readme-header": "pipelines_hooks.docs.readme_header",
+    "image-theme": "pipelines_hooks.docs.image_theme",
     "guide-migration": "pipelines_hooks.docs.guide_migration",
     "deployment-docs": "pipelines_hooks.docs.deployment_docs",
     "ontology-governance": "pipelines_hooks.docs.ontology_governance",

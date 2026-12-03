@@ -88,6 +88,7 @@ KEPT = {
     "env-documentation",
     "tool-mapping",
     "readme-header",
+    "image-theme",
     "guide-migration",
     "deployment-docs",
     "ontology-governance",
