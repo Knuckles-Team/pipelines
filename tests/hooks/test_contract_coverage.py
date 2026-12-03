@@ -124,3 +124,11 @@ def test_dangling_and_duplicate_contracts_are_findings(repo: Repo, capsys, tmp_p
     assert "which engine does not define" in capsys.readouterr().out
     index.write_text(json.dumps({"repos": {"engine": ["ENG-DEMO-R001"]}}), encoding="utf-8")
     assert repo.run("contract-coverage", "--base", "HEAD", "--id-index", str(index)) == 0
+
+
+# spec: PIPE-GATES-R034.3
+def test_spec_group_exits_non_zero_when_contract_coverage_has_a_finding(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "run_gate", lambda gate, argv: 1 if gate == "contract-coverage" else 0)
+    assert cli.run_group("spec", []) == 1
+    monkeypatch.setattr(cli, "run_gate", lambda gate, argv: 2 if gate == "contract-coverage" else 0)
+    assert cli.run_group("spec", []) == 2
