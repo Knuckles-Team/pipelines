@@ -276,6 +276,7 @@ This test is planned; this documentation change does not implement it.
 | T-PIPE-PAGES-R042.9 | PIPE-PAGES-R042.9 | `tests/test_architecture_explorer.py::test_every_registered_repository_has_a_part_and_its_rows_place_without_the_allowlist`. |
 | T-PIPE-PAGES-R042.10 | PIPE-PAGES-R042.10 | `tests/test_architecture_explorer.py::test_header_carries_the_agent_strip_and_the_page_has_no_footer`. |
 | T-PIPE-PAGES-R042.11 | PIPE-PAGES-R042.11 | `tests/test_architecture_explorer.py::test_contribution_path_is_in_the_header_head_and_llms_txt` and `tests/test_architecture_explorer.py::test_a_build_writes_llms_txt_beside_the_page`. |
+| T-PIPE-PAGES-R042.13 | PIPE-PAGES-R042.13 | `tests/test_architecture_explorer.py::test_boundaries_table_routes_the_skill_graphs_repository`. |
 
 ## Agent-readiness and static delivery
 

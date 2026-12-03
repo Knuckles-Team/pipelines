@@ -25,6 +25,7 @@ remain unchanged. The Tuig executable is `tuig`.
 | Connectors (`*-mcp`, `*-api`, `*-agent`) | The behavior of one external system: its venue or API calls, mappings and MCP tools. | Domain maths and stores (EG); shared helpers (SDK); serving to other callers (arbora). | `CONN-<REPO>-` | agent-connector-sdk only. |
 | pipelines | Gates, pages, release rules, the spec standard and this standard. | Product behavior of any repository. | `PIPE-` | No ecosystem package. |
 | universal-skills | Skill content and the connector scaffold (mcp-builder). | Served operations (arbora); selection of skills (EG). | `US-` | `arbora.client` in skill scripts. |
+| skill-graphs | Skill graphs: distilled knowledge packaged as skills, with the contract gate that checks each graph, the flag that enables it and the layout the SDK serves. Content only; no exporter, importer or command line. | Building a graph (universal-skills `skill-graph-builder`); packing and serving (SDK); importing into the store (EG). | `SG-` | agent-connector-sdk only. |
 
 ## Routing procedure for a new feature
 

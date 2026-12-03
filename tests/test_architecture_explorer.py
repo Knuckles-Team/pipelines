@@ -1010,6 +1010,21 @@ def test_expanding_a_row_fetches_its_family_once_and_renders_it_safely(monkeypat
     assert li.count('class="xbody"') >= 1 and "Expand all shown" in out and "Collapse all" in out
 
 
+@pytest.mark.spec("PIPE-PAGES-R042.13")
+def test_boundaries_table_routes_the_skill_graphs_repository() -> None:
+    text = (ROOT / "reference/ecosystem-boundaries.md").read_text(encoding="utf-8")
+    rows = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in text.splitlines()
+        if line.startswith("| skill-graphs |")
+    ]
+    assert len(rows) == 1
+    name, owns, never, prefix, deps = rows[0]
+    assert owns and never and deps
+    assert prefix == "`SG-`"
+    assert "universal-skills" in never
+
+
 @pytest.mark.spec("PIPE-PAGES-R042.9")
 def test_every_registered_repository_has_a_part_and_its_rows_place_without_the_allowlist() -> None:
     """A registry repository with specs needs a part that owns it, and its rows land there, not in Unmapped."""

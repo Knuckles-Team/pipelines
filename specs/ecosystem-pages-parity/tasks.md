@@ -404,3 +404,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T486 PIPE-PAGES-R063.5 Migration: the current family claims move into the repositories, then the model drops them
 - [ ] T487 PIPE-PAGES-R063.6 Guidance: spec creation always declares a part
 - [ ] T488 PIPE-PAGES-R064 Canopy's header links the harness plugins
+- [ ] T489 PIPE-PAGES-R042.13 The routing standard names the skill-graphs repository. Bind the table row to its test.
