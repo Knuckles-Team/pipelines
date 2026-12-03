@@ -109,3 +109,21 @@ mode = "staged"
 [[tool.mypy.overrides]]
 module = ["rdflib", "rdflib.*"]
 ignore_missing_imports = true
+
+[tool.pipelines_hooks.mutation_gaps]
+# The default test command is the whole suite (about nine minutes), which can
+# neither pass inside the default 120 s baseline timeout nor run once per
+# mutant. These are the test files that exercise pipelines_hooks/core.
+modules = ["pipelines_hooks/core"]
+timeout_seconds = 300
+test_command = [
+    "python", "-m", "pytest", "-q", "-x", "-pno:cacheprovider", "-pno:xdist",
+    "tests/test_architecture_story_chart_sources.py",
+    "tests/test_maturin_pipeline_contract.py",
+    "tests/test_fixture_git_environment.py",
+    "tests/test_pages_pipeline_contract.py",
+    "tests/test_python_pipeline_contract.py",
+    "tests/test_release_source.py",
+    "tests/test_spec_artifacts.py",
+    "tests/test_spec_delivery_nav.py",
+]
