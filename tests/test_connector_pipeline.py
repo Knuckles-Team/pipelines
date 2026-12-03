@@ -119,7 +119,7 @@ def test_central_pipeline_has_ci_required_and_read_only_workflow_permissions() -
         if any(scope == "write" for scope in job.get("permissions", {}).values())
     }
     assert writers == {"publish-pypi", "publish-pages", "auto-tag"}
-    assert document["jobs"]["auto-tag"]["permissions"] == {"contents": "write"}
+    assert document["jobs"]["auto-tag"]["permissions"] == {"contents": "write", "checks": "read"}
     text = CENTRAL.read_text(encoding="utf-8")
     assert "pull_request_target" not in text and "secrets: inherit" not in text
 
@@ -207,8 +207,8 @@ def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
     jobs = _jobs()
     tag = jobs["auto-tag"]
     # Only a main push, only after the full main suite passed on that exact commit.
-    assert tag["if"] == MAIN and tag["needs"] == "main"
-    assert tag["permissions"] == {"contents": "write"}
+    assert tag["if"].startswith(MAIN) and "main" in tag["needs"]
+    assert tag["permissions"] == {"contents": "write", "checks": "read"}
     assert tag["outputs"]["tag"] == "${{ steps.tag.outputs.tag }}"
     steps = {step["name"]: step for step in tag["steps"]}
     assert steps["Checkout the pushed commit"]["with"]["ref"] == "${{ github.sha }}"
@@ -228,3 +228,21 @@ def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
     action = _load(ROOT / ".github/actions/verify-release-version/action.yml")
     assert action["inputs"]["ref"]["default"] == ""
     assert action["runs"]["steps"][0]["env"]["RELEASE_REF"] == "${{ inputs.ref || github.ref }}"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+def test_auto_tag_runs_only_after_every_check_of_the_commit_succeeded() -> None:
+    jobs = _jobs()
+    tag = jobs["auto-tag"]
+    # Every main-push job of the run is a need; the condition is the implicit success() of all
+    # needs, never always()/failure()/cancelled() and never a skipped need.
+    assert set(tag["needs"]) == {"org-site", "main"}
+    for token in ("always()", "failure()", "cancelled()"):
+        assert token not in tag["if"]
+    assert tag["if"].startswith(MAIN)
+    for need in ("org-site", "main"):
+        assert f"needs.{need}.result == 'success'" in tag["if"]
+    assert tag["permissions"] == {"contents": "write", "checks": "read"}
+    # Checks of other workflows on the same commit are refused by the script, never tagged red.
+    script = (ROOT / "scripts/release_autotag.py").read_text(encoding="utf-8")
+    assert "check-runs" in script

@@ -26,8 +26,15 @@ def _http_error(url: str, code: int) -> urllib.error.HTTPError:
 class FakeApi:
     """Tags, index releases and the writes the script makes."""
 
-    def __init__(self, tags: set[str], published: set[str] | None, ref_conflict: bool = False) -> None:
+    def __init__(
+        self,
+        tags: set[str],
+        published: set[str] | None,
+        ref_conflict: bool = False,
+        checks: dict[str, str] | None = None,
+    ) -> None:
         self.tags, self.published, self.ref_conflict = set(tags), published, ref_conflict
+        self.checks = checks or {}
         self.writes: list[tuple[str, dict]] = []
 
     def __call__(self, url: str, token: str | None = None, data: dict | None = None) -> bytes:
@@ -42,6 +49,9 @@ class FakeApi:
             return b"{}"
         if "/git/matching-refs/tags/v" in url:
             return json.dumps([{"ref": f"refs/tags/{tag}"} for tag in sorted(self.tags)]).encode()
+        if f"/commits/{SHA}/check-runs" in url:
+            runs = [{"name": name, "status": "completed", "conclusion": end} for name, end in self.checks.items()]
+            return json.dumps({"total_count": len(runs), "check_runs": runs}).encode()
         if url.startswith("https://pypi.org/pypi/demo-mcp/json"):
             if self.published is None:
                 raise _http_error(url, 404)
@@ -114,3 +124,17 @@ def test_main_writes_the_tag_output_and_refuses_without_a_token(
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo"\ndynamic = ["version"]\n', encoding="utf-8")
     assert release_autotag.main(["--root", str(tmp_path), "--repository", REPO, "--sha", SHA]) == 0
     assert output.read_text(encoding="utf-8") == "tag=\n"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize("end", ["failure", "cancelled", "timed_out"])
+def test_a_commit_with_a_failed_or_cancelled_check_is_never_tagged(tmp_path: Path, end: str) -> None:
+    api = FakeApi({"v1.2.3"}, {"1.2.3"}, checks={"lint": "success", "other / suite": end})
+    assert release_autotag.run(_project(tmp_path, "1.3.0"), REPO, SHA, "tok", api) == ""
+    assert api.writes == []
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+def test_a_commit_whose_other_checks_all_succeeded_is_tagged(tmp_path: Path) -> None:
+    api = FakeApi({"v1.2.3"}, {"1.2.3"}, checks={"lint": "success", "docs": "skipped", "x": "neutral"})
+    assert release_autotag.run(_project(tmp_path, "1.3.0"), REPO, SHA, "tok", api) == "v1.3.0"

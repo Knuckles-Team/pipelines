@@ -172,15 +172,17 @@ jobs:
       backward-python: ${{ inputs.backward-python }}
       setup-command: uv sync --frozen ${{ inputs.sync-args }}
 
-  # PIPE-RELEASE-R018.3: tag the green pushed commit when it carries a new version.
+  # PIPE-RELEASE-R018.3/.4: tag the green pushed commit when it carries a new version. Every main-push job
+  # of this run must have succeeded, and the script refuses a commit with a failed check elsewhere.
   auto-tag:
     name: auto-tag
-    needs: main
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [org-site, main]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.org-site.result == 'success' && needs.main.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      checks: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:

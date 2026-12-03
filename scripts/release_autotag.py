@@ -1,7 +1,7 @@
 """Tag a green version bump on main so the same run publishes it (PIPE-RELEASE-R018.3).
 
 ``python3 -I release_autotag.py --root . --repository OWNER/NAME --sha SHA`` runs in the
-connector pipeline after the full main suite passed on ``SHA``. It reads ``[project].version``
+connector pipeline after the full main suite passed on ``SHA`` and refuses a ``SHA`` with a failed or cancelled check. It reads ``[project].version``
 and creates the annotated tag ``v<version>`` on ``SHA`` through the API, unless the version is
 not ``MAJOR.MINOR.PATCH``, the tag exists, the package index serves the version, or the version
 is not newer than every released tag and index version. It writes ``tag=<tag or empty>`` to
@@ -86,6 +86,22 @@ def index_versions(name: str, request=_request) -> set[str]:
         raise
 
 
+BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
+
+
+def failed_checks(repository: str, sha: str, token: str, request=_request) -> list[str]:
+    """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4)."""
+    bad: list[str] = []
+    page = 1
+    while True:
+        body = json.loads(request(f"{API}/repos/{repository}/commits/{sha}/check-runs?per_page=100&page={page}", token))
+        runs = body.get("check_runs", [])
+        bad += [r["name"] for r in runs if r.get("status") == "completed" and r.get("conclusion") in BAD_CONCLUSIONS]
+        if len(runs) < 100:
+            return sorted(set(bad))
+        page += 1
+
+
 def create_tag(repository: str, tag: str, sha: str, token: str, request=_request) -> None:
     """Annotated tag object, then its ref; a ref that already exists raises AlreadyExists."""
     obj = json.loads(
@@ -113,6 +129,10 @@ def run(root: Path, repository: str, sha: str, token: str, request=_request) -> 
     tag, reason = decide(version, remote_tags(repository, token, request), index_versions(project["name"], request))
     if tag is None:
         print(f"::notice::{reason}")
+        return ""
+    bad = failed_checks(repository, sha, token, request)
+    if bad:
+        print(f"::notice::{sha} has a failed or cancelled check ({', '.join(bad)}); {tag} is not tagged")
         return ""
     try:
         create_tag(repository, tag, sha, token, request)
