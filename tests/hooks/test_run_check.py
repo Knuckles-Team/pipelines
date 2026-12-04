@@ -105,3 +105,16 @@ def test_the_bundled_declaration_names_codespell_and_the_whole_tree() -> None:
     decl = fill(BUNDLED["connector-standard"], "connector-standard", {})
     assert decl.files == ("**",) and decl.tools[0].endswith("-m codespell_lib --version")
     assert "{python}" not in decl.tools[0]
+
+
+def test_prune_prints_the_evidence_of_the_run(repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
+    # spec: PIPE-GATES-R110.4
+    from pipelines_hooks.results.result_prune import main as prune
+
+    declared(repo)
+    sentinel = tmp_path / "sentinel"
+    assert _run(repo, sentinel) == 0 and _run(repo, sentinel) == 0
+    capsys.readouterr()
+    assert prune(["--root", str(repo.root)]) == 0
+    out = capsys.readouterr().out
+    assert "result-reuse: RAN probe" in out and "result-reuse: REUSED probe" in out and "hit rate 50%" in out

@@ -7,6 +7,7 @@ import time
 from collections.abc import Sequence
 from pathlib import Path
 
+from pipelines_hooks.results.report import read_entries, summary_text, write_summary
 from pipelines_hooks.results.store import CI_DIRECTORY
 
 
@@ -40,6 +41,15 @@ def main(argv: Sequence[str]) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     args = parser.parse_args(list(argv))
     directory = args.root / CI_DIRECTORY
+    entries = read_entries(args.root)
+    for entry in entries:
+        print(
+            f"result-reuse: {entry['outcome'].upper()} {entry['check']} {entry.get('key', '')} tier={entry.get('tier', '-')} "
+            f"seconds={entry.get('seconds', 0)} saved={entry.get('saved', 0)}"
+        )
+    if entries:
+        print(f"result-reuse: {summary_text(entries)}")
+        write_summary(f"### Check result reuse\n\n{summary_text(entries)}")
     removed = prune(directory, days=args.days, max_mb=args.max_mb) if directory.is_dir() else 0
     print(f"result-prune: removed {removed} record(s) from {directory}")
     return 0
