@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import os
 import subprocess
 import sys
 import tempfile
@@ -40,8 +41,20 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 DESELECT_MARKER = "not browser"
 
 
+WORKER_CAP = 8
+
+
+def _parallel(root: Path) -> list[str]:
+    """``-n`` for a repository whose environment carries pytest-xdist: the selection is spread over the CPUs, capped."""
+    if not (root / "uv.lock").is_file() or "pytest-xdist" not in (root / "uv.lock").read_text(
+        encoding="utf-8", errors="ignore"
+    ):
+        return []
+    return ["-n", str(max(1, min(os.cpu_count() or 1, WORKER_CAP)))]
+
+
 def _pytest_command(root: Path, tests: list[str]) -> list[str]:
-    selection = ["-q", "-x", "-m", DESELECT_MARKER, *tests]
+    selection = ["-q", "-x", *_parallel(root), "-m", DESELECT_MARKER, *tests]
     if (root / "uv.lock").is_file() and shutil.which("uv"):
         return ["uv", "run", "--frozen", "pytest", *selection]
     return [sys.executable, "-m", "pytest", *selection]

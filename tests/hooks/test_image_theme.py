@@ -24,7 +24,10 @@ LIGHT = (
     '<line data-edge="ab" data-from="a" data-to="b" x1="70" y1="40" x2="170" y2="40" stroke="#333333" marker-end="url(#h)"/></svg>'
 )
 DARK = (
-    LIGHT.replace("#ffffff", "#0d1117").replace("#eeeeee", "#222222").replace("#111111", "#f0f0f0").replace("#333333", "#cccccc")
+    LIGHT.replace("#ffffff", "#0d1117")
+    .replace("#eeeeee", "#222222")
+    .replace("#111111", "#f0f0f0")
+    .replace("#333333", "#cccccc")
     .replace("#444444", "#bbbbbb")
 )
 SINGLE = (
@@ -72,7 +75,7 @@ def site_of(tmp_path: Path, light: str = LIGHT, dark: str = DARK) -> Path:
     (site / "assets/arch-light.svg").write_text(light)
     (site / "assets/arch-dark.svg").write_text(dark)
     (site / "index.html").write_text(
-        "<!doctype html><body><picture><source srcset=\"assets/arch-dark.svg\" media=\"(prefers-color-scheme: dark)\">"
+        '<!doctype html><body><picture><source srcset="assets/arch-dark.svg" media="(prefers-color-scheme: dark)">'
         '<img src="assets/arch-light.svg" alt="Architecture" width="240" height="80"></picture></body>'
     )
     return site
@@ -83,10 +86,15 @@ def test_image_theme_model(tmp_path: Path) -> None:
     repo = build(tmp_path)
     contract = it.load_contract(repo.root)
     image = contract.images[0]
-    assert image.assets == {"light": "assets/arch-light.svg", "dark": "assets/arch-dark.svg"} and contract.declaration_digest
+    assert (
+        image.assets == {"light": "assets/arch-light.svg", "dark": "assets/arch-dark.svg"}
+        and contract.declaration_digest
+    )
     assert image.edges[0].source == "a" and image.probes[0].kind == "text"
     for name, patch in {
-        "duplicate-edge": {"edges": [{"id": "x", "source": "a", "target": "b"}, {"id": "x", "source": "b", "target": "a"}]},
+        "duplicate-edge": {
+            "edges": [{"id": "x", "source": "a", "target": "b"}, {"id": "x", "source": "b", "target": "a"}]
+        },
         "self-edge": {"edges": [{"id": "x", "source": "a", "target": "a"}]},
         "no-alt": {"alt": " "},
         "missing-mode": {"dark": None, "light": None, "mode": "pair"},
@@ -125,6 +133,7 @@ def test_image_theme_behavior(tmp_path: Path) -> None:
 
 
 # spec: PIPE-PAGES-R020.69
+@pytest.mark.browser
 def test_image_theme_wiring(tmp_path: Path) -> None:
     from pipelines_hooks.cli import GATES
 
@@ -154,11 +163,22 @@ def test_image_theme_refusal(tmp_path: Path) -> None:
     assert colour.run("image-theme") == 2  # an unknown colour is not a pass
     single = build(
         tmp_path / "single",
-        {"schema": 1, "documents": [], "images": [{"id": "s", "page": "index.html", "alt": "S", "mode": "single", "asset": "assets/s.svg"}]},
+        {
+            "schema": 1,
+            "documents": [],
+            "images": [{"id": "s", "page": "index.html", "alt": "S", "mode": "single", "asset": "assets/s.svg"}],
+        },
     )
     single.stage({"assets/s.svg": SINGLE})
     assert single.run("image-theme") == 2  # a single asset needs positive evidence for both modes
-    single_ok = declaration(id="s", alt="S", mode="single", asset="assets/s.svg", probes=[{"id": "t", "kind": "text", "element": "label", "against": "panel"}], edges=[])
+    single_ok = declaration(
+        id="s",
+        alt="S",
+        mode="single",
+        asset="assets/s.svg",
+        probes=[{"id": "t", "kind": "text", "element": "label", "against": "panel"}],
+        edges=[],
+    )
     for key in ("light", "dark"):
         del single_ok["images"][0][key]
     single_ok["documents"] = []
@@ -168,7 +188,12 @@ def test_image_theme_refusal(tmp_path: Path) -> None:
     ok.stage({"assets/s.svg": SINGLE.replace('data-dark-fill="#f0f0f0"', 'data-dark-fill="#0d1117"')})
     assert ok.run("image-theme") == 1  # the dark mode of the single asset is invisible
     site = site_of(tmp_path / "x")
-    assert build(tmp_path / "nobrowser").run("image-theme", "--receipt", str(tmp_path / "missing.json"), "--site", str(site)) == 2
+    assert (
+        build(tmp_path / "nobrowser").run(
+            "image-theme", "--receipt", str(tmp_path / "missing.json"), "--site", str(site)
+        )
+        == 2
+    )
     unreadable = build(tmp_path / "nosite")
     assert unreadable.run("image-theme", "--receipt", str(tmp_path / "missing.json")) == 2
     undeclared = build(tmp_path / "undeclared")
@@ -177,6 +202,7 @@ def test_image_theme_refusal(tmp_path: Path) -> None:
 
 
 # spec: PIPE-PAGES-R020.71
+@pytest.mark.browser
 def test_image_theme_evidence(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     chrome()
     repo = build(tmp_path)
@@ -186,13 +212,23 @@ def test_image_theme_evidence(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     assert repo.run("image-theme", "--site", str(site), "--write-receipt", str(receipt)) == 0
     out = capsys.readouterr().out
     for mode, src in (("light", "assets/arch-light.svg"), ("dark", "assets/arch-dark.svg")):
-        assert f"render image=arch mode={mode} page=index.html currentSrc=/{src} loaded=yes geometry=240x80 alt='Architecture' screenshot=" in out
+        assert (
+            f"render image=arch mode={mode} page=index.html currentSrc=/{src} loaded=yes geometry=240x80 alt='Architecture' screenshot="
+            in out
+        )
         assert f"probe image=arch mode={mode} id=t kind=text contrast=" in out
         assert f"edge image=arch mode={mode} id=ab source=a target=b geometry=ok" in out
-        assert f"inventory image=arch mode={mode} asset=assets/arch-{mode}.svg digest={sha(LIGHT if mode == 'light' else DARK)}" in out
+        assert (
+            f"inventory image=arch mode={mode} asset=assets/arch-{mode}.svg digest={sha(LIGHT if mode == 'light' else DARK)}"
+            in out
+        )
     saved = json.loads(receipt.read_text())
     assert {(r["image"], r["mode"]) for r in saved["records"]} == {("arch", "light"), ("arch", "dark")}
-    assert saved["bind"]["site"] and saved["bind"]["declaration"] and set(saved["bind"]["assets"]) == {"assets/arch-light.svg", "assets/arch-dark.svg"}
+    assert (
+        saved["bind"]["site"]
+        and saved["bind"]["declaration"]
+        and set(saved["bind"]["assets"]) == {"assets/arch-light.svg", "assets/arch-dark.svg"}
+    )
     # the failure carries the exact location and reason
     bad = build(tmp_path / "bad", dark=DARK.replace('fill="#f0f0f0"', 'fill="#222222"'))
     capsys.readouterr()
@@ -203,20 +239,30 @@ def test_image_theme_evidence(tmp_path: Path, capsys: pytest.CaptureFixture[str]
     photo = build(tmp_path / "photo", raster)
     review = {"light": {"scope": "full frame", "digest": sha("L")}, "dark": {"scope": "full frame", "digest": sha("D")}}
     raster["images"][0]["review"] = review
-    photo.stage({"README.md": "![Architecture](assets/photo.png)\n", it.DECLARATION: json.dumps(raster), "assets/photo.png": "L", "assets/photo-dark.png": "D"})
+    photo.stage(
+        {
+            "README.md": "![Architecture](assets/photo.png)\n",
+            it.DECLARATION: json.dumps(raster),
+            "assets/photo.png": "L",
+            "assets/photo-dark.png": "D",
+        }
+    )
     capsys.readouterr()
     assert photo.run("image-theme") == 0
     assert "review image=arch mode=dark scope=full frame digest=" in capsys.readouterr().out
 
 
 # spec: PIPE-PAGES-R020.72
+@pytest.mark.browser
 def test_image_theme_cli(tmp_path: Path) -> None:
     chrome()
     repo = build(tmp_path)
 
     def cli(fixture: Repo, *args: str) -> int:
         return subprocess.run(
-            [sys.executable, "-m", "pipelines_hooks", "image-theme", "--root", str(fixture.root), *args], capture_output=True, text=True
+            [sys.executable, "-m", "pipelines_hooks", "image-theme", "--root", str(fixture.root), *args],
+            capture_output=True,
+            text=True,
         ).returncode
 
     site = site_of(tmp_path)
@@ -224,7 +270,10 @@ def test_image_theme_cli(tmp_path: Path) -> None:
     assert cli(repo, "--site", str(site), "--write-receipt", str(receipt)) == 0
     records = json.loads(receipt.read_text())["records"]
     assert len(records) == 2 and all(r["loaded"] and r["found"] for r in records)
-    assert {r["mode"]: r["current_src"] for r in records} == {"light": "/assets/arch-light.svg", "dark": "/assets/arch-dark.svg"}
+    assert {r["mode"]: r["current_src"] for r in records} == {
+        "light": "/assets/arch-light.svg",
+        "dark": "/assets/arch-dark.svg",
+    }
     assert cli(repo, "--site", str(site), "--receipt", str(receipt)) == 0
     # delete the dark source in the built site: the browser fails to load it
     (site / "assets/arch-dark.svg").unlink()
@@ -235,7 +284,15 @@ def test_image_theme_cli(tmp_path: Path) -> None:
     # a label that matches its background
     assert cli(build(tmp_path / "label", dark=DARK.replace('fill="#f0f0f0"', 'fill="#222222"'))) == 1
     # a reversed edge, independently
-    assert cli(build(tmp_path / "edge", dark=DARK.replace('x1="70" y1="40" x2="170" y2="40"', 'x1="170" y1="40" x2="70" y2="40"'))) == 1
+    assert (
+        cli(
+            build(
+                tmp_path / "edge",
+                dark=DARK.replace('x1="70" y1="40" x2="170" y2="40"', 'x1="170" y1="40" x2="70" y2="40"'),
+            )
+        )
+        == 1
+    )
     # repaired
     assert cli(build(tmp_path / "fixed")) == 0
     # a stale asset digest in the snapshot also invalidates the receipt

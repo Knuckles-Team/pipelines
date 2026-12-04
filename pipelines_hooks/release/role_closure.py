@@ -178,6 +178,24 @@ def import_plan(manifest: RoleExtraManifest, role: RoleSpec, target: str) -> tup
     return required, forbidden, bool(forbidden)
 
 
+def _install(env: Path, python: str, wheel_dir: Path, pins: Sequence[str]) -> list[str]:
+    """Create the environment, install the wheels offline and list what is installed (uv when present: much faster)."""
+    uv = shutil.which("uv")
+    if uv:
+        subprocess.run([uv, "venv", "--quiet", "--python", sys.executable, str(env)], check=True, capture_output=True)
+        install = [uv, "pip", "install", "--quiet", "--no-cache", "--python", python, "--offline"]
+        listing = [uv, "pip", "list", "--python", python, "--format=json"]
+    else:
+        subprocess.run([sys.executable, "-m", "venv", str(env)], check=True, capture_output=True)
+        install = [python, "-m", "pip", "install"]
+        listing = [python, "-m", "pip", "list", "--format=json"]
+    subprocess.run(
+        [*install, "--no-deps", "--no-index", "--find-links", str(wheel_dir), *pins], check=True, capture_output=True
+    )
+    listed = subprocess.run(listing, check=True, capture_output=True, text=True)
+    return sorted(f"{item['name']}=={item['version']}" for item in json.loads(listed.stdout))
+
+
 def venv_prober(
     role: RoleSpec, wheel_dir: Path, closure: Sequence[ClosureDist], imports: Sequence[str]
 ) -> tuple[list[str], dict[str, bool]]:
@@ -185,18 +203,9 @@ def venv_prober(
     work = Path(tempfile.mkdtemp(prefix="role-closure-"))
     try:
         env = work / "env"
-        subprocess.run([sys.executable, "-m", "venv", str(env)], check=True, capture_output=True)
         python = str(env / "bin" / "python")
         pins = [f"{d.name}=={d.version}" for d in closure]
-        subprocess.run(
-            [python, "-m", "pip", "install", "--no-deps", "--no-index", "--find-links", str(wheel_dir), *pins],
-            check=True,
-            capture_output=True,
-        )
-        listed = subprocess.run(
-            [python, "-m", "pip", "list", "--format=json"], check=True, capture_output=True, text=True
-        )
-        installed = sorted(f"{item['name']}=={item['version']}" for item in json.loads(listed.stdout))
+        installed = _install(env, python, wheel_dir, pins)
         outcomes = {
             module: subprocess.run([python, "-c", f"import {module}"], capture_output=True).returncode == 0
             for module in imports
