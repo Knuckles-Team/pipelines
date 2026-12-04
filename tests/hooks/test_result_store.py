@@ -38,8 +38,8 @@ def test_ci_mode_never_reads_the_local_tier_and_a_stale_or_foreign_record_is_a_m
     root = repo.root
     local, ci = LocalStore(root), CiStore(root)
     local.put(_result(producer="local"))
-    assert [store.tier for store in readable_stores("ci", root)] == ["ci", "engine"]
-    assert [store.tier for store in readable_stores("local", root)] == ["local", "ci", "engine"]
+    assert [store.tier for store in readable_stores("ci", root)] == ["ci"]
+    assert [store.tier for store in readable_stores("local", root)] == ["local", "ci"]
     assert lookup(readable_stores("ci", root), "ci", KEY, 14) is None
     hit = lookup(readable_stores("local", root), "local", KEY, 14)
     assert hit is not None and hit[1] == "local"

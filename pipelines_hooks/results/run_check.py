@@ -13,6 +13,7 @@ from pipelines_hooks.cli_env import in_ci
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import setting
+from pipelines_hooks.results.bundled import BUNDLED
 from pipelines_hooks.results.declarations import fill, load_declarations, match
 from pipelines_hooks.results.key import KeySource, ToolUnavailable, TrackedSource, TreeSource, compute_key
 from pipelines_hooks.results.model import CheckDeclaration, CheckKey, CheckResult
@@ -96,7 +97,7 @@ def key_source(inv: Invocation) -> KeySource:
 
 def declaration_for(inv: Invocation, defaults: Mapping[str, CheckDeclaration] | None = None) -> CheckDeclaration | None:
     """The declaration that governs the check: the repository's own, else the bundled default."""
-    found = match(load_declarations(inv.root), inv.check) or match(defaults or {}, inv.check)
+    found = match(load_declarations(inv.root), inv.check) or match(BUNDLED if defaults is None else defaults, inv.check)
     return None if found is None else fill(found, inv.check, inv.params)
 
 

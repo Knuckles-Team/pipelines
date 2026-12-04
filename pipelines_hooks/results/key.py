@@ -11,6 +11,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Protocol
 
@@ -151,7 +152,29 @@ def selected_paths(paths: Sequence[str], patterns: Sequence[str]) -> list[str]:
     return sorted(path for path in paths if any(expression.match(path) for expression in expressions))
 
 
+def _internal(command: str, root: Path) -> str | None:
+    """The output of an ``internal:`` input, answered in this process instead of a child process.
+
+    ``internal:version:<distribution>`` is an installed package's version; ``internal:spec-state`` is the
+    digest of the spec gates' non-tree inputs (``ambient``).
+    """
+    if command.startswith("internal:version:"):
+        name = command.removeprefix("internal:version:")
+        try:
+            return f"{name}=={version(name)}"
+        except PackageNotFoundError as exc:
+            raise ToolUnavailable(f"RESULT_TOOL_UNAVAILABLE: {command}: {name} is not installed") from exc
+    if command == "internal:spec-state":
+        from pipelines_hooks.results.ambient import state_digest
+
+        return state_digest(root)
+    return None
+
+
 def _command_output(command: str, root: Path, run: Callable[..., subprocess.CompletedProcess[str]]) -> str:
+    answered = _internal(command, root)
+    if answered is not None:
+        return answered
     try:
         completed = run(
             shlex.split(command),

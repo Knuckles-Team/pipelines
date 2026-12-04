@@ -29,3 +29,6 @@ def test_the_six_commands_are_registered_and_the_light_gates_workflow_uses_the_a
     light = (HOOK_REPOSITORY / ".github/workflows/medulla_light_gates.yml").read_text(encoding="utf-8")
     assert "pipelines-hook stage-time --stage lint-and-architecture" in light
     assert "pipelines-hook stage-budget" in light
+    gates = (HOOK_REPOSITORY / ".github/workflows/gates_pipeline.yml").read_text(encoding="utf-8")
+    assert 'pipelines-hook stage-time --stage "pre-commit-$stage"' in gates
+    assert "pipelines-hook stage-budget --file .config/stage-budgets.toml" in gates

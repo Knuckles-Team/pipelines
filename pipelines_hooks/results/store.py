@@ -1,9 +1,8 @@
 """Three result stores and the trust rule (PIPE-GATES-R110.3).
 
 ``local`` is a directory of the repository's git common dir, shared by every worktree. ``ci`` is the directory
-the CI cache restores and saves. ``engine`` is read only: the verdict records the CI token publishes. A record
-is used only when its producer is the tier's producer, so CI never believes a developer's machine and a
-developer's machine never writes what CI trusts.
+the CI cache restores and saves. A record is used only when its producer is the tier's producer, so CI never
+believes a developer's machine and a developer's machine never writes what CI trusts.
 """
 
 from __future__ import annotations
@@ -21,16 +20,13 @@ from pipelines_hooks.cli_env import in_ci
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text
 from pipelines_hooks.results.model import SCHEMA, CheckKey, CheckResult
-from pipelines_hooks.verdict_publish import post_operation, target_from_environment
 
 CI_DIRECTORY = ".pipelines-results"
 LOCAL_DIRECTORY = "pipelines-results"
 #: The stat-keyed memo of file digests, in the local directory.
 DIGEST_MEMO = ".digests.json"
-#: The served operation that answers a verdict lookup by gate id and input digest (PIPE-GATES-R004.1 records).
-ENGINE_LOOKUP_OPERATION = "source.gate_verdict_lookup"
-PRODUCER = {"local": "local", "ci": "ci", "engine": "ci"}
-READABLE = {"local": ("local", "ci", "engine"), "ci": ("ci", "engine")}
+PRODUCER = {"local": "local", "ci": "ci"}
+READABLE = {"local": ("local", "ci"), "ci": ("ci",)}
 
 
 class ResultStore(Protocol):
@@ -127,41 +123,11 @@ class CiStore(DirectoryStore):
         return super().put(result)
 
 
-class EngineStore:
-    """Read only: the verdicts the CI token published, found by gate id and input digest."""
-
-    tier = "engine"
-
-    def get(self, check: str, key: CheckKey) -> CheckResult | None:
-        target = target_from_environment()
-        if target is None:
-            return None
-        try:
-            found = post_operation(
-                target.endpoint, target.token, ENGINE_LOOKUP_OPERATION, {"gate_id": check, "input_digest": key.digest}
-            )
-        except OSError:
-            return None
-        if not isinstance(found, dict) or found.get("verdict") != "pass":
-            return None
-        return CheckResult(
-            check=check,
-            key=key.digest,
-            outcome="pass",
-            producer="ci",
-            duration_s=float(found.get("duration_ms", 0)) / 1000,
-            created_at=str(found.get("created_at", "")),
-        )
-
-    def put(self, result: CheckResult) -> bool:
-        return False
-
-
 def readable_stores(mode: str, root: Path) -> list[ResultStore]:
     """The tiers ``mode`` reads, in trust order; the local tier is never among them in CI."""
     if mode not in READABLE:
         raise CannotRun(f"unknown result mode {mode!r}; the modes are local and ci")
-    built: dict[str, ResultStore] = {"ci": CiStore(root), "engine": EngineStore()}
+    built: dict[str, ResultStore] = {"ci": CiStore(root)}
     if mode == "local":
         built["local"] = LocalStore(root)
     return [built[tier] for tier in READABLE[mode]]

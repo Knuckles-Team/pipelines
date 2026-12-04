@@ -850,6 +850,25 @@
 # Check result reuse (PIPE-GATES-R110). A consumer writes
 # `entry: pipelines-hook run-check <id> -- <command>` for a check it declares in
 # .config/check-inputs.toml; these ids run the companions by hand.
+# Ruff through the result store (PIPE-GATES-R110.5): the same ruff checks as the upstream hooks, one
+# pinned version for the fleet, and a run whose inputs already passed is reused. The declarations are
+# bundled in pipelines_hooks/results/bundled.py, so a consumer adds no file.
+- id: ruff-check
+  name: ruff check
+  entry: pipelines-hook run-check ruff-check -- ruff check --force-exclude
+  language: python
+  additional_dependencies: ['ruff==0.16.0']
+  types_or: [python, pyi]
+  require_serial: true
+
+- id: ruff-format
+  name: ruff format
+  entry: pipelines-hook run-check ruff-format -- ruff format --force-exclude
+  language: python
+  additional_dependencies: ['ruff==0.16.0']
+  types_or: [python, pyi]
+  require_serial: true
+
 - id: run-check
   name: Run a declared check once per distinct input
   entry: pipelines-hook run-check

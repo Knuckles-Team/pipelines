@@ -45,6 +45,8 @@ KEPT = {
     "crates-io-only",
     "rustfmt-scope",
     "cargo-advisories",
+    "ruff-check",
+    "ruff-format",
     "run-check",
     "result-lookup",
     "result-record",

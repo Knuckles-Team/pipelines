@@ -106,3 +106,19 @@ def test_fixed_declarations_have_fixed_keys() -> None:
 
 
 EXPECTED_VECTOR = "sha256:815c9c2702699b6c37ce4ed2e9766543d5ae66df8474f16deb4546089d25230f"
+
+
+def test_an_internal_input_is_answered_in_process_and_a_missing_package_refuses(repo: Repo) -> None:
+    # spec: PIPE-GATES-R110.2
+    def never(argv, **_kwargs):
+        raise AssertionError("an internal input must not spawn a process")
+
+    ok = CheckDeclaration(
+        id="probe", files=("src/**",), tools=("internal:version:pytest",), commands=("internal:spec-state",)
+    )
+    _repo(repo)
+    key = compute_key(ok, TrackedSource(repo.root), ("probe",), {}, root=repo.root, run=never)
+    assert key.digest.startswith("sha256:")
+    missing = CheckDeclaration(id="probe", tools=("internal:version:no-such-distribution",))
+    with pytest.raises(ToolUnavailable, match="RESULT_TOOL_UNAVAILABLE"):
+        compute_key(missing, TrackedSource(repo.root), ("probe",), {}, root=repo.root, run=never)

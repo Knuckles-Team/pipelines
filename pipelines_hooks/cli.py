@@ -228,7 +228,7 @@ def _version() -> int:
     """``pipelines-hook <version> <source digest>``: a declared command that folds the gates' code into a key."""
     from importlib.metadata import PackageNotFoundError, version
 
-    from pipelines_hooks.results.hook_reuse import package_digest
+    from pipelines_hooks.results.code_digest import package_digest
 
     try:
         release = version("pipelines-hooks")

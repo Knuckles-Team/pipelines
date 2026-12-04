@@ -89,7 +89,7 @@ def test_the_hook_dispatcher_reuses_a_declared_gate_until_the_gates_own_code_cha
     assert "RAN mermaid key=" in capsys.readouterr().out
     assert run_gate("mermaid", []) == 0
     assert "REUSED mermaid key=" in capsys.readouterr().out
-    monkeypatch.setattr(hook_reuse, "package_digest", lambda: "sha256:another-version-of-the-gates")
+    monkeypatch.setattr(hook_reuse, "gate_code_digest", lambda gate: "sha256:another-version-of-the-gate")
     assert run_gate("mermaid", []) == 0
     assert "RAN mermaid key=" in capsys.readouterr().out
     repo.write("docs/a.md", "# a\n\n```mermaid\ngraph TD\n  A --> C\n```\n")
@@ -97,14 +97,51 @@ def test_the_hook_dispatcher_reuses_a_declared_gate_until_the_gates_own_code_cha
     assert "RAN mermaid key=" in capsys.readouterr().out
 
 
-def test_the_bundled_declaration_names_codespell_and_the_whole_tree() -> None:
+def test_the_bundled_declarations_cover_the_tree_only_checks() -> None:
     # spec: PIPE-GATES-R110.5
+    from pipelines_hooks.results.bundled import BUNDLED
     from pipelines_hooks.results.declarations import fill
-    from pipelines_hooks.results.hook_reuse import BUNDLED
 
+    assert {
+        "connector-standard",
+        "spec-standard",
+        "plan-conformance",
+        "contract-coverage",
+        "ruff-check",
+        "ruff-format",
+        "mypy",
+        "bandit",
+        "vulture",
+        "codespell",
+    } <= set(BUNDLED)
     decl = fill(BUNDLED["connector-standard"], "connector-standard", {})
-    assert decl.files == ("**",) and decl.tools[0].endswith("-m codespell_lib --version")
-    assert "{python}" not in decl.tools[0]
+    assert decl.files == ("**",) and decl.tools == ("internal:version:codespell",)
+    # no check that reads git history or the network is declared for every repository
+    assert not {
+        "spec-status",
+        "spec-trailers",
+        "secret-history",
+        "commit-identity-range",
+        "spec-family-coverage",
+    } & set(BUNDLED)
+
+
+def test_a_bundled_tool_check_is_reused_through_run_check_with_no_repository_declaration(
+    repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # spec: PIPE-GATES-R110.5
+    repo.commit({"pyproject.toml": '[project]\nname = "x"\nversion = "0"\n', "pkg/a.py": "x = 1\n"}, "py")
+    sentinel = tmp_path / "sentinel"
+    command = sentinel_command(sentinel)
+    # `ruff --version` must run: the fixture environment provides ruff through the project environment
+    assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0
+    assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0
+    out = capsys.readouterr().out
+    assert "REUSED ruff-check" in out and runs(sentinel) == 1
+    repo.write("pkg/a.py", "x = 2\n")
+    assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0 and runs(sentinel) == 2
+    repo.write("docs/readme.md", "unrelated\n")
+    assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0 and runs(sentinel) == 2
 
 
 def test_prune_prints_the_evidence_of_the_run(repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str]) -> None:
