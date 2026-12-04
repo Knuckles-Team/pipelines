@@ -227,3 +227,9 @@ Each row names its test. The repository pre-commit and pre-push hooks and the pu
 ### First-try release gate (`PIPE-GATES-R107`)
 
 Delivered last, after the usability rows `ARBORA-FLEET-R092.1` to `.5`, the suite `ARBORA-FLEET-R093` and the harness `ARBORA-FLEET-R094`. One hook `mcp-first-try` in `pipelines_hooks/mcp_first_try/` holds a pure `verdict` over the report, the declared configuration and the previous release report, plus a transition table for the run states. The seam is the contract `contracts/mcp-first-try-report.md`. The release workflow runs the hook and attaches the report. The 0.90 threshold is recorded in `research.md`.
+
+### Dependency policy (`PIPE-GATES-R109`)
+
+One rule, two surfaces. The rule `DEP_NOT_CENTRALIZED` lives in `pipelines_hooks/supply_chain/centralized.py` and reads one `pyproject.toml` against the table `pipelines_hooks/core/sdk_extras.py` (the packages `scion-sdk` carries, by extra). The commit-time hook `sdk-conformance` (`PIPE-GATES-R013`, rule R040) and the blocking `supply-chain` gate read the same table; the table derives from an installed `scion-sdk` when present. Enforcement is staged by a date constant (`CENTRALIZED_BLOCKING_FROM`), warning before it and failing from it, the form `PIPE-READINESS-R002` uses.
+
+The scheduled audit is `scripts/dependency_audit.py` run by `.github/workflows/dependency_audit.yml`: GraphQL batches for repository metadata, one contents request per lock, a request ceiling, package-index lookups outside the GitHub budget, and one tracking issue. It checks the table against the `scion-sdk` `pyproject.toml` (`DEP_EXTRAS_STALE`), so the table and the SDK cannot drift silently. The SDK side is `SCION-CENTRALIZED-CAPABILITIES-R059`; the rollout plan and the open questions are in `research.md`.

@@ -39,6 +39,8 @@ from pathlib import Path
 
 from pipelines_hooks.core.distributions import SDK as SDK_ROLE
 from pipelines_hooks.core.distributions import is_distribution, project_distribution, requirement_name
+from pipelines_hooks.core.sdk_extras import SDK_EXTRAS, installed_extras
+from pipelines_hooks.supply_chain import centralized
 
 SDK = "scion-sdk"
 ROW = "SCION-CENTRALIZED-CAPABILITIES-"
@@ -58,26 +60,7 @@ _SKIP_DIRS = {
 }
 _REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[([^\]]*)\])?")
 
-# The packages each SDK extra carries, by normalized name. The table mirrors
-# ``[project.optional-dependencies]`` of scion-sdk at its latest
-# release. Update it in the same change that adds an SDK extra.
-SDK_EXTRAS: dict[str, str] = {
-    "rdflib": "integrity",
-    "fastmcp": "mcp",
-    "mcp": "mcp",
-    "fasta2a": "a2a",
-    "starlette": "a2a",
-    "feedparser": "feeds",
-    "pyarrow": "dataprep",
-    "psycopg": "db",
-    "pymysql": "db",
-    "pymongo": "db",
-    "oracledb": "db",
-    "pyodbc": "mssql",
-    "pandas": "market",
-    "yfinance": "market",
-    "websockets": "stream",
-}
+# The packages each SDK extra carries live in ``pipelines_hooks/core/sdk_extras.py``.
 # Owned by connector-graphql (PIPE-GATES-R012).
 _NOT_HERE = frozenset({"gql", "graphql-core"})
 
@@ -206,13 +189,31 @@ def source_findings(root: Path) -> list[Finding]:
     return found
 
 
-def dependency_findings(project: dict, extras: dict[str, str]) -> list[Finding]:
-    """One finding per package that a section declares and an SDK extra carries."""
+def dependency_findings(project: dict, extras: dict[str, str], document: dict | None = None) -> list[Finding]:
+    """One DEP_NOT_CENTRALIZED finding per package that a section declares and an SDK extra carries.
+
+    The sections are ``[project]`` dependencies and extras, and, when ``document`` is the whole
+    pyproject, its dependency groups and ``[tool.uv]`` override, constraint and dev lists.
+    """
     sdk = project_distribution(project, SDK_ROLE)
-    sections = {"dependencies": project.get("dependencies", [])}
+    sections = {"[project.dependencies]": project.get("dependencies", [])}
     sections.update(
-        {f"optional-dependencies.{key}": value for key, value in project.get("optional-dependencies", {}).items()}
+        {
+            f"[project.optional-dependencies.{key}]": value
+            for key, value in project.get("optional-dependencies", {}).items()
+        }
     )
+    if document is not None:
+        sections.update(
+            {
+                f"[dependency-groups.{k}]": [v for v in vs if isinstance(v, str)]
+                for k, vs in document.get("dependency-groups", {}).items()
+            }
+        )
+        uv = document.get("tool", {}).get("uv", {})
+        sections.update(
+            {f"[tool.uv.{k}]": [v for v in uv.get(k, []) if isinstance(v, str)] for k in centralized._UV_LISTS}
+        )
     declared: dict[str, tuple[str, list[str]]] = {}
     for section, items in sections.items():
         for item in items:
@@ -222,8 +223,8 @@ def dependency_findings(project: dict, extras: dict[str, str]) -> list[Finding]:
     return [
         Finding(
             "R040",
-            "pyproject.toml " + ", ".join(f"[project.{section}]" for section in where),
-            f"declares {item!r} directly; depend on {sdk}[{extras[name]}]",
+            "pyproject.toml " + ", ".join(where),
+            f"{centralized.RULE}: declares {item!r} directly; depend on {sdk}[{extras[name]}]",
         )
         for name, (item, where) in declared.items()
     ]
@@ -234,7 +235,11 @@ def findings(root: Path, extras: dict[str, str] | None = None) -> list[Finding]:
     project = _project(root)
     if project is None or not applies(project):
         return []
-    return source_findings(root) + dependency_findings(project, SDK_EXTRAS if extras is None else extras)
+    try:
+        document = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        document = None
+    return source_findings(root) + dependency_findings(project, extras or installed_extras() or SDK_EXTRAS, document)
 
 
 def main(argv: list[str]) -> int:
@@ -243,9 +248,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--strict", action="store_true", help="fail instead of warn")
     arguments = parser.parse_args(argv)
     problems = findings(arguments.root)
-    level = "FAIL" if arguments.strict else "WARN"
+    failing = 0
     for problem in problems:
-        print(f"sdk-conformance: {level}: {problem.render()}")
+        staged = centralized.RULE in problem.message and not centralized.blocking()
+        fail = arguments.strict or (centralized.RULE in problem.message and not staged)
+        failing += fail
+        tag = f" {centralized.STAGED_TAG}" if staged else ""
+        print(f"sdk-conformance: {'FAIL' if fail else 'WARN'}: {problem.render()}{tag}")
     if problems:
         print(f"sdk-conformance: {len(problems)} finding(s)")
-    return 1 if problems and arguments.strict else 0
+    return 1 if failing else 0

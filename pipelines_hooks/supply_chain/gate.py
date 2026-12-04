@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun, Unavailable
-from pipelines_hooks.supply_chain import containers, precommit, workflows
+from pipelines_hooks.supply_chain import centralized, containers, precommit, workflows
 from pipelines_hooks.supply_chain.dependencies import dependency_findings, installer_findings
 from pipelines_hooks.supply_chain.finding import Finding, Source
 from pipelines_hooks.supply_chain.inventory import (
@@ -129,6 +129,11 @@ def main(argv: list[str]) -> int:
     fleet_root, repositories, budget = _repositories(arguments)
     results = [inspect(repository, fleet_root, snapshot=budget) for repository in repositories]
     findings = sorted({f for found, _ in results for f in found})
+    if not centralized.blocking():
+        staged = [f for f in findings if f.rule == centralized.RULE]
+        for finding in staged:
+            print(f"  WARN {finding.render()} {centralized.STAGED_TAG}")
+        findings = [f for f in findings if f.rule != centralized.RULE]
     for finding in findings:
         print(f"  FAIL {finding.render()}")
     if findings:

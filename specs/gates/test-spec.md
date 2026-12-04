@@ -262,3 +262,13 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-295 | PIPE-GATES-R107.4 | Unit | A report and configuration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-296 | PIPE-GATES-R107.5 | Unit | A report and configuration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-297 | PIPE-GATES-R108 | Unit | `tests/test_constitution.py::test_the_system_design_article_is_traced` reads Article XXXIV. | Every default is stated; the version is at least 1.14.0 and the template inherits 1.14.0. |
+| T-298 | PIPE-GATES-R109 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-299 | PIPE-GATES-R109.1 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-300 | PIPE-GATES-R109.2 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-301 | PIPE-GATES-R109.3 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-302 | PIPE-GATES-R109.4 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-303 | PIPE-GATES-R109.5 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-304 | PIPE-GATES-R109.6 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-305 | PIPE-GATES-R109.7 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-306 | PIPE-GATES-R109.8 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-307 | PIPE-GATES-R109.9 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |

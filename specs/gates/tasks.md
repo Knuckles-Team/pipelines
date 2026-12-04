@@ -305,3 +305,13 @@
 - [ ] T296 PIPE-GATES-R107.4 The eval run is an explicit state machine with typed refusals.
 - [ ] T297 PIPE-GATES-R107.5 CI replays the recorded transcript and needs no model.
 - [x] T298 PIPE-GATES-R108 The constitution states the system design defaults.
+- [ ] T299 PIPE-GATES-R109 One version per dependency, always the newest, declared once in scion-sdk (rollup).
+- [ ] T300 PIPE-GATES-R109.1 Model: the extras table.
+- [ ] T301 PIPE-GATES-R109.2 Behavior: a direct declaration is refused with the extra to use.
+- [ ] T302 PIPE-GATES-R109.3 Behavior: staged enforcement.
+- [ ] T303 PIPE-GATES-R109.4 Wiring: the hook and the gate set run the rule.
+- [ ] T304 PIPE-GATES-R109.5 Refusal: only a recorded hard incompatibility is an exception.
+- [ ] T305 PIPE-GATES-R109.6 Behavior: the audit reports divergence, staleness and a stale table.
+- [ ] T306 PIPE-GATES-R109.7 Wiring: a weekly job keeps one tracking issue and stays inside the request budget.
+- [ ] T307 PIPE-GATES-R109.8 Evidence: the policy is one reference document.
+- [ ] T308 PIPE-GATES-R109.9 Hot-path proof: a repository warns, then fails, through the real gate.

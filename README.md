@@ -79,6 +79,14 @@ Every new hook invariant needs positive and adversarial fixtures. Workflow chang
 
 The package is distributed under the license declared by the project metadata. See the repository metadata and published distribution for the applicable terms.
 
+## Dependency policy
+
+One version per package across the ecosystem, always the newest release, and a package that two or
+more repositories use is declared once, in `scion-sdk`. The [dependency policy](reference/dependency-policy.md)
+states the rules, how a consumer takes a `scion-sdk` extra, the `sdk-conformance` and `supply-chain` gates
+(`DEP_NOT_CENTRALIZED`, warning until 2026-12-18, then blocking) and the weekly audit
+(`DEP_VERSION_DIVERGED`, `DEP_NOT_NEWEST`).
+
 ## Python publication readiness
 
 The [wheel readiness contract](reference/python-release-readiness.md) describes
