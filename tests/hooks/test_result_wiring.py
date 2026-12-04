@@ -20,6 +20,7 @@ def test_the_six_commands_are_registered_and_the_light_gates_workflow_uses_the_a
     )
     assert "actions/cache/restore@" in action and "actions/cache/save@" in action
     assert "result-prune" in action
+    assert "timeout-minutes" not in action.replace("takes no timeout-minutes", "")  # a composite step rejects it
     for workflow in ("medulla_light_gates.yml", "gates_pipeline.yml"):
         text = (HOOK_REPOSITORY / ".github/workflows" / workflow).read_text(encoding="utf-8")
         assert text.count(f"uses: {ACTION}") == 2 and "phase: restore" in text and "phase: save" in text

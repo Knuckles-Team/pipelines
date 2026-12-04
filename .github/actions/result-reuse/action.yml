@@ -25,8 +25,8 @@ runs:
   steps:
     - name: Restore check results
       if: inputs.phase == 'restore'
-      # A slow or failed download costs a miss, never the run (PIPE-RELEASE-R007.13).
-      timeout-minutes: 3
+      # A slow or failed download costs a miss, never the run (PIPE-RELEASE-R007.13); a step of a
+      # composite action takes no timeout-minutes, so the caller's job budget bounds it.
       continue-on-error: true
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -58,7 +58,6 @@ runs:
 
     - name: Save check results
       if: inputs.phase == 'save'
-      timeout-minutes: 3
       continue-on-error: true
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
