@@ -16,14 +16,12 @@ repos:
   - id: check-toml
   - id: check-json
   - id: detect-private-key
-- repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: cb8c523fd4835aba42af70f4cad5568db4df0b6c # v0.16.0
-  hooks:
-  - id: ruff-check
-  - id: ruff-format
 - repo: https://github.com/Knuckles-Team/pipelines
   rev: main
   hooks:
+  # ruff runs through the result store (PIPE-GATES-R110.5); the pinned version lives in .pre-commit-hooks.yaml.
+  - id: ruff-check
+  - id: ruff-format
   - id: connector-standard
   - id: secrets
   - id: spec

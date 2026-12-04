@@ -95,7 +95,7 @@ def add_changelog(ctx: Ctx, version: str, today: str | None = None) -> None:
 
 
 def _hook_ruff(ctx: Ctx) -> str | None:
-    """``uvx ruff@<version>`` for the version the shared pre-commit template pins: the commit hook then finds nothing more.
+    """``uvx ruff@<version>`` for the version the published ruff hooks pin: the commit hook then finds nothing more.
 
     A different ruff has different default rules (0.16 enables import sorting by default), so a fixer older or newer than
     the hook leaves findings the hook reports at commit time.
@@ -103,10 +103,14 @@ def _hook_ruff(ctx: Ctx) -> str | None:
     from pipelines_hooks.hygiene.connector_central.pipelines import pipelines_root
 
     uvx = shutil.which("uvx")
-    template = pipelines_root(ctx) / "templates" / "connector" / "pre-commit-config.yaml"
-    if uvx is None or not template.is_file():
+    published = pipelines_root(ctx) / ".pre-commit-hooks.yaml"
+    if uvx is None or not published.is_file():
         return None
-    m = re.search(r"ruff-pre-commit\s+rev:\s*\S+\s*#\s*v(\d+\.\d+\.\d+)", template.read_text(encoding="utf-8"))
+    m = re.search(
+        r"- id: ruff-check\b.*?additional_dependencies:\s*\['ruff==(\d+\.\d+\.\d+)'\]",
+        published.read_text(encoding="utf-8"),
+        re.S,
+    )
     return f"{uvx} ruff@{m.group(1)}" if m else None
 
 

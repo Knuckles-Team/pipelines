@@ -6,6 +6,7 @@ Spec marks: pl.q PIPE-GATES-R016.94, pl.r PIPE-GATES-R016.95, pl.o PIPE-GATES-R0
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 import os
 import subprocess
@@ -291,9 +292,8 @@ def test_tidy_uses_the_ruff_version_the_shared_template_pins(repo: Path) -> None
     ctx = make_ctx(repo)
     assert ctx is not None
     pinned = _hook_ruff(ctx)
-    template = Path(__file__).resolve().parents[2] / "templates" / "connector" / "pre-commit-config.yaml"
-    text = template.read_text()
-    version = text.split("ruff-pre-commit", 1)[1].split("# v", 1)[1].split()[0]
+    published = Path(__file__).resolve().parents[2] / ".pre-commit-hooks.yaml"
+    version = re.search(r"- id: ruff-check\b.*?'ruff==([\d.]+)'", published.read_text(), re.S).group(1)  # type: ignore[union-attr]
     if shutil.which("uvx") is None:
         assert pinned is None
     else:
