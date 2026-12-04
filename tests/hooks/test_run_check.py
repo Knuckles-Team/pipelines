@@ -1,0 +1,107 @@
+"""``run-check`` runs a check once per key and records the evidence (PIPE-GATES-R110.4)."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from pipelines_hooks.results.result_lookup import main as result_lookup
+from pipelines_hooks.results.result_record import main as result_record
+from pipelines_hooks.results.run_check import main as run_check
+from tests.hooks.conftest import Repo
+from tests.hooks.result_support import declared, runs, sentinel_command
+
+
+@pytest.fixture(autouse=True)
+def local_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("CI")
+    monkeypatch.delenv("PIPELINES_RESULT_REUSE", raising=False)
+
+
+def _run(repo: Repo, sentinel, *extra: str, check: str = "probe", exit_code: int = 0) -> int:
+    return run_check(["--root", str(repo.root), check, *extra, "--", *sentinel_command(sentinel, exit_code=exit_code)])
+
+
+def test_a_hit_skips_the_command_and_a_miss_runs_records_and_reports(
+    repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # spec: PIPE-GATES-R110.4
+    declared(repo)
+    sentinel = tmp_path / "sentinel"
+    assert result_lookup(["--root", str(repo.root), "--check", "probe", "--", *sentinel_command(sentinel)]) == 1
+    capsys.readouterr()
+    assert _run(repo, sentinel) == 0
+    first = capsys.readouterr().out
+    assert first.startswith("RAN probe key=") and runs(sentinel) == 1
+    assert result_lookup(["--root", str(repo.root), "--check", "probe", "--", *sentinel_command(sentinel)]) == 0
+    capsys.readouterr()
+    assert _run(repo, sentinel) == 0
+    second = capsys.readouterr().out
+    assert second.startswith("REUSED probe key=") and " tier=local " in second and "saved=" in second
+    assert runs(sentinel) == 1
+    entries = [
+        json.loads(line) for line in (repo.root / ".pipelines-results" / "report.jsonl").read_text().splitlines()
+    ]
+    assert [entry["outcome"] for entry in entries] == ["ran", "reused"]
+    assert entries[1]["tier"] == "local"
+    # an undeclared check runs every time and is listed
+    assert _run(repo, sentinel, check="stranger") == 0 and _run(repo, sentinel, check="stranger") == 0
+    assert runs(sentinel) == 3
+    assert "RESULT_KEY_UNDECLARED: stranger" in capsys.readouterr().out
+    # a result recorded for a command that already succeeded satisfies the next run
+    sentinel2 = tmp_path / "sentinel2"
+    declared_command = sentinel_command(sentinel2)
+    assert (
+        result_record(["--root", str(repo.root), "--check", "probe", "--duration", "2", "--", *declared_command]) == 0
+    )
+    assert run_check(["--root", str(repo.root), "probe", "--", *declared_command]) == 0
+    assert runs(sentinel2) == 0
+    assert "REUSED probe" in capsys.readouterr().out
+
+
+def test_a_failing_command_is_not_recorded_and_its_status_is_returned(repo: Repo, tmp_path) -> None:
+    # spec: PIPE-GATES-R110.4
+    declared(repo)
+    sentinel = tmp_path / "sentinel"
+    assert _run(repo, sentinel, exit_code=3) == 3
+    assert _run(repo, sentinel, exit_code=3) == 3
+    assert runs(sentinel) == 2
+    assert not list((repo.root / ".git" / "pipelines-results").glob("**/*.json"))
+
+
+def test_the_hook_dispatcher_reuses_a_declared_gate_until_the_gates_own_code_changes(
+    repo: Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # spec: PIPE-GATES-R110.5
+    from pipelines_hooks.cli import run_gate
+    from pipelines_hooks.results import hook_reuse
+
+    repo.commit(
+        {
+            ".config/check-inputs.toml": '[checks."mermaid"]\nfiles = ["**/*.md"]\n',
+            "docs/a.md": "# a\n\n```mermaid\ngraph TD\n  A --> B\n```\n",
+        },
+        "doc",
+    )
+    monkeypatch.chdir(repo.root)
+    assert run_gate("mermaid", []) == 0
+    assert "RAN mermaid key=" in capsys.readouterr().out
+    assert run_gate("mermaid", []) == 0
+    assert "REUSED mermaid key=" in capsys.readouterr().out
+    monkeypatch.setattr(hook_reuse, "package_digest", lambda: "sha256:another-version-of-the-gates")
+    assert run_gate("mermaid", []) == 0
+    assert "RAN mermaid key=" in capsys.readouterr().out
+    repo.write("docs/a.md", "# a\n\n```mermaid\ngraph TD\n  A --> C\n```\n")
+    assert run_gate("mermaid", []) == 0
+    assert "RAN mermaid key=" in capsys.readouterr().out
+
+
+def test_the_bundled_declaration_names_codespell_and_the_whole_tree() -> None:
+    # spec: PIPE-GATES-R110.5
+    from pipelines_hooks.results.declarations import fill
+    from pipelines_hooks.results.hook_reuse import BUNDLED
+
+    decl = fill(BUNDLED["connector-standard"], "connector-standard", {})
+    assert decl.files == ("**",) and decl.tools[0].endswith("-m codespell_lib --version")
+    assert "{python}" not in decl.tools[0]

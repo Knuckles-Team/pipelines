@@ -121,3 +121,28 @@ def test_the_cli_rejects_an_unknown_set(tmp_path, capsys) -> None:
         main(["medium", "--root", str(tmp_path)])
     assert raised.value.code == 2
     assert "medium" in capsys.readouterr().err
+
+
+def test_a_declared_gate_is_skipped_on_a_trusted_green_key(repo, monkeypatch: pytest.MonkeyPatch) -> None:
+    # spec: PIPE-GATES-R110.5
+    monkeypatch.delenv("CI")
+    repo.commit(
+        {".config/check-inputs.toml": '[checks."secrets"]\nfiles = ["data.txt"]\n', "data.txt": "one\n"}, "declare"
+    )
+    executors, calls = _executor_map(("secrets", 0), ("spec", 0))
+    assert run_gate_on("secrets", repo.root, executors["secrets"]).status == 0
+    reused = run_gate_on("secrets", repo.root, executors["secrets"])
+    assert reused.status == 0 and calls == ["secrets"]
+    repo.write("data.txt", "two\n")
+    run_gate_on("secrets", repo.root, executors["secrets"])
+    assert calls == ["secrets", "secrets"]
+    # a gate with no declaration runs every time, as before
+    run_gate_on("spec", repo.root, executors["spec"])
+    run_gate_on("spec", repo.root, executors["spec"])
+    assert calls == ["secrets", "secrets", "spec", "spec"]
+    # a failing declared gate is not stored
+    failing, failed_calls = _executor_map(("secrets", 1))
+    repo.write("data.txt", "three\n")
+    assert run_gate_on("secrets", repo.root, failing["secrets"]).status == 1
+    assert run_gate_on("secrets", repo.root, failing["secrets"]).status == 1
+    assert failed_calls == ["secrets", "secrets"]

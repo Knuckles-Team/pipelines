@@ -1,0 +1,66 @@
+name: Reuse check results
+description: >-
+  Restore or save the content-addressed check results of PIPE-GATES-R110. A check whose declared inputs
+  already passed in an earlier run of this repository is satisfied from the restored directory without
+  running (pipelines-hook run-check). Call it with phase restore before the checks and with phase save after
+  them, the save step only on success: only a CI job that succeeded writes results CI later trusts.
+inputs:
+  phase:
+    description: restore or save
+    required: true
+  source:
+    description: The pipelines source that provides pipelines-hook result-prune.
+    required: false
+    default: git+https://github.com/Knuckles-Team/pipelines@main
+  max-age-days:
+    description: Records older than this many days are pruned before the save.
+    required: false
+    default: '14'
+  max-mb:
+    description: The directory is pruned to this size before the save.
+    required: false
+    default: '200'
+runs:
+  using: composite
+  steps:
+    - name: Restore check results
+      if: inputs.phase == 'restore'
+      # A slow or failed download costs a miss, never the run (PIPE-RELEASE-R007.13).
+      timeout-minutes: 3
+      continue-on-error: true
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .pipelines-results
+        key: pipelines-results-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/check-inputs.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          pipelines-results-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/check-inputs.toml') }}-
+
+    - name: Start this run's report from empty
+      if: inputs.phase == 'restore'
+      shell: bash
+      run: |
+        mkdir -p .pipelines-results
+        printf '*\n' > .pipelines-results/.gitignore
+        rm -f .pipelines-results/report.jsonl .pipelines-results/stage-times.json
+
+    - name: Prune check results
+      if: inputs.phase == 'save'
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+        DAYS: ${{ inputs.max-age-days }}
+        MAX_MB: ${{ inputs.max-mb }}
+      run: |
+        set -euo pipefail
+        if [[ -d .pipelines-results ]]; then
+          uvx --from "$SOURCE" pipelines-hook result-prune --days "$DAYS" --max-mb "$MAX_MB"
+        fi
+
+    - name: Save check results
+      if: inputs.phase == 'save'
+      timeout-minutes: 3
+      continue-on-error: true
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .pipelines-results
+        key: pipelines-results-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/check-inputs.toml') }}-${{ github.run_id }}-${{ github.run_attempt }}

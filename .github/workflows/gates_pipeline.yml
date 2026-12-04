@@ -640,6 +640,15 @@ jobs:
           uvx --from "$PIPELINES_SOURCE" pipelines-hook spec-id-index --out "$RUNNER_TEMP/spec-id-index.json"
           echo "PIPELINES_SPEC_ID_INDEX=$RUNNER_TEMP/spec-id-index.json" >> "$GITHUB_ENV"
 
+      # PIPE-GATES-R110: a check whose declared inputs already passed in an earlier run of this
+      # repository is satisfied from the restored results without running; only this job's own
+      # successful run saves them (the last step).
+      - name: Restore check results
+        uses: Knuckles-Team/pipelines/.github/actions/result-reuse@main
+        with:
+          phase: restore
+          source: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
+
       - name: pre-commit (commit and pre-push stages)
         env:
           SKIP: ${{ inputs.skip-hooks }}
@@ -729,6 +738,14 @@ jobs:
             FULL) full_suite ;;
             *) mapfile -t tests <<<"$scope"; "${run[@]}" pytest -q "${tests[@]}" ;;
           esac
+
+      # Last but the uv cache save, which must run last (PIPE-RELEASE-R007.14).
+      - name: Save check results
+        if: success()
+        uses: Knuckles-Team/pipelines/.github/actions/result-reuse@main
+        with:
+          phase: save
+          source: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
 
       - name: Save the uv cache
         # A cache upload is an optimization: only on a default-branch push,

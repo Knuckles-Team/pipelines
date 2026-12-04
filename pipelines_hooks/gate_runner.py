@@ -23,6 +23,8 @@ from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.settings import process_environment, setting
+from pipelines_hooks.results.declarations import fill, load_declarations, match
+from pipelines_hooks.results.run_check import Invocation, default_mode, satisfy
 from pipelines_hooks.gate_sets import GateSets, load_gate_sets, published_sets
 from pipelines_hooks.source_provider import tree_digest
 from pipelines_hooks.verdict_publish import publish_verdict, target_from_environment
@@ -61,6 +63,22 @@ def evidence_digest(output: str) -> str:
     return "sha256:" + hashlib.sha256(output.encode("utf-8", "replace")).hexdigest()
 
 
+def _executed_or_reused(gate: str, source: Path, executor: Executor) -> tuple[int, str]:
+    """The gate's run, or a reused green verdict when the source declares the gate's inputs (PIPE-GATES-R110.5)."""
+    decl = match(load_declarations(source), gate)
+    if decl is None:
+        return executor(source)
+    captured: list[tuple[int, str]] = []
+
+    def run() -> tuple[int, bool]:
+        captured.append(executor(source))
+        return captured[0][0], True
+
+    inv = Invocation(check=gate, command=("gate-set", gate), root=source, mode=default_mode())
+    status = satisfy(inv, fill(decl, gate, {}), run)
+    return captured[0] if captured else (status, f"reused: a trusted green result of {gate}\n")
+
+
 def run_gate_on(gate: str, source: Path, executor: Executor, *, input_digest: str | None = None) -> GateVerdict:
     """One gate through its binding, with the evidence captured and digested.
 
@@ -68,7 +86,7 @@ def run_gate_on(gate: str, source: Path, executor: Executor, *, input_digest: st
     environment names an arbora endpoint; a publish failure never changes it.
     """
     started = time.monotonic()
-    status, output = executor(source)
+    status, output = _executed_or_reused(gate, source, executor)
     verdict = GateVerdict(
         gate=gate,
         status=int(status),

@@ -220,18 +220,28 @@ jobs:
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.config/pre-commit.yaml') }}-${{ steps.hook-rev.outputs.sha }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
+      # PIPE-GATES-R110: checks the caller declares in .config/check-inputs.toml run once per
+      # distinct input; this job's own successful run saves the results CI trusts.
+      - name: Restore check results
+        uses: Knuckles-Team/pipelines/.github/actions/result-reuse@main
+        with:
+          phase: restore
+          source: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
       # Match the caller's existing lint and architecture gate commands.
       - name: pre-commit (commit stage, PR diff or full publication)
         env:
+          PIPELINES_SOURCE: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
           SKIP: lane-guard,cargo-deny-advisories
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          # stage-time records the wall time of the stage for the budget step below.
+          stage=(uvx --from "$PIPELINES_SOURCE" pipelines-hook stage-time --stage lint-and-architecture --)
           if [ "$EVENT" = pull_request ]; then
-            pre-commit run --config .config/pre-commit.yaml --from-ref "$BASE" --to-ref "$HEAD" --show-diff-on-failure
+            "${stage[@]}" pre-commit run --config .config/pre-commit.yaml --from-ref "$BASE" --to-ref "$HEAD" --show-diff-on-failure
           else
-            pre-commit run --config .config/pre-commit.yaml --all-files --show-diff-on-failure
+            "${stage[@]}" pre-commit run --config .config/pre-commit.yaml --all-files --show-diff-on-failure
           fi
       - name: rustfmt
         run: cargo fmt --all -- --check
@@ -239,6 +249,22 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check pytest==9.1.1
           python -m pytest --noconftest -o addopts='' tests/test_ci_change_scope.py
+      # PIPE-GATES-R110.6: a stage over its budget in .config/stage-budgets.toml fails; the file
+      # is read only when the caller has one. The base revision keeps budgets from rising.
+      - name: Stage budget
+        env:
+          PIPELINES_SOURCE: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          base=(); if [[ -n "${BASE:-}" ]]; then base=(--base "$BASE"); fi
+          uvx --from "$PIPELINES_SOURCE" pipelines-hook stage-budget --file .config/stage-budgets.toml "${base[@]}"
+      - name: Save check results
+        if: success()
+        uses: Knuckles-Team/pipelines/.github/actions/result-reuse@main
+        with:
+          phase: save
+          source: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
 
   spec-gates:
     timeout-minutes: 5

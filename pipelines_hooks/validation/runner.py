@@ -9,7 +9,7 @@ import subprocess
 import shutil
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict
 from pathlib import Path
 
@@ -57,16 +57,23 @@ def _wait(process, timeout, interrupted):
     return process.returncode
 
 
-def execute(command: list[str], root: Path, log: Path, *, timeout: float) -> dict:
+def execute(command: list[str], root: Path, log: Path | None, *, timeout: float) -> dict:
+    """Run ``command`` in its own process group under a deadline.
+
+    With a ``log`` the output goes to that new file; with ``None`` the command inherits this process's
+    streams (a check run for its own output, PIPE-GATES-R110.4).
+    """
     started = time.monotonic()
-    with _termination_guard() as interrupted, log.open("xb") as output:
+    sink = nullcontext(sys.stderr.buffer) if log is None else log.open("xb")
+    with _termination_guard() as interrupted, sink as output:
+        stream = None if log is None else output
         try:
             process = subprocess.Popen(
                 command,
                 cwd=root,
                 env=process_environment(),
-                stdout=output,
-                stderr=subprocess.STDOUT,
+                stdout=stream,
+                stderr=None if log is None else subprocess.STDOUT,
                 start_new_session=True,
             )
         except OSError as exc:

@@ -38,6 +38,8 @@ KNOWN_SETTINGS = {
     "GITHUB_REPOSITORY": "GitHub Actions repository name, the repository of published records",
     "GITHUB_SHA": "GitHub Actions commit, the revision of published records",
     "PIPELINES_SPEC_STATUS_ENDPOINT": "URL of the served spec.status answer spec-status compares generated state with (unset: no comparison)",
+    "PIPELINES_RESULT_REUSE": "0 runs every declared check even when a trusted green result exists (PIPE-GATES-R110.3)",
+    "GITHUB_STEP_SUMMARY": "GitHub Actions step-summary file that run-check and stage-budget append their totals to",
     "PIPELINES_WORKSPACE_ROOT": "root of the operator's multi-repository workspace (default ~/workspace)",
 }
 
@@ -52,3 +54,8 @@ def setting(name: str, default: str = "") -> str:
 def process_environment() -> dict[str, str]:
     """A copy of the environment, for handing to a child process."""
     return dict(os.environ)
+
+
+def declared_environment(name: str) -> str:
+    """The value of a variable a check declares as one of its inputs (PIPE-GATES-R110.2); empty when unset."""
+    return os.environ.get(name, "")

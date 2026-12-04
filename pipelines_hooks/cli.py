@@ -6,6 +6,7 @@ import importlib
 import sys
 from collections.abc import Sequence
 
+from pipelines_hooks.cli_env import in_ci
 from pipelines_hooks.core.errors import CannotRun, Unavailable
 from pipelines_hooks.core.settings import setting
 
@@ -119,7 +120,18 @@ GATES: dict[str, str] = {
     "crates-io-only": "pipelines_hooks.rust.crates_io_only",
     "rustfmt-scope": "pipelines_hooks.rust.rustfmt_scope",
     "cargo-advisories": "pipelines_hooks.rust.cargo_advisories",
+    "run-check": "pipelines_hooks.results.run_check",
+    "result-lookup": "pipelines_hooks.results.result_lookup",
+    "result-record": "pipelines_hooks.results.result_record",
+    "result-prune": "pipelines_hooks.results.result_prune",
+    "stage-time": "pipelines_hooks.results.stage_time",
+    "stage-budget": "pipelines_hooks.results.stage_budget",
 }
+
+#: The runner and its companions are not gates: they never go through the result store themselves.
+RESULT_COMMANDS = frozenset(
+    {"run-check", "result-lookup", "result-record", "result-prune", "stage-time", "stage-budget"}
+)
 
 #: Grouped checks of the gate standard (reference/gate-standard.md): one hook id
 #: runs its member gates in order, with each member's default arguments.
@@ -146,9 +158,20 @@ RANGE_MEMBERS = frozenset({"secret-history", "commit-identity-range", "spec-trai
 ALIASES: dict[str, str] = {"tests-fast": "fast-tests"}
 
 
-def in_ci() -> bool:
-    """True under a CI runner (GitHub Actions and most CI systems export ``CI``)."""
-    return setting("CI").casefold() not in {"", "0", "false", "no"}
+def invoke_gate(gate: str, argv: Sequence[str]) -> tuple[int, bool]:
+    """Run one gate once: its exit status and whether it is a verdict (a skipped gate is not one)."""
+    module = importlib.import_module(GATES[gate])
+    try:
+        return int(module.main(list(argv))), True
+    except Unavailable as exc:
+        if in_ci():
+            print(f"{gate}: CANNOT RUN: {exc}", file=sys.stderr)
+            return 2, True
+        print(f"SKIPPED ({gate}): {exc}; run {exc.remedy}", file=sys.stderr)
+        return 0, False
+    except CannotRun as exc:
+        print(f"{gate}: CANNOT RUN: {exc}", file=sys.stderr)
+        return 2, True
 
 
 def run_gate(gate: str, argv: Sequence[str]) -> int:
@@ -156,16 +179,16 @@ def run_gate(gate: str, argv: Sequence[str]) -> int:
 
     A missing prerequisite (:class:`Unavailable`) fails closed only in CI;
     locally it is reported as skipped with the command that installs it.
+    A gate with a declaration in ``.config/check-inputs.toml`` (or a bundled one)
+    is satisfied from a trusted green result of its declared inputs when one
+    exists (PIPE-GATES-R110.5).
     """
-    module = importlib.import_module(GATES[gate])
+    if gate in RESULT_COMMANDS:
+        return invoke_gate(gate, argv)[0]
+    from pipelines_hooks.results.hook_reuse import run_reusing
+
     try:
-        return int(module.main(list(argv)))
-    except Unavailable as exc:
-        if in_ci():
-            print(f"{gate}: CANNOT RUN: {exc}", file=sys.stderr)
-            return 2
-        print(f"SKIPPED ({gate}): {exc}; run {exc.remedy}", file=sys.stderr)
-        return 0
+        return run_reusing(gate, argv, lambda: invoke_gate(gate, argv))[0]
     except CannotRun as exc:
         print(f"{gate}: CANNOT RUN: {exc}", file=sys.stderr)
         return 2
@@ -201,10 +224,26 @@ def _usage() -> int:
     return 2
 
 
+def _version() -> int:
+    """``pipelines-hook <version> <source digest>``: a declared command that folds the gates' code into a key."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    from pipelines_hooks.results.hook_reuse import package_digest
+
+    try:
+        release = version("pipelines-hooks")
+    except PackageNotFoundError:
+        release = "unknown"
+    print(f"pipelines-hook {release} {package_digest().removeprefix('sha256:')[:16]}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv[1:] if argv is None else argv)
     if not arguments:
         return _usage()
+    if arguments == ["--version"]:
+        return _version()
     name, rest = ALIASES.get(arguments[0], arguments[0]), arguments[1:]
     if name in GROUPS:
         return run_group(name, rest)

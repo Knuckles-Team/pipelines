@@ -847,6 +847,57 @@
   files: '(^|/)(Cargo\.toml|rust-toolchain\.toml|rustfmt\.toml)$|\.rs$'
   stages: [pre-commit, pre-push, manual]
 
+# Check result reuse (PIPE-GATES-R110). A consumer writes
+# `entry: pipelines-hook run-check <id> -- <command>` for a check it declares in
+# .config/check-inputs.toml; these ids run the companions by hand.
+- id: run-check
+  name: Run a declared check once per distinct input
+  entry: pipelines-hook run-check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
+- id: result-lookup
+  name: Whether a trusted green result exists for a declared check
+  entry: pipelines-hook result-lookup
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
+- id: result-record
+  name: Record that a declared check passed on its current inputs
+  entry: pipelines-hook result-record
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
+- id: result-prune
+  name: Bound the CI result directory by age and size
+  entry: pipelines-hook result-prune
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
+- id: stage-time
+  name: Record a stage's wall time
+  entry: pipelines-hook stage-time
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
+- id: stage-budget
+  name: Fail a stage over its budget; budgets only fall
+  entry: pipelines-hook stage-budget
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
 - id: cargo-advisories
   name: cargo-advisories
   entry: pipelines-hook cargo-advisories

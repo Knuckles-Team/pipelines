@@ -9,6 +9,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun
+from pipelines_hooks.results.report import read_entries, totals
 from pipelines_hooks.validation.policy import load
 from pipelines_hooks.validation.runner import run
 
@@ -24,6 +25,12 @@ def _summary(report: dict, path: Path) -> None:
         role = "required" if row["required"] else "advisory"
         print(f"  {row['id']}: {row['outcome']} ({role}); {row['remedy']}")
         print(f"    evidence: {row['log']}")
+    reuse = report.get("result_reuse", {})
+    if reuse.get("checks"):
+        print(
+            f"result reuse: {reuse['reused']} of {reuse['checks']} checks reused "
+            f"(hit rate {reuse['hit_rate'] * 100:.0f}%), saved {reuse['saved_seconds']}s"
+        )
     print(f"report: {path}")
 
 
@@ -31,6 +38,8 @@ def _run_report(policy, root: Path, args):
     evidence = Path(tempfile.mkdtemp(prefix="pipelines-validation-", dir=args.evidence_dir))
     report = run(policy, root, evidence)
     report["event"] = args.event
+    entries = read_entries(root)
+    report["result_reuse"] = totals(entries)
     path = evidence / "report.json"
     path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     return report, path
