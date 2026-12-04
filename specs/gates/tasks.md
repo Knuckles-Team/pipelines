@@ -315,3 +315,11 @@
 - [ ] T306 PIPE-GATES-R109.7 Wiring: a weekly job keeps one tracking issue and stays inside the request budget.
 - [ ] T307 PIPE-GATES-R109.8 Evidence: the policy is one reference document.
 - [ ] T308 PIPE-GATES-R109.9 Hot-path proof: a repository warns, then fails, through the real gate.
+- [ ] T309 PIPE-GATES-R110 A check whose inputs already have a green result is satisfied without running (rollup).
+- [ ] T310 PIPE-GATES-R110.1 Model: a check declares its inputs.
+- [ ] T311 PIPE-GATES-R110.2 Behavior: the key is the digest of the declared inputs.
+- [ ] T312 PIPE-GATES-R110.3 Behavior: three store tiers and a trust rule.
+- [ ] T313 PIPE-GATES-R110.4 Behavior: run-check runs a check once per key and records the evidence.
+- [ ] T314 PIPE-GATES-R110.5 Wiring: the runner is a hook command and the shared workflow restores and saves the store.
+- [ ] T315 PIPE-GATES-R110.6 Behavior: stage times are recorded and a stage over its budget fails.
+- [ ] T316 PIPE-GATES-R110.7 Hot-path proof: a check runs once per key.

@@ -272,3 +272,11 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-305 | PIPE-GATES-R109.7 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
 | T-306 | PIPE-GATES-R109.8 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
 | T-307 | PIPE-GATES-R109.9 | Unit | A repository or lock set for the case the row states. | The result the row states holds; each refusal is named. |
+| T-308 | PIPE-GATES-R110 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-309 | PIPE-GATES-R110.1 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-310 | PIPE-GATES-R110.2 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-311 | PIPE-GATES-R110.3 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-312 | PIPE-GATES-R110.4 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-313 | PIPE-GATES-R110.5 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-314 | PIPE-GATES-R110.6 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+| T-315 | PIPE-GATES-R110.7 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
