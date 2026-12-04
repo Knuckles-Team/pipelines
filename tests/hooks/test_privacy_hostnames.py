@@ -56,7 +56,16 @@ def test_a_variable_reference_as_the_uri_secret_is_not_a_credential() -> None:
 def test_a_row_token_is_not_a_host_alias() -> None:
     from pipelines_hooks.privacy.patterns import machine_host_id_in_line
 
-    for row in ('      "R138": {', '"row": "R153",', "R103-R117", "R101/R106/R116", "PIPE-CONNSPEC-R175 to R177"):
+    for row in (
+        "  # R075.5 floor",
+        "MEDULLA-DURABLE-KERNEL-R075.5",
+        "see R750.5 and r075.5",
+        '      "R138": {',
+        '"row": "R153",',
+        "R103-R117",
+        "R101/R106/R116",
+        "PIPE-CONNSPEC-R175 to R177",
+    ):
         assert not machine_host_id_in_line(row), row
     assert not machine_host_id_in_line('"tests/test_connector_consumer_r101_r115.py:72"')
     assert not machine_host_id_in_line("consumer_train_r153.json")
