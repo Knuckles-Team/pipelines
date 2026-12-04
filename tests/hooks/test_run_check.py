@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -127,13 +128,17 @@ def test_the_bundled_declarations_cover_the_tree_only_checks() -> None:
 
 
 def test_a_bundled_tool_check_is_reused_through_run_check_with_no_repository_declaration(
-    repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str]
+    repo: Repo, tmp_path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # spec: PIPE-GATES-R110.5
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "ruff").write_text("#!/bin/sh\necho 'ruff 0.16.0'\n")
+    (fake / "ruff").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}:{os.environ['PATH']}")
     repo.commit({"pyproject.toml": '[project]\nname = "x"\nversion = "0"\n', "pkg/a.py": "x = 1\n"}, "py")
     sentinel = tmp_path / "sentinel"
     command = sentinel_command(sentinel)
-    # `ruff --version` must run: the fixture environment provides ruff through the project environment
     assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0
     assert run_check(["--root", str(repo.root), "ruff-check", "--", *command]) == 0
     out = capsys.readouterr().out
