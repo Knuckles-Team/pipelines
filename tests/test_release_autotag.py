@@ -50,6 +50,7 @@ class FakeApi:
         if "/git/matching-refs/tags/v" in url:
             return json.dumps([{"ref": f"refs/tags/{tag}"} for tag in sorted(self.tags)]).encode()
         if f"/commits/{SHA}/check-runs" in url:
+            assert token is None, "check runs are read without the job token"
             runs = [{"name": name, "status": "completed", "conclusion": end} for name, end in self.checks.items()]
             return json.dumps({"total_count": len(runs), "check_runs": runs}).encode()
         if url.startswith("https://pypi.org/pypi/demo-mcp/json"):

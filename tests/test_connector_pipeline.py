@@ -119,7 +119,7 @@ def test_central_pipeline_has_ci_required_and_read_only_workflow_permissions() -
         if any(scope == "write" for scope in job.get("permissions", {}).values())
     }
     assert writers == {"publish-pypi", "publish-pages", "auto-tag"}
-    assert document["jobs"]["auto-tag"]["permissions"] == {"contents": "write", "checks": "read"}
+    assert document["jobs"]["auto-tag"]["permissions"] == {"contents": "write"}
     text = CENTRAL.read_text(encoding="utf-8")
     assert "pull_request_target" not in text and "secrets: inherit" not in text
 
@@ -208,7 +208,7 @@ def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
     tag = jobs["auto-tag"]
     # Only a main push, only after the full main suite passed on that exact commit.
     assert tag["if"].startswith(MAIN) and "main" in tag["needs"]
-    assert tag["permissions"] == {"contents": "write", "checks": "read"}
+    assert tag["permissions"] == {"contents": "write"}
     assert tag["outputs"]["tag"] == "${{ steps.tag.outputs.tag }}"
     steps = {step["name"]: step for step in tag["steps"]}
     assert steps["Checkout the pushed commit"]["with"]["ref"] == "${{ github.sha }}"
@@ -242,7 +242,17 @@ def test_auto_tag_runs_only_after_every_check_of_the_commit_succeeded() -> None:
     assert tag["if"].startswith(MAIN)
     for need in ("org-site", "main"):
         assert f"needs.{need}.result == 'success'" in tag["if"]
-    assert tag["permissions"] == {"contents": "write", "checks": "read"}
+    assert tag["permissions"] == {"contents": "write"}
     # Checks of other workflows on the same commit are refused by the script, never tagged red.
     script = (ROOT / "scripts/release_autotag.py").read_text(encoding="utf-8")
     assert "check-runs" in script
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+def test_no_job_asks_for_a_permission_the_caller_does_not_grant() -> None:
+    caller = yaml.safe_load((ROOT / "templates/workflows/connector.yml").read_text(encoding="utf-8"))
+    granted = caller["jobs"]["pipeline"]["permissions"]
+    order = {"none": 0, "read": 1, "write": 2}
+    for name, job in _jobs().items():
+        for scope, level in job.get("permissions", {}).items():
+            assert order[level] <= order[granted.get(scope, "none")], f"{name} asks {scope}: {level}"

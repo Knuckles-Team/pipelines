@@ -89,12 +89,17 @@ def index_versions(name: str, request=_request) -> set[str]:
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
 
 
-def failed_checks(repository: str, sha: str, token: str, request=_request) -> list[str]:
-    """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4)."""
+def failed_checks(repository: str, sha: str, request=_request) -> list[str]:
+    """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4).
+
+    Read without a token: connector repositories are public, and the job token cannot carry
+    ``checks: read`` because the connector's caller workflow does not grant it. Any read error
+    propagates, so a commit whose checks cannot be read is never tagged.
+    """
     bad: list[str] = []
     page = 1
     while True:
-        body = json.loads(request(f"{API}/repos/{repository}/commits/{sha}/check-runs?per_page=100&page={page}", token))
+        body = json.loads(request(f"{API}/repos/{repository}/commits/{sha}/check-runs?per_page=100&page={page}"))
         runs = body.get("check_runs", [])
         bad += [r["name"] for r in runs if r.get("status") == "completed" and r.get("conclusion") in BAD_CONCLUSIONS]
         if len(runs) < 100:
@@ -130,7 +135,7 @@ def run(root: Path, repository: str, sha: str, token: str, request=_request) -> 
     if tag is None:
         print(f"::notice::{reason}")
         return ""
-    bad = failed_checks(repository, sha, token, request)
+    bad = failed_checks(repository, sha, request)
     if bad:
         print(f"::notice::{sha} has a failed or cancelled check ({', '.join(bad)}); {tag} is not tagged")
         return ""
