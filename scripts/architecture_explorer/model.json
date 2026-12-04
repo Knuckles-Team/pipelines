@@ -4967,6 +4967,21 @@
      ]
     },
     {
+     "id": "sdk.kv",
+     "label": "Inference KV Connector",
+     "role": "vLLM KV tier client",
+     "desc": "An out-of-tree vLLM connector keeps each KV block as a low-bit rendition and stores the renditions in the engine's KV tier. It reports attention mass and applies the engine's promotion plan.",
+     "code": [
+      "scion_sdk/inference_kv"
+     ],
+     "fam": [
+      "inference-kv"
+     ],
+     "links": [
+      "eg.storage.kv"
+     ]
+    },
+    {
      "id": "sdk.scm",
      "label": "Source Client and Workspace",
      "role": "SCION-SCM",
