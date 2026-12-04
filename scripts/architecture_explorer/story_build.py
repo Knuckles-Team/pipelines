@@ -6,6 +6,7 @@ import base64
 import hashlib
 import json
 import re
+import time
 import urllib.error
 import urllib.request
 
@@ -44,8 +45,34 @@ def read_family_config(path):
     return families
 
 
+TRANSIENT_HTTP = {
+    429: "rate limited",
+    500: "server error",
+    502: "server error",
+    503: "server error",
+    504: "server error",
+}
+MAX_ATTEMPTS = 4  # one try plus three retries, waiting 1 s, 2 s, 4 s
+MAX_WAIT = 60.0
+
+
+def retry_wait(headers, attempt: int) -> float:
+    """Backoff 1, 2, 4 s; a server ``Retry-After`` or ``x-ratelimit-reset`` wait wins; never above 60 s."""
+    wait = float(2 ** (attempt - 1))
+    if headers is not None:
+        for name in ("Retry-After", "x-ratelimit-reset"):
+            value = headers.get(name)
+            try:
+                number = float(value)
+            except (TypeError, ValueError):
+                continue
+            wait = number - time.time() if name == "x-ratelimit-reset" else number
+            break
+    return min(max(wait, 0.0), MAX_WAIT)
+
+
 def source_transport(token: str, *, max_requests: int = 512):
-    """Existing token only; bounded GETs, no redirects/retry/anonymous fallback."""
+    """Existing token only; bounded GETs, no redirects/anonymous fallback; transient failures retry at most 3 times."""
     require(bool(token), "source capture requires existing GITHUB_TOKEN")
     require(type(max_requests) is int and 1 <= max_requests <= 512, "invalid source request budget")
     opener = urllib.request.build_opener(NoRedirect())
@@ -67,8 +94,6 @@ def source_transport(token: str, *, max_requests: int = 512):
             ),
             "unexpected source endpoint",
         )
-        require(calls < max_requests, "source request budget exhausted")
-        calls += 1
         req = urllib.request.Request(
             url,
             headers={
@@ -77,16 +102,29 @@ def source_transport(token: str, *, max_requests: int = 512):
                 "User-Agent": "architecture-source-capture",
             },
         )
-        try:
-            with opener.open(req, timeout=30) as response:
-                raw = response.read(4_000_001)
-                require(len(raw) <= 4_000_000, "source response exceeds limit")
-                return json.loads(raw)
-        except urllib.error.HTTPError as exc:
-            category = "access denied" if exc.code in {401, 403, 404} else "HTTP failure"
-            raise ContractError(category + "; source capture stopped without retry/fallback") from None
-        except (OSError, ValueError):
-            raise ContractError("source response/transport failure; stopped") from None
+        attempt = 0
+        while True:
+            require(calls < max_requests, "source request budget exhausted")
+            calls += 1
+            attempt += 1
+            headers = None
+            try:
+                with opener.open(req, timeout=30) as response:
+                    raw = response.read(4_000_001)
+                    require(len(raw) <= 4_000_000, "source response exceeds limit")
+                    return json.loads(raw)
+            except urllib.error.HTTPError as exc:
+                if exc.code not in TRANSIENT_HTTP:
+                    category = "access denied" if exc.code in {401, 403, 404} else "HTTP failure"
+                    raise ContractError(category + "; source capture stopped without retry/fallback") from None
+                category, headers = TRANSIENT_HTTP[exc.code], exc.headers
+            except OSError:
+                category = "transport failure"
+            except ValueError:
+                raise ContractError("source response/transport failure; stopped") from None
+            if attempt >= MAX_ATTEMPTS:
+                raise ContractError(f"source {category} after {attempt} attempts; stopped") from None
+            time.sleep(retry_wait(headers, attempt))
 
     return request
 

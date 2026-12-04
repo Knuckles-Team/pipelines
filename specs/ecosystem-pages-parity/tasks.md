@@ -406,3 +406,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T488 PIPE-PAGES-R064 Canopy's header links the harness plugins
 - [ ] T489 PIPE-PAGES-R042.13 The routing standard names the skill-graphs repository. Bind the table row to its test.
 - [ ] T490 PIPE-PAGES-R065 Skill graphs has its own repository box. Bind the node, its builder and ontology edges and the page mapping to its test.
+- [ ] T491 PIPE-PAGES-R066 Source capture retries a transient failure, then refuses. Bind the retry, backoff, immediate-refusal and per-attempt budget cases to their tests.

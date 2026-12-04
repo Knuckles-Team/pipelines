@@ -85,8 +85,11 @@ This does not certify the old heuristic node mappings or exempt zero-row leaves.
 
 Selected-source transport requires the existing token and allows only GETs on
 fixed GitHub repository/commit/tree/blob endpoints. It rejects redirects, access
-denial, incomplete trees and malformed data, without retry or anonymous fallback.
-Its limits are 512 requests total, 4 MB per JSON response, 30 seconds per request,
+denial, incomplete trees and malformed data, without anonymous fallback. A transient
+failure (network error, timeout, HTTP 429/500/502/503/504) is retried at most 3 times
+after 1 s, 2 s and 4 s, or the server's `Retry-After`/`x-ratelimit-reset` wait, capped at
+60 s (PIPE-PAGES-R066); 401/403/404 and other 4xx refuse at once.
+Its limits are 512 requests total (each attempt counts), 4 MB per JSON response, 30 seconds per request,
 and eight configured repositories. These bounds apply to **strict source capture
 only**, not the earlier existing GraphQL discovery or remaining legacy fleet
 loader; this is not a global request, rate-limit-reserve or wall-clock guarantee.

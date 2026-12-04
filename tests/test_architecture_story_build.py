@@ -15,6 +15,7 @@ from scripts.architecture_explorer import story_build as build
 from scripts.architecture_explorer.story_contract import ContractError
 
 pytestmark = pytest.mark.spec("PIPE-PAGES-R042")
+R066 = pytest.mark.spec("PIPE-PAGES-R066")
 SHA, TREE = "a" * 40, "b" * 40
 ENTRY = {"name": "pipelines", "slug": "pipelines", "sha": SHA, "kind": "core"}
 A, B = "PIPE-DEMO-R001", "PIPE-DEMO-R002"
@@ -355,3 +356,92 @@ def test_candidate_config_is_explicit_selected_families_and_closure_only():
 )
 def test_capture_covers_every_document_the_explorer_reads(path, captured):
     assert build.is_source_document(path) is captured
+
+
+class _Body:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def read(self, _):
+        return b"{}"
+
+
+def _scripted(monkeypatch, outcomes):
+    """A fake opener that plays ``outcomes`` in order and records every wait."""
+    waits = []
+
+    class Opener:
+        calls = 0
+
+        def open(self, req, timeout):
+            outcome = outcomes[self.calls]
+            self.calls += 1
+            if isinstance(outcome, int):
+                raise urllib.error.HTTPError(req.full_url, outcome, "secret detail", {}, None)
+            if isinstance(outcome, tuple):
+                code, headers = outcome
+                raise urllib.error.HTTPError(req.full_url, code, "secret detail", headers, None)
+            if outcome is not None:
+                raise outcome
+            return _Body()
+
+    opener = Opener()
+    monkeypatch.setattr(build.urllib.request, "build_opener", lambda *_: opener)
+    monkeypatch.setattr(build.time, "sleep", waits.append)
+    return opener, waits
+
+
+@R066
+def test_a_transient_failure_is_retried_with_backoff_and_then_passes(monkeypatch):
+    opener, waits = _scripted(monkeypatch, [TimeoutError("slow"), 503, 429, None])
+    assert build.source_transport("existing")(build.API + "pipelines") == {}
+    assert opener.calls == 4 and waits == [1, 2, 4]
+
+
+@R066
+def test_transient_failures_beyond_the_retries_refuse_with_category_and_attempts(monkeypatch):
+    opener, waits = _scripted(monkeypatch, [502, 502, 502, 502, None])
+    with pytest.raises(ContractError, match=r"server error after 4 attempts") as exc:
+        build.source_transport("existing")(build.API + "pipelines")
+    assert opener.calls == 4 and waits == [1, 2, 4]
+    assert "existing" not in str(exc.value) and "api.github" not in str(exc.value) and "secret" not in str(exc.value)
+    opener, _ = _scripted(monkeypatch, [OSError("down")] * 4)
+    with pytest.raises(ContractError, match=r"transport failure after 4 attempts"):
+        build.source_transport("existing")(build.API + "pipelines")
+
+
+@R066
+@pytest.mark.parametrize("code", [401, 403, 404, 400, 422])
+def test_client_errors_refuse_at_once(monkeypatch, code):
+    opener, waits = _scripted(monkeypatch, [code, None])
+    with pytest.raises(ContractError, match="source capture stopped without retry"):
+        build.source_transport("existing")(build.API + "pipelines")
+    assert opener.calls == 1 and waits == []
+
+
+@R066
+def test_retry_after_and_rate_limit_reset_are_honoured_and_capped(monkeypatch):
+    monkeypatch.setattr(build.time, "time", lambda: 1000.0)
+    _, waits = _scripted(
+        monkeypatch,
+        [(429, {"Retry-After": "7"}), (429, {"x-ratelimit-reset": "1012"}), (503, {"Retry-After": "900"}), None],
+    )
+    build.source_transport("existing")(build.API + "pipelines")
+    assert waits == [7, 12, 60]
+
+
+@R066
+def test_the_request_budget_counts_every_attempt(monkeypatch):
+    opener, _ = _scripted(monkeypatch, [503, 503, None])
+    with pytest.raises(ContractError, match="budget"):
+        build.source_transport("existing", max_requests=2)(build.API + "pipelines")
+    assert opener.calls == 2
+    opener, _ = _scripted(monkeypatch, [503, None, None])
+    request = build.source_transport("existing", max_requests=2)
+    assert request(build.API + "pipelines") == {}
+    with pytest.raises(ContractError, match="budget"):
+        request(build.API + "pipelines")
+    assert opener.calls == 2
