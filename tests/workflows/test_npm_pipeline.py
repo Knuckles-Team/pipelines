@@ -17,6 +17,7 @@ STRING_INPUTS = {
     "pre-publish",
     "working-directory",
     "prepare",
+    "tag-prefix",
 }
 
 
@@ -40,6 +41,8 @@ def test_the_lane_declares_its_inputs_and_publishes_only_on_a_tag() -> None:
     assert "inputs.publish" in condition and "refs/tags/v" in condition
     publish = document["jobs"]["publish"]
     assert publish["needs"] == "npm"
+    # PIPE-RELEASE-R033.9: a prefixed package publishes only on its own <prefix>-v tag.
+    assert "inputs.tag-prefix" in condition and "inputs.tag-prefix" in publish["if"]
     assert "inputs.publish" in publish["if"] and "refs/tags/v" in publish["if"]
     published = {step["name"]: step for step in publish["steps"]}
     assert "npm publish --provenance --access public" in published["Publish by trusted publishing"]["run"]

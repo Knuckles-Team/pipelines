@@ -1,10 +1,11 @@
 """npm-tag-version: refuse an npm release whose tag and registry state disagree with ``package.json``.
 
-    pipelines-hook npm-tag-version --tag v1.2.3 [--root R] [--skip-registry]
+    pipelines-hook npm-tag-version --tag v1.2.3 [--root R] [--tag-prefix P] [--skip-registry]
 
 PIPE-RELEASE-R033. Three refusals, each exit status 1 with a stable code:
 
-- ``TAG_VERSION_MISMATCH``: the tag is not ``v`` plus the ``package.json`` version.
+- ``TAG_VERSION_MISMATCH``: the tag is not ``v`` plus the ``package.json`` version, or, when a prefix is given,
+  ``<prefix>-v`` plus the version (a repository that publishes more than one package gives each its own prefix).
 - ``BUMPVERSION_MISMATCH``: a bump2version config is present and its ``current_version`` is not the
   ``package.json`` version (PIPE-RELEASE-R033.6).
 - ``VERSION_EXISTS``: the registry already holds that version of the package.
@@ -77,11 +78,21 @@ def bumpversion_current(root: Path) -> str | None:
     return None
 
 
-def check(root: Path, tag: str, *, lookup: RegistryLookup | None = registry_has) -> tuple[str, str] | None:
+def expected_tag(prefix: str, version: str) -> str:
+    """The tag of ``version``: ``v<version>``, or ``<prefix>-v<version>`` for a prefixed package."""
+    return f"{prefix}-v{version}" if prefix else f"v{version}"
+
+
+def check(
+    root: Path, tag: str, *, lookup: RegistryLookup | None = registry_has, prefix: str = ""
+) -> tuple[str, str] | None:
     """None when the release may proceed, else ``(code, message)``."""
     name, version = read_package(root)
-    if tag != f"v{version}":
-        return "TAG_VERSION_MISMATCH", f"tag {tag!r} is not v{version} (package.json version of {name})"
+    if tag != expected_tag(prefix, version):
+        return (
+            "TAG_VERSION_MISMATCH",
+            f"tag {tag!r} is not {expected_tag(prefix, version)} (package.json version of {name})",
+        )
     bump = bumpversion_current(root)
     if bump is not None and bump != version:
         return (
@@ -97,9 +108,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="npm-tag-version", description=__doc__)
     parser.add_argument("--tag", required=True, help="the release tag, v plus the package version")
     parser.add_argument("--root", type=Path, default=Path("."), help="the package directory (default: .)")
+    parser.add_argument(
+        "--tag-prefix", default="", help="the package tag prefix: tags read <prefix>-v<version> (default: none)"
+    )
     parser.add_argument("--skip-registry", action="store_true", help="check the tag only")
     args = parser.parse_args(list(argv) if argv is not None else None)
-    refusal = check(args.root, args.tag, lookup=None if args.skip_registry else registry_has)
+    refusal = check(args.root, args.tag, lookup=None if args.skip_registry else registry_has, prefix=args.tag_prefix)
     if refusal is None:
         print(f"npm-tag-version: {args.tag} matches package.json and is unpublished")
         return 0

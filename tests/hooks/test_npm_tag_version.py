@@ -55,3 +55,22 @@ def test_a_bumpversion_config_must_agree_with_package_json(tmp_path: Path, capsy
     assert "BUMPVERSION_MISMATCH" in capsys.readouterr().out
     (tmp_path / ".bumpversion.cfg").write_text("[bumpversion]\ncurrent_version = 0.1.0\n", encoding="utf-8")
     assert npm_tag_version.main(["--tag", "v0.1.0", "--root", str(tmp_path), "--skip-registry"]) == 0
+
+
+def test_a_prefixed_package_releases_only_on_its_own_tag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    # spec: PIPE-RELEASE-R033.9
+    _package(tmp_path, "1.2.3")
+    root = str(tmp_path)
+    assert (
+        npm_tag_version.main(
+            ["--tag", "jolt-wasm-v1.2.3", "--root", root, "--tag-prefix", "jolt-wasm", "--skip-registry"]
+        )
+        == 0
+    )
+    for wrong in ("v1.2.3", "other-v1.2.3", "jolt-wasm-v1.2.4"):
+        assert (
+            npm_tag_version.main(["--tag", wrong, "--root", root, "--tag-prefix", "jolt-wasm", "--skip-registry"]) == 1
+        )
+        assert "TAG_VERSION_MISMATCH" in capsys.readouterr().out
+    assert npm_tag_version.main(["--tag", "v1.2.3", "--root", root, "--skip-registry"]) == 0
+    assert npm_tag_version.expected_tag("", "1.2.3") == "v1.2.3"

@@ -60,8 +60,13 @@ on:
         required: false
         default: ''
         type: string
+      tag-prefix:
+        description: Tag prefix of a package that shares its repository with another; its release tags read <prefix>-v<version>. Empty means v<version>.
+        required: false
+        default: ''
+        type: string
       publish:
-        description: Publish to the registry. Takes effect only on a v* tag.
+        description: Publish to the registry. Takes effect only on a v* tag, or a <prefix>-v* tag when tag-prefix is set.
         required: false
         default: false
         type: boolean
@@ -145,21 +150,22 @@ jobs:
       # Publishing refuses before anything is written: the tag must be v plus the package version, and the
       # registry must not hold the version yet.
       - name: Verify the tag version
-        if: inputs.publish && startsWith(github.ref, 'refs/tags/v')
+        if: inputs.publish && startsWith(github.ref, inputs.tag-prefix == '' && 'refs/tags/v' || format('refs/tags/{0}-v', inputs.tag-prefix))
         env:
           REF_NAME: ${{ github.ref_name }}
+          TAG_PREFIX: ${{ inputs.tag-prefix }}
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
           PIPELINES_SHA: ${{ job.workflow_sha }}
         run: |
           set -euo pipefail
           python3 -m pip install --quiet uv
-          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-hook npm-tag-version --tag "$REF_NAME" --root .
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-hook npm-tag-version --tag "$REF_NAME" --tag-prefix "$TAG_PREFIX" --root .
 
   # PIPE-RELEASE-R033.7: npm accepts provenance and trusted publishing only from a GitHub-hosted runner, so
   # the publish steps run in their own job, after the gates of the job above passed on the same tag.
   publish:
     needs: npm
-    if: inputs.publish && startsWith(github.ref, 'refs/tags/v')
+    if: inputs.publish && startsWith(github.ref, inputs.tag-prefix == '' && 'refs/tags/v' || format('refs/tags/{0}-v', inputs.tag-prefix))
     runs-on: ubuntu-latest
     defaults:
       run:
