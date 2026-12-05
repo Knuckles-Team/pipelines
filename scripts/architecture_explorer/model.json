@@ -6464,6 +6464,15 @@
          "fam": [
           "orchestration-competency"
          ]
+        },
+        {
+         "id": "eg.packs.cq.doc",
+         "label": "Document questions",
+         "role": "ingested documents",
+         "desc": "Document questions ask what an ingested public-domain corpus says. Each answer cites the passage it came from.",
+         "fam": [
+          "document-competency"
+         ]
         }
        ]
       }
