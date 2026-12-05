@@ -10,9 +10,9 @@ from pipelines_hooks.security.placeholders import is_placeholder_secret
 # POSIX home directories are case-sensitive path segments (`/home/`, `/Users/`); a lowercase `/users/me/` is an API
 # route, not a filesystem path. Windows drive paths stay case-insensitive.
 HOME_PATH_RE = re.compile(
-    r"(?:(?<![A-Za-z0-9_.-])(?-i:/home/)(?P<home_user>[A-Za-z0-9_.-]+)(?:/|\b)|"
-    r"(?<![A-Za-z0-9_.-])(?-i:/Users/)(?P<users_user>[A-Za-z0-9_.-]+)(?:/|\b)|"
-    r"(?<![A-Za-z0-9_.-])/mnt/[A-Za-z]/(?-i:Users/)(?P<mnt_user>[A-Za-z0-9_.-]+)(?:/|\b)|"
+    r"(?:(?<![A-Za-z0-9_.-])(?-i:/home/)(?P<home_user>[\w.-]+)(?:/|\b)|"
+    r"(?<![A-Za-z0-9_.-])(?-i:/Users/)(?P<users_user>[\w.-]+)(?:/|\b)|"
+    r"(?<![A-Za-z0-9_.-])/mnt/[A-Za-z]/(?-i:Users/)(?P<mnt_user>[\w.-]+)(?:/|\b)|"
     r"(?<![A-Za-z0-9_.-])[A-Za-z]:[\\/]Users[\\/](?P<win_user>[^\\/\s]+)(?:[\\/]|\b))",
     re.IGNORECASE,
 )
@@ -47,6 +47,11 @@ PERSISTED_FIELD_RE = re.compile(
 NEUTRAL_URI_RE = re.compile(r"^[\s\"']*(?:repo|skill|connector|design)://", re.IGNORECASE)
 INTERNAL_ENDPOINT_RE = re.compile(
     r"(?i)\b(?:[A-Za-z0-9-]+\.)+(?:arpa|internal)\b|\b(?:[A-Za-z0-9-]+\.)*svc\.cluster\.local\b|"
+    r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b"
+)
+#: An RFC 1918 address literal. Public files carry no internal address anywhere, so this applies to every
+#: tracked text artifact and every source line, not only deployment documents.
+PRIVATE_IPV4_RE = re.compile(
     r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b"
 )
 PRIVATE_KEY_LINE_RE = re.compile(r"^\s*-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----\s*$")
