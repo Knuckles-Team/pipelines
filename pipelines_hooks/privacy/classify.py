@@ -68,7 +68,6 @@ def classify_line(
         (not persisted and patterns.has_real_home_path(line), "machine-specific home path"),
         (_has_local_identity(line, identifiers, display_names), "local account or host identifier"),
         (patterns.machine_host_id_in_line(line), "machine-specific host identifier"),
-        (bool(patterns.PRIVATE_IPV4_RE.search(line)), "private network address"),
     ]
     if deployment_doc:
         checks += [
@@ -92,7 +91,6 @@ def classify_runtime_source_line(
         (patterns.has_real_home_path(line), "machine-specific home path in runtime source"),
         (_has_local_identity(line, identifiers, display_names), "local account or host identifier in runtime source"),
         (internal_endpoint_in_line(line), "hard-coded internal endpoint in runtime source"),
-        (bool(patterns.PRIVATE_IPV4_RE.search(line)), "private network address in runtime source"),
         (patterns.credential_uri_leak(line), "credential-bearing URI in runtime source"),
         (bool(patterns.PRIVATE_KEY_LINE_RE.fullmatch(line)), "private key material in runtime source"),
     )

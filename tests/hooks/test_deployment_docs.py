@@ -14,9 +14,6 @@ from pipelines_hooks.docs.gate_io import sha
 from tests.hooks.conftest import Repo
 from tests.hooks.docs_support import fetch, serve
 
-#: Assembled at run time so the private address never sits in tracked source.
-_LAN_ADDRESS = ".".join(("10", "0", "0", "5"))
-
 EXPORT = "docs/deployment-export.json"
 
 
@@ -163,10 +160,7 @@ def test_deployment_docs_behavior(tmp_path: Path) -> None:
             "docs/mcp/container.json",
             {"mcpServers": {"fixture": {"command": "docker", "url": "http://localhost:8000/mcp"}}},
         ),
-        "remote-container-url": (
-            "docs/mcp/remote.json",
-            {"mcpServers": {"fixture": {"url": f"http://{_LAN_ADDRESS}/mcp"}}},
-        ),
+        "remote-container-url": ("docs/mcp/remote.json", {"mcpServers": {"fixture": {"url": "http://10.0.0.5/mcp"}}}),
     }
     for pid, (path, doc) in breakages.items():
         assert dd.check(build(tmp_path / pid, configs=with_config(path, doc)).root).findings, pid

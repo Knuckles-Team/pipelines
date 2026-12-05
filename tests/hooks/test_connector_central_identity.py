@@ -13,7 +13,6 @@ from pipelines_hooks.hygiene.connector_central.base import Ctx, Review
 #: Internal-zone suffixes assembled at run time: the literal never sits in tracked source (tracked-privacy).
 _INTERNAL = "." + "internal"
 _ARPA = "." + "arpa"
-_LAN_ADDRESS = ".".join(("10", "0", "0", "12"))
 _CLUSTER = ".svc." + "cluster.local"
 
 PYPROJECT = '[project]\nname = "demo-agent"\nversion = "1.0.0"\n\n[project.entry-points."scion_sdk.connector"]\ndemo-mcp = "demo_agent:connector"\n'
@@ -286,7 +285,7 @@ def test_internal_hostnames_in_docs_and_skills_become_the_reserved_example_form(
     )
     skill = ctx.pkg / "skills" / "dns" / "SKILL.md"
     skill.parent.mkdir(parents=True)
-    skill.write_text(f"Map `gitlab{_ARPA}` to {_LAN_ADDRESS} in zone home{_ARPA} now\n", encoding="utf-8")
+    skill.write_text(f"Map `gitlab{_ARPA}` to 10.0.0.12 in zone home{_ARPA} now\n", encoding="utf-8")
     (skill.parent / "run.sh").write_text(f"# TWENTY_URL=http://twenty{_ARPA} \\\n", encoding="utf-8")
     identity.docs_credential_examples(ctx)
     assert "qbittorrent-mcp.example/mcp" in (ctx.root / "README.md").read_text(encoding="utf-8")

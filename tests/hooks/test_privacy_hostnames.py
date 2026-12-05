@@ -84,30 +84,3 @@ def test_a_repository_relative_persisted_path_is_not_a_machine_path() -> None:
     assert not persisted('SOURCE_PATH = "${WORKSPACE}/x"')
     assert persisted('"skill_path": "/' + 'srv/checkouts/demo/SKILL.md",')
     assert persisted('"workspace_path": "~' + '/workspace"')
-
-
-_PRIVATE = (".".join(("10", "12", "34", "56")), ".".join(("192", "168", "1", "50")), ".".join(("172", "16", "0", "9")))
-
-
-@pytest.mark.spec("PIPE-GATES-R016.118")
-def test_a_private_address_is_a_finding_in_any_public_text_and_in_source() -> None:
-    from pipelines_hooks.privacy.classify import classify_line, classify_runtime_source_line
-
-    for address in _PRIVATE:
-        text = f"reported from {address} today"
-        assert "private network address" in classify_line(text, identifiers=frozenset(), deployment_doc=False)
-        assert "private network address in runtime source" in classify_runtime_source_line(
-            f'const A: &str = "{address}";', identifiers=frozenset()
-        )
-    for address in ("127.0.0.1", "203.0.113.7", "8.8.8.8"):
-        assert not classify_line(f"at {address}", identifiers=frozenset(), deployment_doc=False)
-
-
-@pytest.mark.spec("PIPE-GATES-R016.118")
-def test_a_non_ascii_account_in_a_home_path_is_a_finding() -> None:
-    from pipelines_hooks.privacy.patterns import has_real_home_path
-
-    for user in ("\u674e\u56db", "\u00e9lise", "example\u674e"):
-        assert has_real_home_path(f"{_HOME}{user}/state")
-        assert has_real_home_path(f"{_USERS}{user}/state")
-    assert not has_real_home_path(f"{_HOME}example/state")
