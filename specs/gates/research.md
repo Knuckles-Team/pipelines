@@ -479,3 +479,9 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Unknown: whether the two security scans belong to the gate sets or beside them.
 - Finding: the gate sets decide landing on the eight published gates; a scan inside a set would revert a changeset it was never meant to gate. The repository already reports weekly without blocking (`advisory.yml`), and the ruleset audit fixes exactly one required check (`PIPE-GATES-R048`).
 - Decision: the scans are advisory workflows outside every gate set and release lane. The code-scanning analysis runs the pinned `github/codeql-action` on pull requests, pushes to main and a weekly schedule; the dependency review runs `warn-only` with a pull-request comment on every pull request. A blocking posture would need its own row and a gate-set change under review.
+
+## Crypto agility (PIPE-GATES-R112)
+
+- Unknown: whether the cryptographic posture belongs to one document or to per-component policy files.
+- Finding: per-component policy files drift and cannot be audited as one posture; the repository already keeps one policy per topic as a reference document (`reference/dependency-policy.md`, `reference/gate-standard.md`).
+- Decision: one reference document owns the posture, the inventory categories and the cadence. The inventory check stays advisory; a blocking gate would need its own row and a gate-set change under review. The approved algorithms are the published standards (FIPS 203, FIPS 204, FIPS 205, TLS 1.3, the RFC 10024 hybrid groups); the document adopts them without modification and adds the stopgap sizes for pending migrations.

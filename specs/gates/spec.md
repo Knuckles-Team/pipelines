@@ -1,7 +1,7 @@
 # PIPE-GATES — Gate landing policy
 
 Owner: pipelines. Cross-repo IDs: `MEDULLA-SCM-R008`, `MEDULLA-SDLC-R005.7`, `MEDULLA-SDLC-R014.4`, `ARBORA-OPS-R853`.
-Public provenance: the [spec standard](../../reference/spec-standard.md) and the [gate standard](../../reference/gate-standard.md).
+Public provenance: the [spec standard](../../reference/spec-standard.md), the [gate standard](../../reference/gate-standard.md) and the [crypto-agility standard](../../reference/crypto-agility.md).
 
 ## Delivery mapping
 
@@ -69,6 +69,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 
 - **FR-009**: Every connector accounts for its tools, resources, prompts, skills and ontology parts, and every connector repository runs the check. Rows: `PIPE-GATES-R014`, `PIPE-GATES-R014.8`, `PIPE-GATES-R106`.
 - **FR-010**: Advisory security scans report on every pull request and never block: a code-scanning analysis and a dependency review run outside the gate sets and every release lane. Rows: `PIPE-GATES-R111`, `PIPE-GATES-R111.1`, `PIPE-GATES-R111.2`, `PIPE-GATES-R111.3`.
+- **FR-011**: The cryptographic posture is one approved standard: TLS 1.3 preferred, hybrid key exchange where peers support it, migration to ML-KEM, ML-DSA and SLH-DSA per FIPS 203, FIPS 204 and FIPS 205, a crypto inventory per component, quarterly re-inventory, advisory only. Rows: `PIPE-GATES-R112`, `PIPE-GATES-R112.1`, `PIPE-GATES-R112.2`, `PIPE-GATES-R112.3`.
 
 ## Success Criteria
 
@@ -79,6 +80,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 
 - **SC-005**: The fleet census lists every missing item of every connector and changes no checkout. Rows: `PIPE-GATES-R014.9`.
 - **SC-006**: A contract test proves both security workflows pinned, least-privilege and unreferenced by any release lane or gate set. Rows: `PIPE-GATES-R111.3`.
+- **SC-007**: A contract test proves the standard document carries the mandated posture, inventory and cadence, and that the README links it. Rows: `PIPE-GATES-R112.3`.
 
 ## Assumptions
 
@@ -105,3 +107,4 @@ Pipelines owns the gate-set policy and the published gate behavior. The changese
 | FR-006 | `PIPE-GATES-R016.116.1` | [Quality and release gates](plan.md#quality-and-release-gates) | T-055, T-056 | |
 | FR-007 | `PIPE-GATES-R070` | [Warm build slots](plan.md#warm-build-slots-pipe-gates-r070-to-r075) | T-079, T-080, T-081, T-082, T-083, T-084 | |
 | FR-010 | `PIPE-GATES-R111.1` | [Advisory security scans](plan.md#advisory-security-scans-pipe-gates-r111) | T-316, T-317, T-318, T-319 | |
+| FR-011 | `PIPE-GATES-R112.1` | [Crypto agility](plan.md#crypto-agility-pipe-gates-r112) | T-320, T-321, T-322 | |

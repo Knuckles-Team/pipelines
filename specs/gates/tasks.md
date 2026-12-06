@@ -327,3 +327,7 @@
 - [ ] T318 PIPE-GATES-R111.1 The code-scanning analysis workflow runs on pull requests, pushes to main and a weekly schedule.
 - [ ] T319 PIPE-GATES-R111.2 The dependency review workflow comments on every pull request and always completes.
 - [ ] T320 PIPE-GATES-R111.3 Hot-path proof: the contract test proves the workflows advisory, pinned, least-privilege and unreferenced.
+- [ ] T321 PIPE-GATES-R112 The ecosystem keeps one cryptographic posture and one crypto inventory (rollup).
+- [ ] T322 PIPE-GATES-R112.1 The standard document owns the approved algorithm posture.
+- [ ] T323 PIPE-GATES-R112.2 Every component records its algorithms and re-inventories quarterly; the check stays advisory.
+- [ ] T324 PIPE-GATES-R112.3 Hot-path proof: the contract test proves the document, its content and its links.

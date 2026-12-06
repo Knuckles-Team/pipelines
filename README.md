@@ -32,7 +32,7 @@ The [spec dashboard template](pages/spec-dashboard.md) adds a source-backed deli
 
 ## Documentation
 
-The [Pages site](https://knuckles-team.github.io/pipelines/) contains the navigable reference surface. The [Pages readiness guide](reference/pages-readiness.md) covers generated manifests, content-source configuration, and delivery checks. [Public specifications](specs/README.md) define upcoming pipeline-owned work and contribution contracts.
+The [Pages site](https://knuckles-team.github.io/pipelines/) contains the navigable reference surface. The [Pages readiness guide](reference/pages-readiness.md) covers generated manifests, content-source configuration, and delivery checks. The [crypto-agility standard](reference/crypto-agility.md) states the approved algorithm posture, the crypto inventory and the quarterly re-inventory. [Public specifications](specs/README.md) define upcoming pipeline-owned work and contribution contracts.
 
 The hook catalogue in `.pre-commit-hooks.yaml` is the authoritative list of published hook IDs. Repository-specific configuration is described in the Pages reference.
 
