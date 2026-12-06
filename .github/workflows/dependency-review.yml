@@ -1,0 +1,38 @@
+name: Dependency review
+
+# PIPE-GATES-R111.2: the advisory dependency review. It reviews the dependency
+# changes of every pull request, posts the summary as a pull-request comment
+# and always completes: the action runs warn-only, so the report never fails
+# the job. No gate set or release lane references it, it declares no
+# workflow_call interface, and it is not one of the required checks
+# (PIPE-GATES-R111.3).
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          warn-only: true
+          comment-summary-in-pr: always

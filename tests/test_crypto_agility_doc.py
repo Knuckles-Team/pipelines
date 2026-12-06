@@ -25,7 +25,7 @@ def test_the_standard_names_the_posture_the_inventory_and_the_cadence() -> None:
     text = _doc()
     # Transport and key establishment: TLS 1.3 preferred, hybrid where peers support it.
     assert "TLS 1.3" in text and "preferred" in text
-    assert "RFC 8446" in text
+    assert "RFC 9846" in text
     assert "hybrid key exchange" in text and "RFC 10024" in text and "X25519MLKEM768" in text
     # Migration path to the standardized post-quantum algorithms.
     for term in ("ML-KEM", "ML-DSA", "SLH-DSA", "FIPS 203", "FIPS 204", "FIPS 205"):

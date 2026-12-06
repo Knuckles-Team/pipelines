@@ -9,7 +9,7 @@ finding, and the fix is the standard's selector, not an exception.
 
 The posture is set by the published standards: NIST publishes the
 post-quantum algorithm standards (FIPS 203, FIPS 204, FIPS 205), and the IETF
-defines TLS 1.3 (RFC 8446) and the hybrid key agreement groups for it
+defines TLS 1.3 (RFC 9846) and the hybrid key agreement groups for it
 (RFC 10024, building on the RFC 9954 framework). This document adopts them
 without modification.
 
@@ -34,7 +34,7 @@ without modification.
   require the named NIST curves. The session stays confidential while either
   component algorithm remains unbroken.
 - The classical floor where no hybrid group is available is X25519 or P-256 or
-  P-384 ephemeral Diffie-Hellman (RFC 7748 and RFC 8446).
+  P-384 ephemeral Diffie-Hellman (RFC 7748 and RFC 9846).
 - The migration target is ML-KEM (FIPS 203) for key encapsulation. The hybrid
   form is the path; a ML-KEM-only suite is the destination wherever the
   protocol and the peer list allow it.
@@ -64,7 +64,7 @@ without modification.
 
 | Algorithm | Use | Posture |
 |---|---|---|
-| TLS 1.3 (RFC 8446) | transport | preferred |
+| TLS 1.3 (RFC 9846) | transport | preferred |
 | X25519MLKEM768 (RFC 10024) | TLS 1.3 key agreement | preferred hybrid |
 | SecP256r1MLKEM768, SecP384r1MLKEM1024 (RFC 10024) | TLS 1.3 key agreement | approved hybrid for FIPS-curve contexts |
 | ML-KEM (FIPS 203) | key encapsulation | target |
