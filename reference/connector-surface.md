@@ -34,6 +34,22 @@ vendored = ["<package>/upstream"]     # third-party content kept byte-identical 
 - **Content-only** is for a connector that serves packaged skills and skill files and no tool. It needs the entry point, at least one packaged skill and no stray `SKILL.md`, an ontology that rolls up to core, SHACL shapes under `<package>/ontology/shapes/*.ttl`, and a server that builds and registers no tool, so the engine attaches its pack. It needs no tools, resources, prompts, tool-use contracts, links, data locations or business roles; a packaged prompt must still carry `instructions.core_directive`. A registered tool is a `tools` gap. The other `connector-standard` members, the spec, docs and release gates apply unchanged.
 - **Vendored** paths (a file or a directory, relative to the root) hold verbatim third-party content. The codespell member, the skill path check and the stray-skill count leave them out; the security and secret checks do not. A path must exist, stay inside the repository and not cover the package itself.
 
+## The geospatial rollup
+
+A geospatial connector maps its ingest streams onto medulla's geospatial-v1
+module through its `ontology_class` hints and never re-declares a domain
+class; its own ontology file holds only its lifecycle bookkeeping (the
+mapping contract: `connector-geospatial-mapping.md`). The audit enforces the
+rollup: `--geospatial-ontology <dir>` reads the `*.ttl` files of the
+geospatial ontology directory and checks every `source_meta(...)` stream of
+the audited package — a stream with no `ontology_class` hint, or a hint the
+ontology does not declare, is a `geospatial` gap naming the stream and the
+hint. Point the option at the directory that holds the rollup module
+(`geospatial-v1.ttl`); a family whose streams also roll up onto the modules
+they own (weather onto environment-v1) points at the directory holding all
+of them. Without the option the part never fires and the audit's shape is
+unchanged. Rows: `PIPE-GATES-R014.16`.
+
 ## Prompts are agent definitions
 
 The platform builds an agent from each connector prompt, so each prompt is a system-prompt candidate. A prompt file states the whole agent:
