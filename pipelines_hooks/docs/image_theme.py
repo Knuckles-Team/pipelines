@@ -130,7 +130,11 @@ def load_contract(root: Path) -> ThemeImageContract:
         if set(served) != set(MODES):
             raise CannotRun(f"{GATE}: image {e['id']} served paths must name light and dark")
         probes = tuple(
-            Probe(**strict_keys(GATE, "probe", p, {"id", "kind", "element", "against"}, {"id", "kind", "element", "against"}))
+            Probe(
+                **strict_keys(
+                    GATE, "probe", p, {"id", "kind", "element", "against"}, {"id", "kind", "element", "against"}
+                )
+            )
             for p in e.get("probes", [])
         )
         if any(p.kind not in {"text", "boundary"} for p in probes):
@@ -143,9 +147,24 @@ def load_contract(root: Path) -> ThemeImageContract:
         if len(set(ids)) != len(ids) or any(d.source == d.target for d in edges):
             raise CannotRun(f"{GATE}: image {e['id']} has an ambiguous diagram edge identity")
         images.append(
-            ThemeImage(e["id"], safe_path(GATE, e["page"]), e["alt"], e["mode"], assets, served, probes, edges, e.get("review", {}))
+            ThemeImage(
+                e["id"],
+                safe_path(GATE, e["page"]),
+                e["alt"],
+                e["mode"],
+                assets,
+                served,
+                probes,
+                edges,
+                e.get("review", {}),
+            )
         )
-    exclude = {x["src"]: x["reason"] for x in (strict_keys(GATE, "exclude", x, {"src", "reason"}, {"src", "reason"}) for x in data.get("exclude", []))}
+    exclude = {
+        x["src"]: x["reason"]
+        for x in (
+            strict_keys(GATE, "exclude", x, {"src", "reason"}, {"src", "reason"}) for x in data.get("exclude", [])
+        )
+    }
     return ThemeImageContract(tuple(safe_path(GATE, d) for d in data["documents"]), tuple(images), exclude, sha(raw))
 
 
@@ -208,7 +227,7 @@ def _paint(el: ET.Element, prop: str, mode: str, single: bool, where: str) -> tu
 
 def check_asset(root: Path, image: ThemeImage, mode: str, result: Result) -> None:
     path = image.assets[mode]
-    decl = f"{DECLARATION}:{line_of(require(GATE, root, DECLARATION).decode(), f'\"{image.id}\"')}"
+    decl = f"{DECLARATION}:{line_of(require(GATE, root, DECLARATION).decode(), f'"{image.id}"')}"
     raw = read(root, path)
     if raw is None:
         result.findings.append(f"{decl}: image {image.id} {mode} asset {path} is missing from the snapshot")
@@ -235,12 +254,20 @@ def check_asset(root: Path, image: ThemeImage, mode: str, result: Result) -> Non
             result.findings.append(f"{where}{line}: probe {probe.id} names an element that is absent from the asset")
             continue
         if probe.kind == "text":
-            ratio = contrast(_paint(fg, "fill", mode, single, f"{path} {probe.element}"), _paint(bg, "fill", mode, single, f"{path} {probe.against}"))
+            ratio = contrast(
+                _paint(fg, "fill", mode, single, f"{path} {probe.element}"),
+                _paint(bg, "fill", mode, single, f"{path} {probe.against}"),
+            )
             limit = TEXT_CONTRAST
         else:
-            ratio = contrast(_paint(fg, "stroke", mode, single, f"{path} {probe.element}"), _paint(bg, "fill", mode, single, f"{path} {probe.against}"))
+            ratio = contrast(
+                _paint(fg, "stroke", mode, single, f"{path} {probe.element}"),
+                _paint(bg, "fill", mode, single, f"{path} {probe.against}"),
+            )
             limit = BOUNDARY_CONTRAST
-        result.lines.append(f"probe image={image.id} mode={mode} id={probe.id} kind={probe.kind} contrast={ratio} threshold={limit}")
+        result.lines.append(
+            f"probe image={image.id} mode={mode} id={probe.id} kind={probe.kind} contrast={ratio} threshold={limit}"
+        )
         if ratio < limit:
             result.findings.append(
                 f"{where}{line}: {mode} {probe.kind} probe {probe.id} contrast {ratio}:1 is below {limit}:1 ({probe.element} on {probe.against})"
@@ -257,9 +284,13 @@ def check_asset(root: Path, image: ThemeImage, mode: str, result: Result) -> Non
             )
         tail, head = _ends(el, path)
         ok = _inside(nodes.get(edge.source), tail) and _inside(nodes.get(edge.target), head)
-        result.lines.append(f"edge image={image.id} mode={mode} id={edge.id} source={edge.source} target={edge.target} geometry={'ok' if ok else 'reversed-or-detached'}")
+        result.lines.append(
+            f"edge image={image.id} mode={mode} id={edge.id} source={edge.source} target={edge.target} geometry={'ok' if ok else 'reversed-or-detached'}"
+        )
         if not ok:
-            result.findings.append(f"{where}{line}: edge {edge.id} geometry does not run from {edge.source} to {edge.target} (arrow head at {head})")
+            result.findings.append(
+                f"{where}{line}: edge {edge.id} geometry does not run from {edge.source} to {edge.target} (arrow head at {head})"
+            )
 
 
 def _ends(el: ET.Element, path: str) -> tuple[tuple[float, float], tuple[float, float]]:
@@ -294,12 +325,18 @@ def check_inventory(root: Path, contract: ThemeImageContract, result: Result) ->
                 result.findings.append(f"{document}:{line}: image {src} is not accounted for in {DECLARATION}")
                 continue
             if not alt.strip() or alt != image.alt:
-                result.findings.append(f"{document}:{line}: image {src} alt {alt!r} is not the declared alt text {image.alt!r}")
+                result.findings.append(
+                    f"{document}:{line}: image {src} alt {alt!r} is not the declared alt text {image.alt!r}"
+                )
     for image in contract.images:
         for mode in MODES:
-            result.lines.append(f"inventory image={image.id} mode={mode} asset={image.assets[mode]} digest={sha(read(root, image.assets[mode]) or b'absent')}")
+            result.lines.append(
+                f"inventory image={image.id} mode={mode} asset={image.assets[mode]} digest={sha(read(root, image.assets[mode]) or b'absent')}"
+            )
             check_asset(root, image, mode, result)
-    result.lines.append(f"inventory images={len(contract.images)} declaration={contract.declaration_digest} lines={decl_text.count(chr(10)) + 1}")
+    result.lines.append(
+        f"inventory images={len(contract.images)} declaration={contract.declaration_digest} lines={decl_text.count(chr(10)) + 1}"
+    )
 
 
 # --- rendered evidence ------------------------------------------------------------------------------
@@ -316,7 +353,10 @@ def find_browsers() -> list[str]:
     found = [shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")]
     for pattern in (
         "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(Path.home() / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"),
+        str(
+            Path.home()
+            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
+        ),
     ):
         found += sorted(glob.glob(pattern))[-1:]
     return [b for b in found if b]
@@ -350,12 +390,23 @@ def _serve(site: Path) -> Iterator[str]:
 
 
 def _browse(browser: str, url: str, mode: str, shot: Path) -> dict:
-    flags = ["--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=1200,900", "--virtual-time-budget=6000"]
+    flags = [
+        "--headless=new",
+        "--no-sandbox",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--window-size=1200,900",
+        "--virtual-time-budget=6000",
+    ]
     if mode == "dark":
         flags.append("--force-dark-mode")
     try:
         done = subprocess.run(
-            [browser, *flags, f"--screenshot={shot}", "--dump-dom", url], capture_output=True, text=True, timeout=240, check=True
+            [browser, *flags, f"--screenshot={shot}", "--dump-dom", url],
+            capture_output=True,
+            text=True,
+            timeout=240,
+            check=True,
         )
     except (OSError, subprocess.SubprocessError) as exc:
         raise CannotRun(f"{GATE}: the browser failed to render {url}: {exc}") from exc
@@ -388,7 +439,9 @@ def render(site: Path, contract: ThemeImageContract) -> list[dict]:
                     for page in sorted({i.page for i in contract.images}):
                         if not (site / page).is_file():
                             raise CannotRun(f"{GATE}: the served artifact has no page {page}")
-                        probes[page] = _browse(browser, f"{base}{_HARNESS}?page=/{page}", mode, Path(tmp) / f"{mode}-{sha(page)}.png")
+                        probes[page] = _browse(
+                            browser, f"{base}{_HARNESS}?page=/{page}", mode, Path(tmp) / f"{mode}-{sha(page)}.png"
+                        )
                 if all(p["dark"] == (mode == "dark") for p in probes.values()):
                     break
             else:
@@ -452,7 +505,9 @@ def receipt_bind(root: Path, contract: ThemeImageContract, site: Path) -> dict:
     return {"declaration": contract.declaration_digest, "assets": assets, "site": site_digest(site)}
 
 
-def check(root: Path, *, site: Path | None = None, receipt: Path | None = None, write_receipt: Path | None = None) -> Result:
+def check(
+    root: Path, *, site: Path | None = None, receipt: Path | None = None, write_receipt: Path | None = None
+) -> Result:
     contract = load_contract(root)
     result = Result()
     check_inventory(root, contract, result)
@@ -470,7 +525,9 @@ def check(root: Path, *, site: Path | None = None, receipt: Path | None = None, 
         records = render(site, contract)
         evaluate(contract, records, result)
         if write_receipt is not None:
-            write_receipt.write_text(json.dumps({"bind": receipt_bind(root, contract, site), "records": records}, indent=1), encoding="utf-8")
+            write_receipt.write_text(
+                json.dumps({"bind": receipt_bind(root, contract, site), "records": records}, indent=1), encoding="utf-8"
+            )
     return result
 
 
@@ -481,7 +538,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--receipt", type=Path, help="consume a render receipt instead of rendering")
     parser.add_argument("--write-receipt", type=Path, help="write the render receipt")
     args = parser.parse_args(argv)
-    return finish(GATE, "image theme", check(repo_root(args.root), site=args.site, receipt=args.receipt, write_receipt=args.write_receipt))
+    return finish(
+        GATE,
+        "image theme",
+        check(repo_root(args.root), site=args.site, receipt=args.receipt, write_receipt=args.write_receipt),
+    )
 
 
 if __name__ == "__main__":
