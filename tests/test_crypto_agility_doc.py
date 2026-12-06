@@ -54,7 +54,9 @@ def test_the_inventory_covers_four_categories_and_stays_advisory() -> None:
     assert "never block" in text
 
 
+# spec: PIPE-GATES-R112
 # spec: PIPE-GATES-R112.3
+@pytest.mark.spec("PIPE-GATES-R112")
 @pytest.mark.spec("PIPE-GATES-R112.3")
 def test_the_readme_links_the_standard() -> None:
     assert "reference/crypto-agility.md" in (ROOT / "README.md").read_text(encoding="utf-8")
