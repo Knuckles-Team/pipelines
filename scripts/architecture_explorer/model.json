@@ -7412,6 +7412,15 @@
      ]
     },
     {
+     "id": "pipe.design",
+     "label": "Design language",
+     "role": "one UI language",
+     "desc": "One glass design language spans six surfaces: a canonical token source, three material levels, one motion scale, fallback and accessibility floors, and per-surface conformance.",
+     "fam": [
+      "design-language"
+     ]
+    },
+    {
      "id": "pipe.connspec",
      "label": "Connector spec delivery",
      "role": "per-connector adoption",
