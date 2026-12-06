@@ -473,3 +473,9 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Decision: the key of a published gate carries the digest of that gate's own code, not of the whole package, so an unrelated change keeps every other result; declarations of the tree-only checks every repository runs are bundled here, and a check that reads git history or the network is not. Two stores, local and CI: a verdict lookup in the engine has no served operation and is a medulla row first.
 - Decision: keys are declared by the consumer and computed here; trust is by tier (CI reads only CI results, local reads local and CI results, nothing outside CI writes the CI tier); failures are never stored; a volatile check (external state such as an advisory database) is never reused.
 - Rejected: git notes keyed by tree digest (need a push of notes refs and a trust story per writer), and a global compile-style cache of command output (a check is a verdict, not an artifact).
+
+## Advisory security scans (PIPE-GATES-R111)
+
+- Unknown: whether the two security scans belong to the gate sets or beside them.
+- Finding: the gate sets decide landing on the eight published gates; a scan inside a set would revert a changeset it was never meant to gate. The repository already reports weekly without blocking (`advisory.yml`), and the ruleset audit fixes exactly one required check (`PIPE-GATES-R048`).
+- Decision: the scans are advisory workflows outside every gate set and release lane. The code-scanning analysis runs the pinned `github/codeql-action` on pull requests, pushes to main and a weekly schedule; the dependency review runs `warn-only` with a pull-request comment on every pull request. A blocking posture would need its own row and a gate-set change under review.

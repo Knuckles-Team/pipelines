@@ -280,3 +280,12 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-313 | PIPE-GATES-R110.5 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-314 | PIPE-GATES-R110.6 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-315 | PIPE-GATES-R110.7 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+
+## Advisory security scans (PIPE-GATES-R111)
+
+| Test ID | Requirement | Level | Setup and input | Expected observation |
+|---|---|---|---|---|
+| T-316 | PIPE-GATES-R111.1 | Contract | `.github/workflows/codeql.yml` as committed. | The file parses; the triggers are `pull_request`, `push` on main and a weekly `schedule`; the job holds `contents: read` and `security-events: write`; every `uses:` entry is a 40-hex commit SHA with a version comment. Test: `tests/test_additive_security_workflows.py::test_the_codeql_workflow_is_pinned_least_privilege_and_scheduled` (planned). |
+| T-317 | PIPE-GATES-R111.2 | Contract | `.github/workflows/dependency-review.yml` as committed. | The file parses; the only trigger is `pull_request`; the workflow holds `contents: read` and `pull-requests: write`; every `uses:` entry is a 40-hex commit SHA with a version comment; the action runs `warn-only`. Test: `tests/test_additive_security_workflows.py::test_the_dependency_review_workflow_is_pinned_least_privilege_and_pr_only` (planned). |
+| T-318 | PIPE-GATES-R111 | Contract | The release lane workflows, `pipelines_hooks/gate_sets.toml` and the two new workflows. | No release lane file references `codeql.yml` or `dependency-review.yml`; no gate set names them; the published partition keeps the eight blocking gates. Test: `tests/test_additive_security_workflows.py::test_no_release_lane_or_gate_set_references_the_advisory_workflows` (planned). |
+| T-319 | PIPE-GATES-R111.3 | Contract | The two new workflows and `.github/workflows/ci.yml`. | Neither workflow declares a `workflow_call` interface; the required-check aggregation of ci.yml does not reference them. Test: `tests/test_additive_security_workflows.py::test_the_security_workflows_are_not_reusable_and_not_required` (planned). |
