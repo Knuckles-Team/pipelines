@@ -7317,6 +7317,15 @@
      ]
     },
     {
+     "id": "eg.geospatial",
+     "label": "Geospatial World Model",
+     "role": "real-world ontology rollup",
+     "desc": "The real-world ontology rollup under the shared ontology base: assets of movement and observation, places of movement, the WGS84 motion record and the geospatial events that the ecosystem's world queries and geospatial connectors roll up onto. City and weather classes stay in their single-authority modules.",
+     "fam": [
+      "geospatial-world-model"
+     ]
+    },
+    {
      "id": "eg.machine",
      "label": "Machine inventory",
      "role": "machines and hosts as records",
