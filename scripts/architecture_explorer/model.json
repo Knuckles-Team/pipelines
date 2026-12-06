@@ -6466,6 +6466,15 @@
          ]
         },
         {
+         "id": "eg.packs.cq.research",
+         "label": "Research-evidence questions",
+         "role": "which claims hold and what tests next",
+         "desc": "Research-evidence questions report claim status, themes, open predictions, machine-checked proofs and citation agreement over an ingested corpus. Each row cites its claim.",
+         "fam": [
+          "research-competency"
+         ]
+        },
+        {
          "id": "eg.packs.cq.doc",
          "label": "Document questions",
          "role": "ingested documents",

@@ -1040,7 +1040,9 @@ def test_every_registered_repository_has_a_part_and_its_rows_place_without_the_a
     direct = Placer(tree).run(rows)
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
     assert set(where.values()) == {"skillgraphs.content"}
-    assert tree.nodes["skillgraphs.content"]["label"] == "Skill graphs" and tree.nodes["skillgraphs.content"]["level"] > 0
+    assert (
+        tree.nodes["skillgraphs.content"]["label"] == "Skill graphs" and tree.nodes["skillgraphs.content"]["level"] > 0
+    )
     assert unmapped_violations(tree, direct, model.get("unmapped_allow", [])) == []
     assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
 
