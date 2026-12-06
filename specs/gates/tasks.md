@@ -323,3 +323,7 @@
 - [ ] T314 PIPE-GATES-R110.5 Wiring: the runner is a hook command and the shared workflow restores and saves the store.
 - [ ] T315 PIPE-GATES-R110.6 Behavior: stage times are recorded and a stage over its budget fails.
 - [ ] T316 PIPE-GATES-R110.7 Hot-path proof: a check runs once per key.
+- [ ] T317 PIPE-GATES-R111 Advisory security scans inform every pull request and block nothing (rollup).
+- [ ] T318 PIPE-GATES-R111.1 The code-scanning analysis workflow runs on pull requests, pushes to main and a weekly schedule.
+- [ ] T319 PIPE-GATES-R111.2 The dependency review workflow comments on every pull request and always completes.
+- [ ] T320 PIPE-GATES-R111.3 Hot-path proof: the contract test proves the workflows advisory, pinned, least-privilege and unreferenced.

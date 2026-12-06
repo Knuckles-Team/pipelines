@@ -68,6 +68,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **FR-008**: The shared gates hold the local-gate behaviors that repository-manager does not run itself: hook root resolution in a linked worktree, exhaustive-dispatch complexity scoring, clone gating against the merge base with fail-closed evaluation, the distinct-pair register, test module resolution in the KISS hook, digest-pinned secret-history exceptions and digest verification of a tree without a working copy. Rows: `PIPE-GATES-R076`, `PIPE-GATES-R077`, `PIPE-GATES-R078`, `PIPE-GATES-R079`, `PIPE-GATES-R080`, `PIPE-GATES-R081`, `PIPE-GATES-R082`, `PIPE-GATES-R083`, `PIPE-GATES-R084`.
 
 - **FR-009**: Every connector accounts for its tools, resources, prompts, skills and ontology parts, and every connector repository runs the check. Rows: `PIPE-GATES-R014`, `PIPE-GATES-R014.8`, `PIPE-GATES-R106`.
+- **FR-010**: Advisory security scans report on every pull request and never block: a code-scanning analysis and a dependency review run outside the gate sets and every release lane. Rows: `PIPE-GATES-R111`, `PIPE-GATES-R111.1`, `PIPE-GATES-R111.2`, `PIPE-GATES-R111.3`.
 
 ## Success Criteria
 
@@ -77,6 +78,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **SC-004**: A warm one-file-change check takes under 60 seconds and a cold prime under 15 minutes on an 8-job slot. Rows: `PIPE-GATES-R075`.
 
 - **SC-005**: The fleet census lists every missing item of every connector and changes no checkout. Rows: `PIPE-GATES-R014.9`.
+- **SC-006**: A contract test proves both security workflows pinned, least-privilege and unreferenced by any release lane or gate set. Rows: `PIPE-GATES-R111.3`.
 
 ## Assumptions
 
@@ -102,3 +104,4 @@ Pipelines owns the gate-set policy and the published gate behavior. The changese
 | FR-005 | `PIPE-GATES-R034.2` | [Existing wiring and graph automation](plan.md#existing-wiring-and-graph-automation) | T-039 | |
 | FR-006 | `PIPE-GATES-R016.116.1` | [Quality and release gates](plan.md#quality-and-release-gates) | T-055, T-056 | |
 | FR-007 | `PIPE-GATES-R070` | [Warm build slots](plan.md#warm-build-slots-pipe-gates-r070-to-r075) | T-079, T-080, T-081, T-082, T-083, T-084 | |
+| FR-010 | `PIPE-GATES-R111.1` | [Advisory security scans](plan.md#advisory-security-scans-pipe-gates-r111) | T-316, T-317, T-318, T-319 | |
