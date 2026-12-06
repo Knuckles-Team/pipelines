@@ -420,3 +420,13 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T393 PIPE-CONNSPEC-R017 Credit the real landing commit of a delivered row through a proved attribution.
 - [x] T394 PIPE-CONNSPEC-R018 Map the `CITY` prefix to arbora-city.
 - [ ] T395 PIPE-CONNSPEC-R001.3 Imported-history boundary for `spec-trailers`.
+- [ ] T396 PIPE-CONNSPEC-R178 Deliver `seismic-events-mcp` adopts the standard spec-delivery method and page.
+- [ ] T397 PIPE-CONNSPEC-R178.1 Verify `seismic-events-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T398 PIPE-CONNSPEC-R178.2 Verify `seismic-events-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T399 PIPE-CONNSPEC-R178.3 Verify `seismic-events-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T400 PIPE-CONNSPEC-R178.4 Verify `seismic-events-mcp` has the rapid-delivery section in its development skill.
+- [ ] T401 PIPE-CONNSPEC-R179 Deliver `flight-sources-mcp` adopts the standard spec-delivery method and page.
+- [ ] T402 PIPE-CONNSPEC-R179.1 Verify `flight-sources-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T403 PIPE-CONNSPEC-R179.2 Verify `flight-sources-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T404 PIPE-CONNSPEC-R179.3 Verify `flight-sources-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T405 PIPE-CONNSPEC-R179.4 Verify `flight-sources-mcp` has the rapid-delivery section in its development skill.

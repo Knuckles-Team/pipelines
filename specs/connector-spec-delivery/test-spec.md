@@ -56,6 +56,8 @@ These rows have no bound test yet. Each names the test that will prove it.
 | `PIPE-CONNSPEC-R004` | `tests/test_core_reference_callers_pages.py::test_core_callers_enable_spec_dashboard` |
 | `PIPE-CONNSPEC-R005` | `tests/test_core_reference_callers.py::test_core_development_skills_carry_delivery_contract_section`. This test is planned. |
 | `PIPE-CONNSPEC-R157.2` | `tests/test_connector_consumer_remeasure_20261028.py::test_repository_manager_hook_row_qualifies` |
+| `PIPE-CONNSPEC-R178` | `tests/test_connector_consumer_r178_r179.py` (four leaf proofs, one per child): the `specs/` tree computes, the three spec hooks are listed, the Pages caller enables the dashboard, and the development skill carries the Delivery contract section. |
+| `PIPE-CONNSPEC-R179` | `tests/test_connector_consumer_r178_r179.py` (four leaf proofs, one per child): the same four proofs for `flight-sources-mcp`. |
 PIPE-CONNSPEC-R017 binds tests/hooks/test_spec_landing_attribution.py: a proved attribution lands and verifies the row; each refusal (non-hex, unreachable, no marker added, docs-only, marker removed, reverted) names the row and leaves it SPECIFIED; a trailer landing is kept beside an attribution.
 PIPE-CONNSPEC-R018 binds tests/hooks/test_repository_identity.py: a `CITY-` row and a `Spec: CITY-` trailer resolve to `arbora-city`.
 PIPE-CONNSPEC-R001.3 binds tests/hooks/test_spec_trailers_imported.py: imported commits with unknown IDs are excluded and counted; a bad local commit after the merge and the merge itself still fail; an unknown merge or parent sha, a non-parent, a non-merge, a first parent, a related parent and a wildcard entry are each refused with their code.
