@@ -430,3 +430,58 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T403 PIPE-CONNSPEC-R179.2 Verify `flight-sources-mcp` has the three spec hooks in its pre-commit config.
 - [ ] T404 PIPE-CONNSPEC-R179.3 Verify `flight-sources-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
 - [ ] T405 PIPE-CONNSPEC-R179.4 Verify `flight-sources-mcp` has the rapid-delivery section in its development skill.
+- [ ] T406 PIPE-CONNSPEC-R180 Deliver `orbital-catalog-mcp` adopts the standard spec-delivery method and page.
+- [ ] T407 PIPE-CONNSPEC-R180.1 Verify `orbital-catalog-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T408 PIPE-CONNSPEC-R180.2 Verify `orbital-catalog-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T409 PIPE-CONNSPEC-R180.3 Verify `orbital-catalog-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T410 PIPE-CONNSPEC-R180.4 Verify `orbital-catalog-mcp` has the rapid-delivery section in its development skill.
+- [ ] T411 PIPE-CONNSPEC-R181 Deliver `maritime-ais-mcp` adopts the standard spec-delivery method and page.
+- [ ] T412 PIPE-CONNSPEC-R181.1 Verify `maritime-ais-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T413 PIPE-CONNSPEC-R181.2 Verify `maritime-ais-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T414 PIPE-CONNSPEC-R181.3 Verify `maritime-ais-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T415 PIPE-CONNSPEC-R181.4 Verify `maritime-ais-mcp` has the rapid-delivery section in its development skill.
+- [ ] T416 PIPE-CONNSPEC-R182 Deliver `weather-observations-mcp` adopts the standard spec-delivery method and page.
+- [ ] T417 PIPE-CONNSPEC-R182.1 Verify `weather-observations-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T418 PIPE-CONNSPEC-R182.2 Verify `weather-observations-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T419 PIPE-CONNSPEC-R182.3 Verify `weather-observations-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T420 PIPE-CONNSPEC-R182.4 Verify `weather-observations-mcp` has the rapid-delivery section in its development skill.
+- [ ] T421 PIPE-CONNSPEC-R183 Deliver `wildfire-firms-mcp` adopts the standard spec-delivery method and page.
+- [ ] T422 PIPE-CONNSPEC-R183.1 Verify `wildfire-firms-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T423 PIPE-CONNSPEC-R183.2 Verify `wildfire-firms-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T424 PIPE-CONNSPEC-R183.3 Verify `wildfire-firms-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T425 PIPE-CONNSPEC-R183.4 Verify `wildfire-firms-mcp` has the rapid-delivery section in its development skill.
+- [ ] T426 PIPE-CONNSPEC-R184 Deliver `air-quality-mcp` adopts the standard spec-delivery method and page.
+- [ ] T427 PIPE-CONNSPEC-R184.1 Verify `air-quality-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T428 PIPE-CONNSPEC-R184.2 Verify `air-quality-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T429 PIPE-CONNSPEC-R184.3 Verify `air-quality-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T430 PIPE-CONNSPEC-R184.4 Verify `air-quality-mcp` has the rapid-delivery section in its development skill.
+- [ ] T431 PIPE-CONNSPEC-R185 Deliver `public-cameras-mcp` adopts the standard spec-delivery method and page.
+- [ ] T432 PIPE-CONNSPEC-R185.1 Verify `public-cameras-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T433 PIPE-CONNSPEC-R185.2 Verify `public-cameras-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T434 PIPE-CONNSPEC-R185.3 Verify `public-cameras-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T435 PIPE-CONNSPEC-R185.4 Verify `public-cameras-mcp` has the rapid-delivery section in its development skill.
+- [ ] T436 PIPE-CONNSPEC-R186 Deliver `earth-observation-mcp` adopts the standard spec-delivery method and page.
+- [ ] T437 PIPE-CONNSPEC-R186.1 Verify `earth-observation-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T438 PIPE-CONNSPEC-R186.2 Verify `earth-observation-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T439 PIPE-CONNSPEC-R186.3 Verify `earth-observation-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T440 PIPE-CONNSPEC-R186.4 Verify `earth-observation-mcp` has the rapid-delivery section in its development skill.
+- [ ] T441 PIPE-CONNSPEC-R187 Deliver `geo-news-mcp` adopts the standard spec-delivery method and page.
+- [ ] T442 PIPE-CONNSPEC-R187.1 Verify `geo-news-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T443 PIPE-CONNSPEC-R187.2 Verify `geo-news-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T444 PIPE-CONNSPEC-R187.3 Verify `geo-news-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T445 PIPE-CONNSPEC-R187.4 Verify `geo-news-mcp` has the rapid-delivery section in its development skill.
+- [ ] T446 PIPE-CONNSPEC-R188 Deliver `transit-mobility-mcp` adopts the standard spec-delivery method and page.
+- [ ] T447 PIPE-CONNSPEC-R188.1 Verify `transit-mobility-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T448 PIPE-CONNSPEC-R188.2 Verify `transit-mobility-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T449 PIPE-CONNSPEC-R188.3 Verify `transit-mobility-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T450 PIPE-CONNSPEC-R188.4 Verify `transit-mobility-mcp` has the rapid-delivery section in its development skill.
+- [ ] T451 PIPE-CONNSPEC-R189 Deliver `launches-mcp` adopts the standard spec-delivery method and page.
+- [ ] T452 PIPE-CONNSPEC-R189.1 Verify `launches-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T453 PIPE-CONNSPEC-R189.2 Verify `launches-mcp` has the three spec hooks in its pre-commit config.
+- [ ] T454 PIPE-CONNSPEC-R189.3 Verify `launches-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T455 PIPE-CONNSPEC-R189.4 Verify `launches-mcp` has the rapid-delivery section in its development skill.
+- [ ] T456 PIPE-CONNSPEC-R190 Deliver `static-infra-content` adopts the standard spec-delivery method and page.
+- [ ] T457 PIPE-CONNSPEC-R190.1 Verify `static-infra-content` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T458 PIPE-CONNSPEC-R190.2 Verify `static-infra-content` has the three spec hooks in its pre-commit config.
+- [ ] T459 PIPE-CONNSPEC-R190.3 Verify `static-infra-content` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T460 PIPE-CONNSPEC-R190.4 Verify `static-infra-content` has the rapid-delivery section in its development skill.
