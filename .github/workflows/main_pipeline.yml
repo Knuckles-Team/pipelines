@@ -86,6 +86,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # A crates.io download that stalls on a runner network retries and gets two minutes, not
+  # cargo's 30 s, and the sparse index fetches only the crates the caller's lockfile names.
+  CARGO_NET_RETRY: "10"
+  CARGO_HTTP_TIMEOUT: "120"
+  CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
+
 jobs:
   tests:
     name: tests
@@ -254,6 +261,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The registry and git caches are keyed on the caller's lockfile so a download timeout
+      # cannot fail the audit; a miss falls back to the newest cache of the same runner OS.
+      - name: Restore the cargo registry and git caches
+        if: inputs.rust
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: cargo-registry-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-registry-${{ runner.os }}-
 
       - name: Install uv
         if: ${{ !inputs.rust }}
