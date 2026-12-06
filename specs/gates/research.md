@@ -473,3 +473,9 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Decision: the key of a published gate carries the digest of that gate's own code, not of the whole package, so an unrelated change keeps every other result; declarations of the tree-only checks every repository runs are bundled here, and a check that reads git history or the network is not. Two stores, local and CI: a verdict lookup in the engine has no served operation and is a medulla row first.
 - Decision: keys are declared by the consumer and computed here; trust is by tier (CI reads only CI results, local reads local and CI results, nothing outside CI writes the CI tier); failures are never stored; a volatile check (external state such as an advisory database) is never reused.
 - Rejected: git notes keyed by tree digest (need a push of notes refs and a trust story per writer), and a global compile-style cache of command output (a check is a verdict, not an artifact).
+
+## Crypto agility (PIPE-GATES-R112)
+
+- Unknown: whether the cryptographic posture belongs to one document or to per-component policy files.
+- Finding: per-component policy files drift and cannot be audited as one posture; the repository already keeps one policy per topic as a reference document (`reference/dependency-policy.md`, `reference/gate-standard.md`).
+- Decision: one reference document owns the posture, the inventory categories and the cadence. The inventory check stays advisory; a blocking gate would need its own row and a gate-set change under review. The approved algorithms are the published standards (FIPS 203, FIPS 204, FIPS 205, TLS 1.3, the RFC 10024 hybrid groups); the document adopts them without modification and adds the stopgap sizes for pending migrations.

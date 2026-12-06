@@ -280,3 +280,11 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-313 | PIPE-GATES-R110.5 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-314 | PIPE-GATES-R110.6 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
 | T-315 | PIPE-GATES-R110.7 | Unit | A fixture repository, store and declaration for the case the row states. | The result the row states holds; each refusal is named. |
+
+## Crypto agility (PIPE-GATES-R112)
+
+| Test ID | Requirement | Level | Setup and input | Expected observation |
+|---|---|---|---|---|
+| T-316 | PIPE-GATES-R112.1 | Contract | `reference/crypto-agility.md` as committed. | The document names TLS 1.3 as preferred, the hybrid key exchange with the RFC 10024 groups, ML-KEM, ML-DSA and SLH-DSA per FIPS 203, FIPS 204 and FIPS 205, and the phase-out list with the approved stopgap sizes. Test: `tests/test_crypto_agility_doc.py::test_the_standard_names_the_posture_the_inventory_and_the_cadence` (planned). |
+| T-317 | PIPE-GATES-R112.2 | Contract | The same document. | The document holds the CBOM-style inventory with the four categories, centralized swappable selection and the quarterly re-inventory, and states the check is advisory and enters no gate set. Test: `tests/test_crypto_agility_doc.py::test_the_inventory_covers_four_categories_and_stays_advisory` (planned). |
+| T-318 | PIPE-GATES-R112.3 | Contract | The document, `README.md` and `pipelines_hooks/gate_sets.toml`. | The README links the document; the published gate partition keeps the eight blocking gates and names no inventory gate. Test: `tests/test_crypto_agility_doc.py::test_the_readme_links_the_standard` (planned). |

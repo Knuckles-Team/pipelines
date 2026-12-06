@@ -323,3 +323,7 @@
 - [ ] T314 PIPE-GATES-R110.5 Wiring: the runner is a hook command and the shared workflow restores and saves the store.
 - [ ] T315 PIPE-GATES-R110.6 Behavior: stage times are recorded and a stage over its budget fails.
 - [ ] T316 PIPE-GATES-R110.7 Hot-path proof: a check runs once per key.
+- [ ] T317 PIPE-GATES-R112 The ecosystem keeps one cryptographic posture and one crypto inventory (rollup).
+- [ ] T318 PIPE-GATES-R112.1 The standard document owns the approved algorithm posture.
+- [ ] T319 PIPE-GATES-R112.2 Every component records its algorithms and re-inventories quarterly; the check stays advisory.
+- [ ] T320 PIPE-GATES-R112.3 Hot-path proof: the contract test proves the document, its content and its links.
