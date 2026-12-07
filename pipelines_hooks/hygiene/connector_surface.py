@@ -420,7 +420,9 @@ def _geospatial_gaps(pkg: Path | None, geospatial: set[str]) -> tuple[list[str],
         tool = stream.get("tool") or "?"
         hint = stream.get("ontology_class")
         if not isinstance(hint, str) or not hint.strip():
-            gaps.append(f"geospatial: stream {tool} declares no ontology_class hint (the mapping contract maps every stream)")
+            gaps.append(
+                f"geospatial: stream {tool} declares no ontology_class hint (the mapping contract maps every stream)"
+            )
             continue
         if hint not in declared:
             unresolved.append(hint)
