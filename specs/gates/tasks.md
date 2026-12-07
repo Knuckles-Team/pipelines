@@ -332,3 +332,4 @@
 - [ ] T323 PIPE-GATES-R112.2 Every component records its algorithms and re-inventories quarterly; the check stays advisory.
 - [ ] T324 PIPE-GATES-R112.3 Hot-path proof: the contract test proves the document, its content and its links.
 - [ ] T325 PIPE-GATES-R014.16 The geospatial rollup check: every stream's `ontology_class` hint resolves against the geospatial ontology; a missing or undeclared hint is a `geospatial` gap.
+- [x] T326 PIPE-GATES-R113 The engine never spawns the Lean toolchain outside a connector: the lean-boundary gate refuses a spawn in any repository that does not declare the connector entry point.

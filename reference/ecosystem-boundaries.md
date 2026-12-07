@@ -86,6 +86,10 @@ Each seam between two repositories is an interface contract in the owning spec. 
 | meristem and scion-sdk | [specs/run/contracts/scion-sdk.md](https://github.com/Knuckles-Team/meristem/blob/main/specs/run/contracts/scion-sdk.md) |
 | meristem and repository-manager | [specs/run/contracts/repository-manager.md](https://github.com/Knuckles-Team/meristem/blob/main/specs/run/contracts/repository-manager.md) |
 
+## Lean toolchain boundary
+
+Only a connector repository spawns the Lean toolchain: the repository declares the `scion_sdk.connector` entry point and the `lean` or `lake` process call lives inside its connector package. Every other repository — the knowledge engine (medulla) included — reaches machine-checked proofs through the connector's served tools and records the returned receipts through its claim surface; it never wraps a statement into a generated workspace project and never runs the checker itself. The published gate `lean-boundary` (stages pre-push and manual; `pipelines-hook lean-boundary`) enforces the rule over the tracked Python and Rust sources of a repository and refuses a spawn outside a connector repository with `LEAN_SPAWN_OUTSIDE_CONNECTOR <path>:<line>` (`PIPE-GATES-R113`). It enters no gate set; consumer repositories wire it at pre-push.
+
 ## Forbidden-import matrix
 
 This matrix is guidance for reviews and for each repository's own tests. A module prefix matches itself and its submodules. An allowed prefix stays permitted inside a forbidden prefix.

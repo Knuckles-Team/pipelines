@@ -34,6 +34,7 @@ KEPT = {
     "connector-graphql",
     "connector-standard",
     "secret-fields",
+    "lean-boundary",
     "connector-name",
     "coupling",
     "environment-config-only",

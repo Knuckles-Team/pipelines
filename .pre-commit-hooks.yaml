@@ -49,6 +49,13 @@
   pass_filenames: false
   always_run: true
   stages: [pre-push, manual]
+- id: lean-boundary
+  name: The engine never spawns the Lean toolchain outside a connector
+  entry: pipelines-hook lean-boundary
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push, manual]
 - id: spec
   name: Spec - standard, contract coverage, decomposition, computed status (never tracked) and Spec trailers
   entry: pipelines-hook spec

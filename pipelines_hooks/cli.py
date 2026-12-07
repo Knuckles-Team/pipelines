@@ -53,6 +53,7 @@ GATES: dict[str, str] = {
     "connector-surface-audit": "pipelines_hooks.hygiene.connector_surface",
     "connector-ontology-map": "pipelines_hooks.hygiene.ontology_orphan_map",
     "agent-contract": "pipelines_hooks.hygiene.agent_contract",
+    "lean-boundary": "pipelines_hooks.hygiene.lean_boundary",
     "pr-text": "pipelines_hooks.hygiene.pr_text",
     "ontology-iri": "pipelines_hooks.hygiene.ontology_iri",
     "release-standard": "pipelines_hooks.hygiene.release_standard",
