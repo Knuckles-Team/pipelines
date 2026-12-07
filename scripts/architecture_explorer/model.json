@@ -5307,7 +5307,10 @@
        "label": "Belief and claims",
        "role": "revision + arbitration",
        "desc": "Belief revision recomputes confidence and explains each change. Claims move through a lifecycle. Contradictions produce proposals only.",
-       "kw": "belief|claim lifecycle|perspective|evidence channel|contradiction|behaviourobservation|telemetry binds|reasoning search|implicit-reasoning"
+       "kw": "belief|claim lifecycle|perspective|evidence channel|contradiction|behaviourobservation|telemetry binds|reasoning search|implicit-reasoning",
+       "fam": [
+        "lean-justification-engine"
+       ]
       },
       {
        "id": "eg.decide.memory",
@@ -6060,6 +6063,9 @@
         "crates/eg-plan/src/leanrag.rs",
         "crates/eg-plan/src/knowledge.rs",
         "crates/eg-plan/src/knowledge_batch.rs"
+       ],
+       "fam": [
+        "edgevdb-absorption"
        ],
        "kw": "retriev|vector|rerank|fusion|leanrag|top-k|typed shortfall|context|topic|semantic-index|topology analytics|communities|analog"
       },
