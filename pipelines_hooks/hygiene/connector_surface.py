@@ -18,7 +18,12 @@ Each record lists its gaps under the part they belong to:
 * ``ontology``: packaged Turtle whose every class rolls up to a core class,
   with no ``owl:imports`` of the core ontology;
 * ``contracts``, ``links`` and ``locations``: the three ontology parts, declared
-  in ``<package>/connector_contracts.py`` (or typed in packaged Turtle).
+  in ``<package>/connector_contracts.py`` (or typed in packaged Turtle);
+* ``geospatial``: with ``--geospatial-ontology``, every ``source_meta(...)``
+  stream of the package carries an ``ontology_class`` hint and the hint names
+  a class the geospatial ontology declares, so the family's streams roll up
+  onto the medulla geospatial-v1 module through hints instead of a second
+  copy of a domain class.
 
 A connector that declares ``[tool.pipelines.connector] profile = "content-only"``
 (``pipelines_hooks.connector.declaration``) serves packaged skills only: it must
@@ -37,6 +42,7 @@ from __future__ import annotations
 from pipelines_hooks.core.ontology_base import CORE_ONTOLOGY
 
 import argparse
+import ast
 import json
 import re
 import subprocess
@@ -79,7 +85,11 @@ PARTS = (
     "contracts",
     "links",
     "locations",
+    "geospatial",
 )
+
+#: The module a connector declares its ingest streams in; the geospatial rollup reads the ``ontology_class`` hints there.
+DECLARATION = "connector_sources.py"
 
 
 _STRING = re.compile(r'"""(?:.|\n)*?"""|\'\'\'(?:.|\n)*?\'\'\'|"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'')
@@ -359,6 +369,67 @@ def _ontology_gaps(reports: list[dict[str, Any]]) -> list[str]:
     return gaps
 
 
+def source_hints(pkg: Path | None) -> list[dict[str, Any]]:
+    """The ``source_meta(...)`` streams of a package, read statically from its declaration module.
+
+    The module is parsed by AST and never imported; only literal keyword
+    values are read. Each entry carries the stream ``tool`` and its
+    ``ontology_class`` hint, if any — the mapping contract's declaration of
+    which geospatial class the stream rolls up onto.
+    """
+    if pkg is None:
+        return []
+    path = pkg / DECLARATION
+    if not path.is_file():
+        return []
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError:
+        return []
+    streams: list[dict[str, Any]] = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and (getattr(node.func, "id", None) or getattr(node.func, "attr", None)) == "source_meta"
+        ):
+            entry: dict[str, Any] = {}
+            for keyword in node.keywords:
+                if keyword.arg in ("tool", "ontology_class"):
+                    try:
+                        entry[keyword.arg] = ast.literal_eval(keyword.value)
+                    except ValueError:
+                        entry[keyword.arg] = None
+            streams.append(entry)
+    return streams
+
+
+def _geospatial_gaps(pkg: Path | None, geospatial: set[str]) -> tuple[list[str], dict[str, Any]]:
+    """The ``geospatial`` part: every stream's hint must name a class the geospatial ontology declares.
+
+    A geospatial connector maps its streams onto the medulla geospatial-v1
+    module through its ``ontology_class`` hints and never re-declares a
+    domain class; the rollup is enforced here, not hoped for. A stream with
+    no hint, or a hint the ontology does not declare, is a gap naming the
+    stream and the hint.
+    """
+    streams = source_hints(pkg)
+    declared = {term.rsplit("#", 1)[-1].rsplit("/", 1)[-1] for term in geospatial}
+    gaps: list[str] = []
+    unresolved: list[str] = []
+    for stream in streams:
+        tool = stream.get("tool") or "?"
+        hint = stream.get("ontology_class")
+        if not isinstance(hint, str) or not hint.strip():
+            gaps.append(
+                f"geospatial: stream {tool} declares no ontology_class hint (the mapping contract maps every stream)"
+            )
+            continue
+        if hint not in declared:
+            unresolved.append(hint)
+            gaps.append(f"geospatial: stream {tool} maps onto {hint!r}, which the geospatial ontology does not declare")
+    return gaps, {"streams": len(streams), "unresolved": sorted(set(unresolved))}
+
+
 def _declared(pkg: Path | None, reports: list[dict[str, Any]]) -> contracts.Declared:
     declared = contracts.Declared()
     if pkg is not None and (pkg / contracts.CONTRACTS_MODULE).is_file():
@@ -393,11 +464,18 @@ def _routes_action(declared: contracts.Declared, name: str) -> bool:
     return False
 
 
-def audit_connector(root: Path, parents: set[str] | None = None, served: list[Any] | None = None) -> dict[str, Any]:
+def audit_connector(
+    root: Path,
+    parents: set[str] | None = None,
+    served: list[Any] | None = None,
+    geospatial: set[str] | None = None,
+) -> dict[str, Any]:
     """The surface record of the connector checkout at ``root``.
 
     ``served`` holds the tools the built server registers (``served_tools``); when given they replace the
     static tool read, so SDK-derived tools count and an ``action`` input property marks a routed tool.
+    ``geospatial`` holds the class terms the geospatial ontology declares; when given, every stream's
+    ``ontology_class`` hint is checked against them (the geospatial rollup part).
     """
     parents = parents or set()
     pyproject = root / "pyproject.toml"
@@ -438,6 +516,7 @@ def audit_connector(root: Path, parents: set[str] | None = None, served: list[An
     )
     prompt_gaps, agents = prompts.prompt_gaps(content.prompts, contracts.role_names(declared), known)
     entry_gaps, foreign = _entry_point_gaps(points)
+    geo_gaps, geo_report = _geospatial_gaps(pkg, geospatial) if geospatial is not None else ([], {})
     declaration_gaps = [f"declaration: {error}" for error in declared_profile.errors]
     if declared_profile.content_only:
         gaps = [
@@ -445,6 +524,7 @@ def audit_connector(root: Path, parents: set[str] | None = None, served: list[An
             *entry_gaps,
             *_content_only_gaps(content, counts, pkg, tool_names),
             *_ontology_gaps(reports),
+            *geo_gaps,
         ]
     else:
         gaps = [
@@ -462,10 +542,11 @@ def audit_connector(root: Path, parents: set[str] | None = None, served: list[An
             *contracts.location_gaps(declared),
             *contracts.tool_coverage_gaps(declared, tool_names),
             *_unmentioned(tool_names, content),
+            *geo_gaps,
         ]
     for report in reports:
         del report["triples"]
-    return {
+    record = {
         "connector": connector,
         "profile": declared_profile.profile,
         "vendored": list(declared_profile.vendored),
@@ -500,6 +581,9 @@ def audit_connector(root: Path, parents: set[str] | None = None, served: list[An
         "gaps": gaps,
         "complete": not gaps,
     }
+    if geospatial is not None:
+        record["geospatial"] = geo_report
+    return record
 
 
 # ── a fleet at a ref, in detached worktrees ─────────────────────────────────
@@ -524,7 +608,12 @@ def _export(repo: Path, ref: str, tree: Path) -> str | None:
 
 
 def audit_fleet(
-    fleet: Path, ref: str, parents: set[str], exclude: Iterable[str] = (), only: Iterable[str] = ()
+    fleet: Path,
+    ref: str,
+    parents: set[str],
+    exclude: Iterable[str] = (),
+    only: Iterable[str] = (),
+    geospatial: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Audit every git repository under ``fleet`` at ``ref``, read through ``git archive``."""
     skip, wanted = set(exclude), set(only)
@@ -547,7 +636,7 @@ def audit_fleet(
                     }
                 )
                 continue
-            record = audit_connector(tree, parents)
+            record = audit_connector(tree, parents, geospatial=geospatial)
             record["ref"] = _git(repo, "rev-parse", "--short", ref).stdout.strip()
             records.append(record)
     return records
@@ -598,21 +687,32 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--exclude", action="append", default=[], help="repository to skip in --fleet mode")
     parser.add_argument("--only", action="append", default=[], help="audit only this repository in --fleet mode")
     parser.add_argument("--parent-ontology", type=Path, help="directory of the core ontology *.ttl files")
+    parser.add_argument(
+        "--geospatial-ontology",
+        type=Path,
+        help="directory of the geospatial ontology *.ttl files; every stream's ontology_class hint is checked against them",
+    )
     parser.add_argument("--strict", action="store_true", help="exit 1 when any connector has a gap")
     parser.add_argument("--markdown", action="store_true", help="print the census table instead of JSON")
     arguments = parser.parse_args(argv)
     parents = parent_terms(arguments.parent_ontology)
+    geospatial = parent_terms(arguments.geospatial_ontology) if arguments.geospatial_ontology else None
     records = (
-        audit_fleet(arguments.fleet, arguments.ref, parents, arguments.exclude, arguments.only)
+        audit_fleet(arguments.fleet, arguments.ref, parents, arguments.exclude, arguments.only, geospatial)
         if arguments.fleet
-        else [audit_connector(arguments.root, parents)]
+        else [audit_connector(arguments.root, parents, geospatial=geospatial)]
     )
     if arguments.markdown:
         print(markdown(records), end="")
     else:
         print(
             json.dumps(
-                {"parent_iri": PARENT_IRI, "parent_terms": len(parents), "connectors": records},
+                {
+                    "parent_iri": PARENT_IRI,
+                    "parent_terms": len(parents),
+                    "geospatial_terms": len(geospatial or ()),
+                    "connectors": records,
+                },
                 indent=2,
                 sort_keys=True,
             )

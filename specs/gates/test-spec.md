@@ -87,6 +87,7 @@ These checks prove static AST behavior, not dynamic runtime isolation.
 | `PIPE-GATES-R014.13` | `tests/hooks/test_connector_surface.py::test_undeclared_destructive_tool_and_own_guard_knob_are_gaps` |
 | `PIPE-GATES-R014.14` | `tests/hooks/test_connector_surface.py::test_a_content_only_connector_needs_skills_ontology_and_shapes_but_no_tool_surface`, `tests/hooks/test_connector_surface.py::test_a_content_only_connector_that_serves_a_tool_is_a_gap`, `tests/hooks/test_connector_surface.py::test_a_refused_connector_declaration_is_a_gap_and_the_full_profile_applies` |
 | `PIPE-GATES-R014.15` | `tests/hooks/test_connector_surface.py::test_vendored_paths_and_skill_folder_files_are_not_stray_skills`, `tests/hooks/test_connector_surface.py::test_a_vendored_path_must_exist_stay_inside_and_leave_the_package_checked`, `tests/hooks/test_connector_skills.py::test_vendored_paths_leave_the_path_check_and_codespell` |
+| `PIPE-GATES-R014.16` | `tests/hooks/test_connector_surface.py::test_geospatial_hints_resolve_against_the_geospatial_ontology`, `tests/hooks/test_connector_surface.py::test_an_unresolved_or_missing_geospatial_hint_is_a_gap` |
 
 ## Hook cache and symlink snapshots (PIPE-GATES-R011)
 

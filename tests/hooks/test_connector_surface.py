@@ -240,6 +240,62 @@ def test_without_parent_files_the_core_namespace_is_the_parent(tmp_path: Path) -
     assert audit.audit_connector(_connector(tmp_path / "demo-mcp"))["gaps"] == []
 
 
+GEOSPATIAL = """@prefix : <https://knuckles-team.github.io/ontology/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+:EarthquakeEvent a owl:Class .
+:Fix a owl:Class .
+"""
+
+SOURCES_HINTED = """from scion_sdk.ingest.live_declaration import source_meta
+SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="EarthquakeEvent")]
+"""
+
+SOURCES_UNMAPPED = """from scion_sdk.ingest.live_declaration import source_meta
+SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="Dragon")]
+"""
+
+
+def _geospatial(tmp_path: Path) -> set[str]:
+    directory = tmp_path / "geospatial"
+    directory.mkdir(exist_ok=True)
+    (directory / "geospatial-v1.ttl").write_text(GEOSPATIAL)
+    return audit.parent_terms(directory)
+
+
+@pytest.mark.spec("PIPE-GATES-R014.16")
+def test_geospatial_hints_resolve_against_the_geospatial_ontology(tmp_path: Path) -> None:
+    root = _connector(tmp_path / "a" / "demo-mcp", connector_sources__py=SOURCES_HINTED)
+    record = audit.audit_connector(root, _parents(tmp_path), geospatial=_geospatial(tmp_path))
+    assert _gaps(record, "geospatial") == []
+    assert record["geospatial"] == {"streams": 1, "unresolved": []}
+    assert record["complete"] is True
+
+
+@pytest.mark.spec("PIPE-GATES-R014.16")
+def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    root = _connector(tmp_path / "b" / "demo-mcp", connector_sources__py=SOURCES_UNMAPPED)
+    record = audit.audit_connector(root, parents, geospatial=_geospatial(tmp_path))
+    assert _gaps(record, "geospatial") == [
+        "geospatial: stream seismic_get_summary_feed maps onto 'Dragon', which the geospatial ontology does not declare"
+    ]
+    assert "geospatial" in record["missing"]
+    assert record["geospatial"]["unresolved"] == ["Dragon"]
+    assert record["complete"] is False
+
+    # A stream with no hint at all is the same violation: the mapping contract maps every stream.
+    unmapped = _connector(tmp_path / "c" / "demo-mcp")
+    record = audit.audit_connector(unmapped, parents, geospatial=_geospatial(tmp_path))
+    assert _gaps(record, "geospatial") == [
+        "geospatial: stream demo_list_incidents declares no ontology_class hint (the mapping contract maps every stream)"
+    ]
+
+    # Without the option the part never fires: the audit's shape is unchanged.
+    plain = audit.audit_connector(_connector(tmp_path / "d" / "demo-mcp"))
+    assert "geospatial" not in plain
+    assert "geospatial" not in plain["missing"]
+
+
 @pytest.mark.spec("PIPE-GATES-R014.5")
 def test_missing_contract_parts_are_gaps(tmp_path: Path) -> None:
     contracts = CONTRACTS.replace('result=("id", "title")', "").replace(
