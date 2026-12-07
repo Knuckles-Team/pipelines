@@ -1739,7 +1739,8 @@
       "arbora/api"
      ],
      "fam": [
-      "hosted-api-operations"
+      "hosted-api-operations",
+      "world-queries"
      ],
      "edges": [
       [
