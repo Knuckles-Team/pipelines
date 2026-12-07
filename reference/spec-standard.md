@@ -342,11 +342,12 @@ The six sections `Grounding`, `Assumptions`, `Gap sweep`, `Contradictions`, `Alt
 | Optional artifacts | A required optional artifact is absent, or `research.md` exists without unknowns |
 | Templates | `.specify/templates/` differs from the vended templates (`spec-templates`) |
 | Index | `specs/README.md` does not list the spec |
+| Part declaration | `spec.md` holds no `Part:` line, more than one, a malformed id, an id whose first segment is not the repository's own top-level part, or two specs label one part id differently (Delivery relationships). A spec directory the change does not touch is advisory |
 | Contract coverage | A touched spec's row cites another repository's row and no contract names the pair |
 | Readiness | A touched spec lacks a thick-spec element: the `research.md` sections, a failure-mode matrix line, a test-spec entry, the row shape, a state machine or a closed review (hook IDs `READY-*`; staged until 2026-12-15, then blocking for a touched directory) |
 | Third-party names | Authored `specs/**/*.md` text names a product or project on the denylist in `pipelines_hooks/specs/third_party_names.toml` |
 
-The clarification, file-set, title, ID, name, index and third-party checks always fail on a finding. The narrative, task-line, plan, analysis, checklist and status checks fail for a file the change touches, that is a staged file or a file that differs from the base revision, and are advisory for every other file. An advisory finding prints with the prefix `ADV` and does not change the exit code. An older spec is rewritten when it is next extended.
+The clarification, file-set, title, ID, name, index and third-party checks always fail on a finding. The narrative, task-line, plan, analysis, checklist, status and part-declaration checks fail for a file the change touches, that is a staged file or a file that differs from the base revision, and are advisory for every other file. An advisory finding prints with the prefix `ADV` and does not change the exit code. An older spec is rewritten when it is next extended.
 
 The gate exits 0 when clean, 1 on a finding, and 2 when it cannot run. It has no baseline and no suppression.
 
@@ -360,6 +361,7 @@ These source files survive status regeneration. Do not hand-edit generated statu
 
 ```markdown
 Component: Gateway
+Part: gateway.door — Door and admission
 Depends-on: LOCAL-SPEC-R001, [Remote host](https://github.com/OWNER/REPO/blob/REV/specs/host/spec.md)
 Extends: [Base spec](../base/spec.md)
 References: [Related spec](../related/spec.md)
@@ -374,6 +376,7 @@ Code: ../../src/gateway.py:42 ../../tests/test_gateway.py
 - Existing source citations also provide file mappings. The view separates implementation, test, and documentation paths.
 - A file link proves neither coverage nor delivery. Missing paths stay unresolved; external paths stay unverified.
 - `Component` groups specs within their repository. Missing component metadata produces an `Unassigned` group.
+- `Part: <dotted id>`, optionally followed by ` — <label>`, declares where the spec places itself on the Canopy architecture page. Each `specs/<family>/spec.md` holds exactly one `Part:` line in the declaration block beside `Component:`. The first segment is the repository's own top-level part id from `scripts/architecture_explorer/registry.json`; later segments name child parts, for example `Part: city.game.space — Space and planets`. A repository owns its own child parts: the Canopy build creates each repository's child parts from the union of its specs' `Part:` ids, and a repository never declares a part inside another repository's tree. The spec-standard gate in the owning repository reports `PART_MISSING` (no `Part:` line), `PART_MALFORMED` (the id is not dotted lowercase segments, or more than one `Part:` line), `PART_OUTSIDE_REPO` (the first segment is not the repository's own top-level part) and `PART_LABEL_CONFLICT` (two specs give one part id different labels). The build never refuses for placement: an undeclared or outside family places on its repository's top-level part and is listed under that part's `Unplaced` heading with its gate code.
 - Missing declarations mean unknown dependencies or unmapped code. They never establish completeness.
 
 The shared page must show every spec, including isolated specs, through repository and component groups.

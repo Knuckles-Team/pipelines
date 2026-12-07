@@ -6,6 +6,7 @@ Public provenance: [GitHub issue, PR, or decision URL if available. Keep all req
 ## Delivery mapping
 
 Component: [owned component]
+Part: [repo-part].[child-part] — [label]
 
 [Declare Depends-on, Extends, References, and Code lines using the shared spec standard.
 Leave missing mappings unknown. Use public source links for external prerequisites.]
