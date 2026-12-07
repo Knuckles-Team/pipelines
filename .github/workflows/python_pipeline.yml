@@ -73,6 +73,15 @@ on:
         required: false
         type: boolean
         default: false
+      first-try-gate:
+        description: >-
+          Run the MCP first-try release gate (PIPE-GATES-R107) before publication:
+          the release is refused unless the first-try report of this commit passes
+          the declared threshold and replays from the recorded transcripts. The
+          report and the transcript digest ship as release assets.
+        required: false
+        type: boolean
+        default: false
     secrets:
       PYPI_API_TOKEN:
         required: true
@@ -199,8 +208,41 @@ jobs:
           path: candidate-digests.json
           if-no-files-found: error
 
+  # PIPE-GATES-R107: the measured first-try pass rate holds before publish. The gate reads the
+  # report this commit carries (the same-commit proof), refuses a regression or an unreproducible
+  # report and records the transcript digest. A release without the report fails EVAL_REPORT_MISSING.
+  first-try:
+    if: inputs.first-try-gate
+    runs-on: self-hosted
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Run mcp-first-try
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" \
+            pipelines-hook mcp-first-try --repo "${{ github.repository }}" --digest-out mcp-first-try-digest.json
+
+      - name: Keep the first-try report and digest
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: mcp-first-try
+          path: |
+            mcp-first-try-report.json
+            mcp-first-try-digest.json
+          if-no-files-found: error
+
   publish-pypi:
-    needs: [harness-bundles, upgrade-test, consumer-gate, candidate-sandbox]
+    needs: [harness-bundles, upgrade-test, consumer-gate, candidate-sandbox, first-try]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: self-hosted
     permissions:
@@ -329,3 +371,4 @@ jobs:
           runtime-profiles: ${{ inputs.runtime-profiles }}
           role-contract: ${{ inputs.role-contract }}
           release-digests: ${{ inputs.connector && 'release-digests.json' || '' }}
+          release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}

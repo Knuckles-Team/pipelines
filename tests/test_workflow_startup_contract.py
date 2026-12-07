@@ -45,3 +45,28 @@ def test_a_nested_job_requests_no_permission_its_callers_withhold(path: Path) ->
                 f"{path.name}: job {name} requests {scope}: {level}, which a caller that grants "
                 "only `contents: read` withholds, so GitHub would refuse to start the caller"
             )
+
+
+# spec: PIPE-GATES-R107.3
+def test_the_release_workflow_gates_and_uploads_the_first_try_report() -> None:
+    """The shared Python release workflow runs the first-try gate before publish and ships the report."""
+    document = yaml.safe_load((WORKFLOW_DIR / "python_pipeline.yml").read_text(encoding="utf-8"))
+    inputs = (document.get("on", document.get(True)))["workflow_call"]["inputs"]
+    assert inputs["first-try-gate"]["type"] == "boolean"
+    assert inputs["first-try-gate"]["default"] is False
+    jobs = document["jobs"]
+    gate = jobs["first-try"]
+    assert gate["if"] == "inputs.first-try-gate"
+    assert gate["permissions"] == {"contents": "read"}
+    steps = gate["steps"]
+    checkout = next(step for step in steps if step.get("name") == "Checkout Repository")
+    assert checkout["with"]["ref"] == "${{ github.sha }}"  # the report is read from the released commit itself
+    runs = "\n".join(str(step.get("run", "")) for step in steps)
+    assert "pipelines-hook mcp-first-try" in runs
+    assert "--digest-out mcp-first-try-digest.json" in runs
+    uploads = [step for step in steps if "upload-artifact" in str(step.get("uses", ""))]
+    assert any("mcp-first-try" in str(step["with"].get("name", "")) for step in uploads)
+    # publish is refused when the gate fails, and the report ships as a release asset.
+    assert "first-try" in jobs["publish-pypi"]["needs"]
+    publisher = next(step for step in jobs["publish-pypi"]["steps"] if step.get("name") == "Build, publish and release")
+    assert publisher["with"]["release-assets"] == "${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}"
