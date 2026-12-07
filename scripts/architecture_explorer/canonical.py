@@ -7,9 +7,6 @@ rename never unmaps rows and the model may use either the retired or the current
 
 from __future__ import annotations
 
-import re
-from collections import Counter
-
 from pipelines_hooks.specs.aliases import canonical_id
 from pipelines_hooks.specs.family_scope import canonical_family, prefix_aliases
 
@@ -35,22 +32,16 @@ def canonical_model(node: dict, aliases: dict[str, str]) -> None:
         canonical_model(child, aliases)
 
 
-def failure_message(errors: dict[str, str], violations: list[str], limit: int = 20) -> str:
-    """The cause of a refused build: snapshot errors per repository, unmapped rows grouped by ``repo:FAMILY``."""
+def failure_message(errors: dict[str, str], limit: int = 20) -> str:
+    """The cause of a refused build: the snapshot errors per repository.
+
+    The build refuses only on snapshot errors (PIPE-PAGES-R063.4): a family that places nowhere
+    is listed under the ``Unplaced`` heading of its repository's part, never a refusal.
+    """
     lines = ["source-chart build refused."]
     if errors:
         lines.append(f"snapshot errors ({len(errors)} repositories):")
         lines += [f"  {repo}: {err}" for repo, err in sorted(errors.items())[:limit]]
-    if violations:
-        family = lambda v: re.sub(r"-R?[0-9][0-9.]*$", "", v)  # noqa: E731
-        groups = Counter(family(v) for v in violations)
-        first = {}
-        for v in sorted(violations):
-            first.setdefault(family(v), v)
-        rows = sorted(((f"{k} (e.g. {first[k]})", n) for k, n in groups.items()), key=lambda kv: (-kv[1], kv[0]))
-        lines.append(f"rows of families with no node: {len(violations)} in {len(rows)} repo:FAMILY groups:")
-        lines += [f"  {k}: {n}" for k, n in rows[:limit]]
-        if len(rows) > limit:
-            lines.append(f"  ... and {len(rows) - limit} more")
-        lines.append("fix: add a node that owns the family (fam) in scripts/architecture_explorer/model.json")
+        if len(errors) > limit:
+            lines.append(f"  ... and {len(errors) - limit} more")
     return "\n".join(lines)

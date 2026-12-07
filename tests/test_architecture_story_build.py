@@ -133,8 +133,8 @@ def test_public_row_parity_failure_prevents_other_fleet_load(monkeypatch):
     _, _, request = fake_api()
     original = build.rows_for
 
-    def changed(*args):
-        rows = original(*args)
+    def changed(*args, **kwargs):
+        rows = original(*args, **kwargs)
         rows[0]["status"] = "LANDED"
         return rows
 

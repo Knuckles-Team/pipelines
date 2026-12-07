@@ -61,17 +61,15 @@ def test_an_exact_row_alias_never_renames_a_spec_directory() -> None:
     assert snap.rows[0]["family_key"] == "US-PAGES-001"
 
 
-@pytest.mark.spec("PIPE-PAGES-R042")
-def test_the_failure_message_names_the_cause() -> None:
-    violations = [f"scion-sdk:SCION-A-R{n:03d}" for n in range(1, 4)] + [f"axil:AXIL-B-R00{n}" for n in range(1, 3)]
-    violations += [f"r{n}:FAM{n}-R001" for n in range(30)]
-    text = failure_message({"medulla": "URLError: boom"}, violations)
+@pytest.mark.spec("PIPE-PAGES-R063.4")
+def test_the_failure_message_names_the_snapshot_cause() -> None:
+    """The build refuses only on snapshot errors; a family that places nowhere is listed under Unplaced."""
+    text = failure_message({"medulla": "URLError: boom", "axil": "ValueError: snap"})
+    assert "snapshot errors (2 repositories):" in text
     assert "medulla: URLError: boom" in text
-    assert "scion-sdk:SCION-A (e.g. scion-sdk:SCION-A-R001): 3" in text
-    assert "axil:AXIL-B (e.g. axil:AXIL-B-R001): 2" in text
-    assert "more" in text
-    assert text.endswith("fix: add a node that owns the family (fam) in scripts/architecture_explorer/model.json")
-    assert len(text.splitlines()) <= 30
+    assert "axil: ValueError: snap" in text
+    assert "families with no node" not in text
+    assert failure_message({}) == "source-chart build refused."
 
 
 def _keys(node: dict) -> list[str]:

@@ -376,7 +376,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
         <ol>
           <li>Constitution: read <a href="https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md">https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md</a>. Every plan checks against it.</li>
           <li>Route: pick the owner repository with <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md">https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md</a> and the <code>arbora-development</code> skill, <a href="https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development">https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development</a>. Choose an open (SPECIFIED) row here.</li>
-          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, and FR- and SC- labels mapped to row IDs.</li>
+          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, FR- and SC- labels mapped to row IDs, and the <code>Part:</code> line that declares the spec's place on Canopy.</li>
           <li>Clarify: resolve every <code>[NEEDS CLARIFICATION]</code> marker in <code>spec.md</code> before you plan.</li>
           <li>Plan: <code>spec-generator</code> writes <code>plan.md</code>. Add <code>contracts/</code> for cross-repository seams, <code>data-model.md</code>, <code>quickstart.md</code>, and <code>research.md</code> when unknowns remain.</li>
           <li>Tasks: <code>task-planner</code> writes <code>tasks.md</code>. Each line reads <code>- [ ] T001 [P] [US1] &lt;ROW-ID&gt;</code>.</li>
@@ -1109,6 +1109,9 @@ function renderPanel(){
     [["SPECIFIED","specified"],["LANDED","landed"],["VERIFIED","verified"]].forEach(([k,l])=>{ if(own[k]&&tot) bar.append(el("i",{style:"width:"+(100*own[k]/tot)+"%;background:var(--p-"+l+")"})); });
     pb.append(el("section",{id:"ownprog"},[el("h3",{text:"Progress of this part's own rows"}),bar,el("div",{class:"pcounts"},[el("span",{"data-k":"specified",text:"specified "+own.SPECIFIED}),el("span",{"data-k":"landed",text:"landed "+own.LANDED}),el("span",{"data-k":"verified",text:"verified "+own.VERIFIED}),el("span",{"data-k":"delivered",text:"delivered "+own.delivered})])]));
     pb.append(el("section",{},[el("h3",{text:"Spec rows in this part and below"}),...statBlock(n.count)])); }
+  if(n.unplaced&&n.unplaced.length){ const ul=el("ul",{class:"plain"});
+    n.unplaced.forEach(u=>ul.append(el("li",{},[el("span",{text:u.id}),el("span",{class:"n",text:u.code})])));
+    pb.append(el("section",{},[el("h3",{text:"Unplaced"}),el("p",{class:"muted",text:"These families declare no valid Part: line in their repository; the gate reports the code below instead of the build refusing."}),ul])); }
   if(n.children.length){ const ul=el("ul",{class:"plain kids"});
     n.children.forEach(c=>{ const b=el("button",{type:"button"},[el("span",{text:c.label}),el("span",{class:"n",text:c.external?"external":fmt(c.count.total)+" · V"+c.count.VERIFIED+(ownQuestions(c)?" · "+ownQuestions(c)+" open questions":"")})]); b.onclick=()=>go(c.id); ul.append(el("li",{},[b])); });
     pb.append(el("section",{},[el("h3",{text:"Parts ("+n.children.length+")"}),ul])); }

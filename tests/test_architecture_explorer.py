@@ -15,7 +15,14 @@ sys.path.insert(0, str(ROOT))
 from scripts.architecture_explorer import build as explorer  # noqa: E402
 from scripts.architecture_explorer import details, sources  # noqa: E402
 from scripts.architecture_explorer.geometry import count_crossings, crossings_in  # noqa: E402
-from scripts.architecture_explorer.place import Placer, Tree, _group_key, unmapped_violations, validate_code  # noqa: E402
+from scripts.architecture_explorer.place import (
+    Placer,
+    Tree,
+    _group_key,
+    add_declared_parts,
+    unmapped_violations,
+    validate_code,
+)  # noqa: E402
 from scripts.architecture_explorer.sources import Snapshot, requirement_text, spec_dirs  # noqa: E402
 
 PKG = ROOT / "scripts/architecture_explorer"
@@ -63,15 +70,55 @@ def test_rows_land_on_the_deepest_matching_part() -> None:
         _row("CORE-R010", "No rule matches this"),
         _row("OTHER-R001", "Family nobody owns", family="other"),
     ]
-    direct = Placer(tree).run(rows)
+    placer = Placer(tree)
+    direct = placer.run(rows)
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
     assert where["CORE-R001"] == "core.solver"
     assert where["CORE-R002"] == "core.solver"
     assert where["CORE-R002.1"] == "core.solver"
     assert where["CORE-R009"] == "core.ledger"
     assert where["CORE-R010"] == "core"
-    assert where["OTHER-R001"] == "root.unmapped"
+    # An undeclared family places on its repository's top-level part and joins the Unplaced
+    # list with the gate code of R063.2 instead of a separate unmapped node (PIPE-PAGES-R063.4).
+    assert where["OTHER-R001"] == "core"
+    assert placer.unplaced["core"] == [{"id": "OTHER-R001", "family": "other", "code": "PART_MISSING"}]
     assert sum(len(v) for v in direct.values()) == len(rows)
+
+
+@pytest.mark.spec("PIPE-PAGES-R063.3")
+@pytest.mark.spec("PIPE-PAGES-R063")
+def test_child_parts_come_from_part_lines_and_rows_place_on_them() -> None:
+    """The build creates each repository's child parts from the union of its specs' Part: ids."""
+    tree = Tree(_model())
+    rows = [
+        {**_row("CORE-R001", "Anything"), "part": "core.game.space", "part_label": "Space and planets"},
+        {**_row("CORE-R002", "Anything"), "part": "core.game", "part_label": "Game"},
+        {**_row("CORE-R003", "Anything"), "part": "core.plain"},
+        {**_row("CORE-R004", "Anything"), "part": "other.x"},
+        {**_row("CORE-R005", "Anything"), "part": "Bad_id"},
+    ]
+    add_declared_parts(tree, rows)
+    # One node per dotted prefix under the repository's top-level part, labelled by the declared
+    # label or else by the last segment in title case.
+    assert tree.nodes["core.game"]["label"] == "Game"
+    assert tree.nodes["core.game.space"]["label"] == "Space and planets"
+    assert tree.nodes["core.game.space"]["repo"] == "core"
+    assert tree.nodes["core.plain"]["label"] == "Plain"
+    # A declaration outside the repository or malformed creates nothing here; the gate reports it.
+    assert "other.x" not in tree.nodes and "Bad_id" not in tree.nodes
+    placer = Placer(tree)
+    direct = placer.run(rows)
+    where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
+    assert where["CORE-R001"] == "core.game.space"
+    assert where["CORE-R002"] == "core.game"
+    assert where["CORE-R003"] == "core.plain"
+    # An outside or malformed declaration places on the repository's top-level part, never on a
+    # family claim, and carries its R063.2 gate code in the Unplaced list.
+    assert where["CORE-R004"] == "core" and where["CORE-R005"] == "core"
+    assert placer.unplaced["core"] == [
+        {"id": "CORE-R004", "family": "fam", "code": "PART_OUTSIDE_REPO"},
+        {"id": "CORE-R005", "family": "fam", "code": "PART_MALFORMED"},
+    ]
 
 
 def _model_with_external() -> dict:
@@ -197,8 +244,9 @@ def test_vocabulary_additions_mapping_accepts_canonical_reuse_rollup() -> None:
     assert _group_key("cqconn", "lifecycle contract rollup") is None
 
 
-@pytest.mark.spec("PIPE-PAGES-R042")
-def test_build_fails_on_a_family_with_no_node(monkeypatch) -> None:
+@pytest.mark.spec("PIPE-PAGES-R063.4")
+def test_undeclared_family_places_on_its_repo_part_and_the_build_exits_zero(monkeypatch) -> None:
+    """The build refuses only on snapshot errors: a family no node claims places on its repository's part."""
     rows = [_row("MEDULLA-SCM-R999", "Nothing names this row", family="family-no-part-owns", repo="medulla")]
 
     def fake_load(registry, mode, workspace=None, workers=12):
@@ -209,8 +257,24 @@ def test_build_fails_on_a_family_with_no_node(monkeypatch) -> None:
 
     monkeypatch.setattr(explorer, "load_all", fake_load)
     monkeypatch.setattr(explorer, "run_layout", lambda levels: {})
-    _, meta = explorer.build("github", None)
-    assert meta["unmapped_violations"] == ["medulla:MEDULLA-SCM-R999"]
+    data, meta = explorer.build("github", None)
+    assert meta["unmapped_violations"] == []
+    assert meta["unplaced"] == 1
+
+    def find(node: dict, nid: str) -> dict | None:
+        if node["id"] == nid:
+            return node
+        for child in node.get("children", []):
+            found = find(child, nid)
+            if found:
+                return found
+        return None
+
+    # The row places on medulla's top-level part and the page lists it under Unplaced with the
+    # gate code of R063.2; the build did not refuse.
+    part = find(data, "eg")
+    assert part is not None
+    assert part["unplaced"] == [{"id": "MEDULLA-SCM-R999", "family": "family-no-part-owns", "code": "PART_MISSING"}]
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
