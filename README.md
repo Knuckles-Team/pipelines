@@ -250,3 +250,11 @@ finding; an identifier slot (a table, index or column name after `FROM`,
 validation guard. `[tool.pipelines_hooks.sql_interpolation] exclude` is an
 array of glob patterns. The gate states its denominator, refuses an empty
 universe with exit two, and enters no gate set.
+
+`pipelines-hook select-star` (pre-push, manual) refuses a production `SELECT`
+that projects every column with a star: tracked `.sql` files, Python string
+literals and TypeScript/JavaScript string and template literals. `COUNT(*)`,
+comments and test paths are never findings.
+`[tool.pipelines_hooks.select_star] exclude` is an array of glob patterns.
+The gate states its denominator, refuses an empty universe with exit two, and
+enters no gate set; the weekly advisory workflow reports it by id.

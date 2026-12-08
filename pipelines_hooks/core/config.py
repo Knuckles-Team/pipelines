@@ -32,6 +32,7 @@ SECTIONS: dict[str, frozenset[str]] = {
     "mutation_gaps": frozenset({"modules", "schedule", "test_command", "timeout_seconds"}),
     "secret_fields": frozenset({"mode", "exclude"}),
     "sql_interpolation": frozenset({"exclude"}),
+    "select_star": frozenset({"exclude"}),
     "wire_rename": frozenset({"golden"}),
     "state_machine": frozenset({"paths", "exclude", "languages", "mode"}),
     "rustfmt_scope": frozenset({"guard_files", "skip_prefixes"}),

@@ -171,3 +171,10 @@ repos:
     pass_filenames: false
     always_run: true
     stages: [manual]
+  - id: select-star
+    name: Production queries never select every column with a star
+    entry: uv run --frozen --quiet pipelines-hook select-star
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [manual]

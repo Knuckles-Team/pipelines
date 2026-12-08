@@ -35,6 +35,7 @@ KEPT = {
     "connector-standard",
     "secret-fields",
     "sql-interpolation",
+    "select-star",
     "lean-boundary",
     "connector-name",
     "coupling",

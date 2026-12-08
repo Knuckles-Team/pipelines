@@ -335,5 +335,5 @@
 - [x] T326 PIPE-GATES-R113 The engine never spawns the Lean toolchain outside a connector: the lean-boundary gate refuses a spawn in any repository that does not declare the connector entry point.
 - [ ] T327 PIPE-GATES-R114 Two query-security gates refuse interpolated SQL text and bare star projections (rollup).
 - [x] T328 PIPE-GATES-R114.1 SQL statement text is never built by interpolation: the sql-interpolation gate refuses f-string, percent-format, concatenation and format-call construction of SQL-shaped text.
-- [ ] T329 PIPE-GATES-R114.2 Production queries never select every column with a star: the select-star gate refuses a star projection in tracked SQL, Python and TypeScript/JavaScript sources.
+- [x] T329 PIPE-GATES-R114.2 Production queries never select every column with a star: the select-star gate refuses a star projection in tracked SQL, Python and TypeScript/JavaScript sources.
 - [ ] T330 PIPE-GATES-R114.3 Both gates are published, registered, self-run and documented in the README example.

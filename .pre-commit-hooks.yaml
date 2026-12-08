@@ -63,6 +63,13 @@
   pass_filenames: false
   always_run: true
   stages: [pre-push, manual]
+- id: select-star
+  name: Production queries never select every column with a star
+  entry: pipelines-hook select-star
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push, manual]
 - id: spec
   name: Spec - standard, contract coverage, decomposition, computed status (never tracked) and Spec trailers
   entry: pipelines-hook spec
