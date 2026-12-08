@@ -6,6 +6,7 @@ This directory is the public build contract for pipeline-owned Arbora ecosystem 
 
 | Spec | Requirement | Owner boundary |
 |---|---|---|
+| [design-language](design-language/spec.md) | PIPE-DESIGN-R001 | One glass design language across six surfaces |
 | [ecosystem-pages-parity](ecosystem-pages-parity/spec.md) | PIPE-PAGES-R001 | Shared Pages parity and release receipt |
 | [ordered-digest-release](ordered-digest-release/spec.md) | PIPE-RELEASE-R001 | Shared CI/release orchestration |
 | [commit-identity-governance](commit-identity-governance/spec.md) | PIPE-IDENTITY-R001 | Commit author/committer identity allowlist enforcement |
@@ -20,6 +21,7 @@ These specs follow a specify, plan, and tasks lifecycle and add explicit test an
 
 Run `python scripts/check_public_specs.py` to validate local structure, status, ownership, links, and private-reference exclusions without network or a live environment.
 
+- [`PIPE-DESIGN`](design-language/spec.md) — One glass design language across six surfaces
 - [`PIPE-IDENTITY`](commit-identity-governance/spec.md) — Commit author identity governance
 - [`PIPE-CONNSPEC`](connector-spec-delivery/spec.md) — Connector spec-delivery rollout
 - [`PIPE-PAGES`](ecosystem-pages-parity/spec.md) — Ecosystem Pages parity and release receipt
