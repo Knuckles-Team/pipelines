@@ -337,3 +337,4 @@
 - [x] T328 PIPE-GATES-R114.1 SQL statement text is never built by interpolation: the sql-interpolation gate refuses f-string, percent-format, concatenation and format-call construction of SQL-shaped text.
 - [x] T329 PIPE-GATES-R114.2 Production queries never select every column with a star: the select-star gate refuses a star projection in tracked SQL, Python and TypeScript/JavaScript sources.
 - [x] T330 PIPE-GATES-R114.3 Both gates are published, registered, self-run and documented in the README example.
+- [ ] T331 PIPE-GATES-R115 The weekly advisory workflow reports the query-security gates by default: the default gates input names sql-interpolation and select-star and the gate standard lists both.

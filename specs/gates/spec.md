@@ -75,6 +75,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **FR-012**: The Lean toolchain is spawned only inside a connector repository: the published `lean-boundary` gate refuses a `lean` or `lake` process spawn in the tracked sources of any other repository with a located finding, and a repository that declares the connector entry point is exempt. Rows: `PIPE-GATES-R113`.
 - **FR-013**: SQL statement text is never built by interpolation: the published `sql-interpolation` gate refuses f-string, percent-format, concatenation and `format`-call construction of SQL-shaped text, a value slot is always a finding and an identifier slot passes only through a recognized validation guard. Rows: `PIPE-GATES-R114`, `PIPE-GATES-R114.1`, `PIPE-GATES-R114.3`.
 - **FR-014**: Production queries never select every column with a star: the published `select-star` gate refuses a `SELECT` projecting a bare or table-qualified `*` in tracked SQL, Python and TypeScript/JavaScript sources; comments, `COUNT(*)` and test paths are never findings. Rows: `PIPE-GATES-R114`, `PIPE-GATES-R114.2`, `PIPE-GATES-R114.3`.
+- **FR-015**: The weekly advisory workflow reports the query-security gates by default: the advisory default gates input names both ids and the gate standard lists them. Rows: `PIPE-GATES-R115`.
 
 ## Success Criteria
 
@@ -89,6 +90,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **SC-008**: A repository that spawns the Lean toolchain outside its connector entry point fails the pre-push hook with one located finding per spawn site. Rows: `PIPE-GATES-R113`.
 - **SC-009**: An interpolated SQL statement fails the hook with one located finding per construction site, and a guarded identifier slot passes. Rows: `PIPE-GATES-R114.1`.
 - **SC-010**: A production `select *` fails the hook with one located finding per query, and comments and test paths never fire. Rows: `PIPE-GATES-R114.2`.
+- **SC-011**: The advisory default gates name both query-security ids, a known-bad planted query is reported by each gate, and a clean query is not. Rows: `PIPE-GATES-R115`.
 
 ## Assumptions
 
@@ -119,3 +121,4 @@ Pipelines owns the gate-set policy and the published gate behavior. The changese
 | FR-012 | `PIPE-GATES-R113` | [Lean toolchain boundary](plan.md#lean-toolchain-boundary-pipe-gates-r113) | T-323 | |
 | FR-013 | `PIPE-GATES-R114.1`, `PIPE-GATES-R114.3` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-339, T-340 | |
 | FR-014 | `PIPE-GATES-R114.2`, `PIPE-GATES-R114.3` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-332, T-333, T-334, T-335, T-336, T-337, T-338, T-339, T-340 | |
+| FR-015 | `PIPE-GATES-R115` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-341, T-342 | |
