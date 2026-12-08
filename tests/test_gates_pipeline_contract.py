@@ -149,8 +149,9 @@ def _gates_steps() -> list[dict]:
 
 #: Steps that build, test or scan code: a spec or docs only change never runs them.
 _CODE_ONLY_STEPS = (
-    "Fetch the scanner recipes", "Restore the scanner toolchain", "Build the pinned scanners and put them on PATH",
-    "Caller setup", "pre-commit (extra manual hooks)", "Affected tests",
+    "Install the pinned jscpd compiler", "Fetch the scanner recipes", "Restore the scanner toolchain",
+    "Build the pinned scanners and put them on PATH", "Caller setup", "pre-commit (extra manual hooks)",
+    "Affected tests",
 )  # fmt: skip
 
 
