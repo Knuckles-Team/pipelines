@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from pipelines_hooks.core import jscpd_build as build
 from pipelines_hooks.core.errors import CannotRun
@@ -96,6 +97,27 @@ def test_installer_embeds_reviewed_patch_and_workflow_keys_all_inputs():
     assert build.RUST_TOOLCHAIN == "1.97.0"
     assert f"rustup toolchain install {build.RUST_TOOLCHAIN} --profile minimal" in workflow
     assert "runner.arch" in workflow
+
+
+# spec: PIPE-GATES-R016.40
+@pytest.mark.spec("PIPE-GATES-R016.40")
+def test_gates_pipeline_installs_the_pinned_compiler_before_building_jscpd():
+    """Both scanner-building jobs provision the pinned compiler jscpd needs, gated on the list.
+
+    Positive: the toolchain step precedes the build step in both jobs that build scanners.
+    Adversarial: the step runs only when the caller's scanner list names jscpd, so callers
+    that do not ask for it never pay for the toolchain install.
+    """
+    document = yaml.safe_load((REPO / ".github/workflows/gates_pipeline.yml").read_text())
+    for job in ("gates", "tests"):
+        steps = document["jobs"][job]["steps"]
+        names = [step.get("name") for step in steps]
+        compiler = names.index("Install the pinned jscpd compiler")
+        build_step = names.index("Build the pinned scanners and put them on PATH")
+        assert compiler < build_step
+        step = steps[compiler]
+        assert step["run"] == f"rustup toolchain install {build.RUST_TOOLCHAIN} --profile minimal"
+        assert "contains(inputs.scanners, 'jscpd')" in step["if"]
 
 
 def test_provisioner_hash_check_fails_before_extraction(tmp_path):

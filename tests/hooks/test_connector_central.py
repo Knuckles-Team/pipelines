@@ -15,6 +15,7 @@ import yaml
 from pipelines_hooks.cli import GATES, run_gate
 from pipelines_hooks.connector import cli as connector_cli
 from pipelines_hooks.connector import codespell, container, files, generate, version
+from pipelines_hooks.core import jscpd_build
 from pipelines_hooks.core.errors import CannotRun
 from tests.git_fixture_environment import fixture_git_environment
 
@@ -526,7 +527,7 @@ def test_reference_connector_config_names_only_published_hooks() -> None:
 @pytest.mark.spec("PIPE-GATES-R016.40")
 def test_connector_pr_workflow_builds_the_pinned_dupehound_instead_of_skipping_it() -> None:
     pr = yaml.safe_load((WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8"))
-    assert pr["jobs"]["gates"]["with"]["scanners"] == "dupehound cccc"
+    assert pr["jobs"]["gates"]["with"]["scanners"] == "dupehound cccc kiss jscpd"
     assert "dupehound" not in pr[True]["workflow_call"]["inputs"]["skip-hooks"]["default"]
     gates = yaml.safe_load((WORKFLOWS / "gates_pipeline.yml").read_text(encoding="utf-8"))
     assert gates[True]["workflow_call"]["inputs"]["scanners"]["default"] == ""
@@ -535,6 +536,11 @@ def test_connector_pr_workflow_builds_the_pinned_dupehound_instead_of_skipping_i
     build = names.index("Build the pinned scanners and put them on PATH")
     assert build < names.index("pre-commit (commit and pre-push stages)")
     assert 'install_scanners.sh" "$ROOT" $SCANNERS' in steps[build]["run"]
+    # The jscpd build fails closed without its pinned compiler, so the workflow installs it first.
+    compiler = next(s for s in steps if s.get("name") == "Install the pinned jscpd compiler")
+    assert compiler["run"] == f"rustup toolchain install {jscpd_build.RUST_TOOLCHAIN} --profile minimal"
+    assert "contains(inputs.scanners, 'jscpd')" in compiler["if"]
+    assert names.index("Install the pinned jscpd compiler") < build
 
 
 @pytest.mark.spec("PIPE-GATES-R016.42")

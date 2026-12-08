@@ -6,6 +6,7 @@ Public provenance: [arbora dependency-ordered release](https://github.com/Knuckl
 ## Delivery mapping
 
 Component: Release
+Part: pipelines.release — Dependency-ordered digest release orchestration
 
 Depends-on: ARBORA-ACCEPTANCE-R006
 

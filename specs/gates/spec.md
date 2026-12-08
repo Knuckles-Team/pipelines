@@ -6,6 +6,7 @@ Public provenance: the [spec standard](../../reference/spec-standard.md), the [g
 ## Delivery mapping
 
 Component: Gates
+Part: pipelines.gates — Gate landing policy
 
 Depends-on: MEDULLA-SCM-R008
 

@@ -2,8 +2,9 @@ name: Connector PR
 
 # The fast pull request workflow of the connector fleet (PIPE-RELEASE-R011): the
 # caller's pre-commit file at the commit stage, then the affected unit tests, in at
-# most 10 minutes. It wraps gates_pipeline.yml with the connector defaults and never
-# publishes: release build and publish stay in the connector's own pipeline.yml.
+# most 15 minutes (a cold scanner cache builds all four pinned native scanners).
+# It wraps gates_pipeline.yml with the connector defaults and never publishes:
+# release build and publish stay in the connector's own pipeline.yml.
 #
 # Caller contract (copy; a reusable workflow cannot set the caller's groups):
 #
@@ -54,9 +55,10 @@ jobs:
       config: .pre-commit-config.yaml
       stages: pre-commit
       skip-hooks: ${{ inputs.skip-hooks }}
-      # The dupehound-changed and complexity hooks fail closed in CI without their scanners:
-      # the PR gate builds the pinned dupehound and cccc (cached) instead of skipping the hooks.
-      scanners: dupehound cccc
+      # The connector hooks fail closed in CI without the pinned scanners they resolve: the
+      # PR gate builds all four (cached), so dupehound-changed, complexity, kiss-staged and
+      # scanner-versions (which proves every pinned version) run instead of being skipped.
+      scanners: dupehound cccc kiss jscpd
       # The connector hooks are `language: system`: they need the project's own
       # environment (all extras and groups, so the test extra's pytest-asyncio is
       # present), and bun (mermaid-validate) on PATH, as the release pipeline provides.
@@ -75,7 +77,7 @@ jobs:
         echo "$(uv tool dir --bin)" >> "$GITHUB_PATH"
         npm install --global --prefix "$HOME/.npm-global" bun
         echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
-      timeout-minutes: 10
+      timeout-minutes: 15
       runner: ${{ inputs.runner }}
       test-scope: ${{ inputs.test-scope }}
 

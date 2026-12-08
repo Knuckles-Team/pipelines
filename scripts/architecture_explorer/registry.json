@@ -87,6 +87,12 @@
    "kind": "connector"
   },
   {
+   "name": "agfields-mcp",
+   "slug": "agfields-mcp",
+   "local": "agent-packages/agents/agfields-mcp",
+   "kind": "connector"
+  },
+  {
    "name": "ansible-tower-mcp",
    "slug": "ansible-tower-mcp",
    "local": "agent-packages/agents/ansible-tower-mcp",
@@ -258,6 +264,12 @@
    "name": "gitlab-api",
    "slug": "gitlab-api",
    "local": "agent-packages/agents/gitlab-api",
+   "kind": "connector"
+  },
+  {
+   "name": "grafana-mcp",
+   "slug": "grafana-mcp",
+   "local": "agent-packages/agents/grafana-mcp",
    "kind": "connector"
   },
   {

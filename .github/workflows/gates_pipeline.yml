@@ -475,6 +475,12 @@ jobs:
         if: inputs.rust && (steps.scope.outputs.scope == 'full' || steps.scope.outputs.rust == 'true')
         run: rustup toolchain install stable --profile minimal
 
+      # The jscpd build needs its pinned compiler (core/jscpd_build.py) before the scanners
+      # run; without it the build fails closed with "pinned Rust compiler unavailable".
+      - name: Install the pinned jscpd compiler
+        if: inputs.scanners != '' && contains(inputs.scanners, 'jscpd') && steps.scope.outputs.scope != 'spec'
+        run: rustup toolchain install 1.97.0 --profile minimal
+
       # Pinned native scanners (inputs.scanners), built from the pipelines revision that
       # defines this workflow and cached on the installer's content.
       - name: Fetch the scanner recipes
@@ -877,6 +883,10 @@ jobs:
       - name: Install Rust toolchain
         if: inputs.rust
         run: rustup toolchain install stable --profile minimal
+
+      - name: Install the pinned jscpd compiler
+        if: inputs.scanners != '' && contains(inputs.scanners, 'jscpd')
+        run: rustup toolchain install 1.97.0 --profile minimal
 
       - name: Fetch the scanner recipes
         id: scanner-src

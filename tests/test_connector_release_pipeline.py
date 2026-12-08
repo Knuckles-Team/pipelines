@@ -33,7 +33,7 @@ def test_connector_pr_workflow_is_fast_commit_stage_and_never_publishes() -> Non
     assert "PYTHONPATH=" in setup and '>> "$GITHUB_ENV"' in setup
     assert "bump2version" not in setup and '.venv/bin" >> "$GITHUB_PATH"' in setup
     assert job["with"]["config"] == ".pre-commit-config.yaml"
-    assert job["with"]["timeout-minutes"] <= 10
+    assert job["with"]["timeout-minutes"] <= 15
     text = (WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8")
     assert "secrets" not in text and "pypi" not in text.lower()
 
