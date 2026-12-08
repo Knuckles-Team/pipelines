@@ -315,6 +315,12 @@
    "kind": "connector"
   },
   {
+   "name": "lean-mcp",
+   "slug": "lean-mcp",
+   "local": "agent-packages/agents/lean-mcp",
+   "kind": "connector"
+  },
+  {
    "name": "leanix-agent",
    "slug": "leanix-agent",
    "local": "agent-packages/agents/leanix-agent",
