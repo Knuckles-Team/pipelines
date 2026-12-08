@@ -519,6 +519,12 @@
    "kind": "connector"
   },
   {
+   "name": "trino-mcp",
+   "slug": "trino-mcp",
+   "local": "agent-packages/agents/trino-mcp",
+   "kind": "connector"
+  },
+  {
    "name": "tunnel-manager",
    "slug": "tunnel-manager",
    "local": "agent-packages/agents/tunnel-manager",
