@@ -78,6 +78,7 @@ KEPT = {
     "consumer-gate",
     "candidate-sandbox",
     "role-closure",
+    "mcp-first-try",
     "gate-set",
     "warm-slot-definition",
     "warm-slot-routing",

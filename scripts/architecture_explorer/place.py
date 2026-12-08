@@ -1,12 +1,14 @@
 """Place every spec row on the deepest architecture node it belongs to.
 
-Order of evidence: explicit ID rules (any part of the row's repository), title
-keywords, cited code paths (longest prefix), the placement of the parent row,
-requirement-text keywords, title keywords across the whole repository (a row
-filed under a sibling family still names its part), then the parent row's part
-wherever it sits. A row that only reaches its family home node stays on that node,
-whether or not it has children: a family with a node owns all its rows, so new rows
-never fail the build. Only a family with no node at all is unmapped. External nodes (people, outside clients) never take rows.
+Order of evidence: the ``Part:`` declaration of the row's family (PIPE-PAGES-R063), the
+transitional ``fam`` claims of the model (until the R063.5 migration wave cuts them over),
+explicit ID rules (any part of the row's repository), title keywords, cited code paths
+(longest prefix), the placement of the parent row, requirement-text keywords, title
+keywords across the whole repository (a row filed under a sibling family still names its
+part), then the parent row's part wherever it sits. A family whose spec declares no part,
+or names one outside its repository, places on its repository's top-level part and joins
+that part's ``unplaced`` list with the gate code of PIPE-PAGES-R063.2; the build never
+refuses for placement. External nodes (people, outside clients) never take rows.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import re
 from collections import defaultdict
 
 from pipelines_hooks.specs.family_scope import family_claims
+from pipelines_hooks.specs.part_line import PART_RE
 
 PATH_RE = re.compile(
     r"((?:crates|src|arbora|scion_sdk|agent_utilities|agent_terminal_ui|tests|scripts|native|"
@@ -115,6 +118,52 @@ def add_dynamic_groups(tree: Tree, rows: list[dict]) -> None:
             tree.add_child(nid, child)
 
 
+def add_declared_parts(tree: Tree, rows: list[dict]) -> None:
+    """Create each repository's child parts from the union of its specs' ``Part:`` ids.
+
+    One node per dotted prefix under the repository's top-level part, labelled by the declared
+    label or else by the last segment in title case. A prefix that already has a node keeps it.
+    A declaration whose first segment is not the repository's own top-level part id creates
+    nothing here; the spec-standard gate reports it as ``PART_OUTSIDE_REPO``.
+    """
+    tops: dict[str, list[str]] = defaultdict(list)
+    for nid in tree.order:
+        node = tree.nodes[nid]
+        if node["repo"] and not node.get("external") and node["level"] == 1:
+            tops[node["repo"]].append(nid)
+    by_repo: dict[str, dict[str, str]] = {}
+    for row in sorted(rows, key=lambda r: r["id"]):
+        part = row.get("part") or ""
+        if part and PART_RE.match(part):
+            by_repo.setdefault(row["repo"], {}).setdefault(part, row.get("part_label") or "")
+    for repo, declarations in sorted(by_repo.items()):
+        for part, label in sorted(declarations.items()):
+            first = part.split(".")[0]
+            top = next((nid for nid in tops.get(repo, []) if tree.nodes[nid]["id"] == first), None)
+            if top is None:
+                # The first segment is not a top-level part of this repository; the gate reports it.
+                continue
+            parent = top
+            segments = part.split(".")
+            for depth, segment in enumerate(segments[1:], 1):
+                child_id = f"{parent}.{segment}"
+                if child_id in tree.nodes:
+                    parent = child_id
+                    continue
+                last = depth == len(segments) - 1
+                name = label if last and label else segment.replace("-", " ").title()
+                tree.add_child(
+                    parent,
+                    {
+                        "id": child_id,
+                        "label": name,
+                        "role": "declared spec part",
+                        "desc": f"The {name} part of {tree.nodes[top]['label']}, declared by its specs' Part: lines.",
+                    },
+                )
+                parent = child_id
+
+
 class Placer:
     """Assign each row to one node."""
 
@@ -122,18 +171,24 @@ class Placer:
         self.tree = tree
         self.home: dict[tuple[str, str], str] = {}
         self.repo_nodes: dict[str, list[str]] = defaultdict(list)
+        self.repo_top: dict[str, str] = {}
         for nid in tree.order:
             node = tree.nodes[nid]
             if node.get("external"):
                 continue
             if node["repo"]:
                 self.repo_nodes[node["repo"]].append(nid)
+                if node["level"] == 1:
+                    self.repo_top.setdefault(node["repo"], nid)
+        # Transitional until the R063.5 migration wave: the model's fam claims stay until every
+        # scanned repository declares its parts; a declared Part: line always wins over a claim.
         for repo, fam, nid in family_claims(tree.root):
             self.home[(repo, fam)] = nid
         self.external = {nid for nid in tree.order if tree.nodes[nid].get("external")}
         self.sub = {nid: tree.subtree(nid) - self.external for nid in tree.nodes}
         self.placed: dict[str, str] = {}
         self.how: dict[str, str] = {}
+        self.unplaced: dict[str, list[dict]] = defaultdict(list)
 
     def _best(self, cands) -> str | None:
         nodes = self.tree.nodes
@@ -141,7 +196,27 @@ class Placer:
         return ranked[0] if ranked else None
 
     def _home(self, row: dict) -> str | None:
+        part = row.get("part") or ""
+        if part:
+            node = self.tree.nodes.get(part)
+            if node and not node.get("external") and node["repo"] == row["repo"]:
+                return part
+            # A declaration that is not this repository's own part places nowhere: the row goes to
+            # the repository's top-level part and joins the Unplaced list with its gate code (R063.4).
+            return None
+        # Transitional until the R063.5 migration wave cuts the claims over: the model's fam claims
+        # place a family whose spec declares no part; a declared part never falls back to a claim.
         return self.home.get((row["repo"], row.get("family_key", row["family"]))) or self.home.get((row["repo"], "*"))
+
+    @staticmethod
+    def unplaced_code(row: dict) -> str:
+        """The PIPE-PAGES-R063.2 gate code of the row's family declaration."""
+        part = row.get("part") or ""
+        if not part:
+            return "PART_MISSING"
+        if not PART_RE.match(part):
+            return "PART_MALFORMED"
+        return "PART_OUTSIDE_REPO"
 
     def _code_match(self, row: dict, home: str) -> str | None:
         nodes = self.tree.nodes
@@ -188,7 +263,9 @@ class Placer:
         nodes = self.tree.nodes
         home = self._home(row)
         if home is None:
-            return None, "orphan"
+            # No declaration and no transitional claim: the repository's top-level part carries the
+            # row and lists it under Unplaced; the build never refuses for placement (R063.4).
+            return self.repo_top.get(row["repo"]) or "root", "unplaced"
         repo = set(self.repo_nodes[row["repo"]]) - self.external
         glob = {x for x in self.repo_nodes[row["repo"]] if nodes[x].get("glob") and x not in self.sub[home]}
         scope = [x for x in self.sub[home] if x != home]
@@ -242,25 +319,14 @@ class Placer:
 
     def run(self, rows: list[dict]) -> dict[str, list[dict]]:
         direct: dict[str, list[dict]] = defaultdict(list)
-        orphans = []
         for row in sorted(rows, key=lambda r: r["id"].count(".")):
             nid, how = self.place(row)
-            if nid is None:
-                orphans.append(row)
-                continue
             self.placed[row["id"]], self.how[row["id"]] = nid, how
             direct[nid].append(row)
-        if orphans:
-            unm = {
-                "id": "root.unmapped",
-                "label": "Unmapped",
-                "role": "rows with no owner part",
-                "layer": "unmapped",
-                "unmapped": True,
-                "desc": "These rows come from spec families that no part owns.",
-            }
-            self.tree.add_child("root", unm)
-            direct[unm["id"]] = orphans
+            if how == "unplaced":
+                self.unplaced[nid].append(
+                    {"id": row["id"], "family": row.get("family_key", row["family"]), "code": self.unplaced_code(row)}
+                )
         return direct
 
 

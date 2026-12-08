@@ -32,6 +32,12 @@ inputs:
       content digest are computed before publication and a failure stops the release. Empty skips the step.
     required: false
     default: ''
+  release-assets:
+    description: >-
+      Glob of extra release assets to attach to the GitHub release (PIPE-GATES-R107.3: the first-try report
+      and its transcript digest). Empty attaches none.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -220,3 +226,4 @@ runs:
       with:
         github-token: ${{ inputs.github-token }}
         runtime-profiles: ${{ inputs.runtime-profiles }}
+        files: ${{ inputs.release-assets }}

@@ -13,7 +13,7 @@ import urllib.request
 from .activity_probe import NoRedirect
 from .details import NESTED_LABELS, TEXT_SUFFIXES
 from .story_activity import timestamp
-from .sources import Snapshot, family_docs, load_all, read_aliases, rows_for
+from .sources import Snapshot, family_docs, load_all, read_aliases, rows_for, spec_dirs
 from .story_chart_sources import source_chart
 from .story_contract import ContractError, require
 from pipelines_hooks.specs.generator import generate_at, render
@@ -214,8 +214,8 @@ def capture_repository(entry, request):
     }
     reader, files = CapturedReader(capture), set(paths)
     snap = Snapshot(repo=entry["name"], slug=slug, head=commit[:10], files=files)
-    snap.rows = rows_for(reader, entry["name"], files)
-    snap.docs = {family: family_docs(reader, files, family) for family in {row["family"] for row in snap.rows}}
+    snap.docs = {family: family_docs(reader, files, family) for family in spec_dirs(files)}
+    snap.rows = rows_for(reader, entry["name"], files, docs=snap.docs)
     snap.aliases = read_aliases(reader, files)
     return snap, capture, repo
 

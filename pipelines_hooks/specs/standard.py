@@ -1,10 +1,11 @@
 """spec-standard: every ``specs/<dir>/`` follows the spec standard (reference/spec-standard.md).
 
 Checks per spec directory: file set, title line, spec ID shape, forbidden name words,
-and the ``specs/README.md`` index entry. Across every authored ``specs/**/*.md`` file:
-no third-party product or project names (``third_party_names.toml``). The narrative,
-task-line and status-header rules (``narrative.py``) fail for a touched file and are advisory
-for an untouched one. No baseline and no suppression.
+the ``Part:`` placement declaration (``part_line.py``) and the ``specs/README.md`` index
+entry. Across every authored ``specs/**/*.md`` file: no third-party product or project
+names (``third_party_names.toml``). The narrative, task-line and status-header rules
+(``narrative.py``) fail for a touched file and are advisory for an untouched one. No
+baseline and no suppression.
 """
 
 from __future__ import annotations
@@ -22,12 +23,16 @@ from pipelines_hooks.specs import (
     analysis,
     completeness,
     dependencies,
+    family_coverage,
     narrative,
+    part_line,
     placement,
     readiness,
     row_paths,
 )
 from pipelines_hooks.specs.bindings import test_bindings
+from pipelines_hooks.specs.family_coverage import ModelUnavailable, explorer_name, fetch_json
+from pipelines_hooks.specs.repository_identity import repository_owner
 from pipelines_hooks.specs.requirements_doc import parse_rows
 from pipelines_hooks.specs.third_party_names import check_repository
 
@@ -251,6 +256,44 @@ def check_placement(root: Path, touched: set[str]) -> list[str]:
     return out
 
 
+def _explorer_registry(root: Path) -> dict:
+    """The explorer registry: the working tree when root is the pipelines checkout, else pipelines main."""
+    local = root / family_coverage.EXPLORER / "registry.json"
+    if local.is_file():
+        return json.loads(local.read_text(encoding="utf-8"))
+    return fetch_json(family_coverage.REGISTRY_URL)
+
+
+def check_part_lines(root: Path, dirs: list[Path], touched: set[str]) -> list[str]:
+    """``Part:`` declaration findings (PIPE-PAGES-R063.2); a spec directory the change does not
+    touch is advisory. A repository whose name cannot be resolved declares no placement here."""
+    if not dirs:
+        return []
+    slug = repository_owner(root)
+    if not slug:
+        return []
+    try:
+        registry = _explorer_registry(root)
+    except (ModelUnavailable, OSError, ValueError) as exc:
+        if os.environ.get("GITHUB_ACTIONS"):
+            return [
+                "spec-standard: the explorer registry cannot be read "
+                f"({exc}); the Part: lines are unchecked, failing closed in CI"
+            ]
+        return [
+            f"spec-standard: the explorer registry cannot be read ({exc}); the Part: lines stay unchecked offline"
+            + ADVISORY_TAG
+        ]
+    repo = explorer_name(slug, registry)
+    specs = {d.name: _read(d / "spec.md") for d in dirs}
+    out = []
+    for finding in part_line.check_parts(repo, specs, registry):
+        spec_dir = root / finding.path.parent
+        mark = "" if narrative.is_touched(touched, spec_dir, root, "") else ADVISORY_TAG
+        out.append(f"spec-standard: {finding.render()}" + mark)
+    return out
+
+
 def _foreign_ids() -> set[str] | None:
     """Row IDs of the other repositories, from the cross-repo index named by ``PIPELINES_SPEC_ID_INDEX``, if any."""
     path = os.environ.get("PIPELINES_SPEC_ID_INDEX")
@@ -295,6 +338,7 @@ def main(argv: list[str]) -> int:
         bindings = None
     found = [f for d in dirs for f in check_spec(d, index, touched, root, bindings, args.base)]
     found += check_placement(root, touched)
+    found += check_part_lines(root, dirs, touched)
     found += [
         f"spec-standard: specs/{name}: {m}"
         for name, m in dependencies.check_dependencies(

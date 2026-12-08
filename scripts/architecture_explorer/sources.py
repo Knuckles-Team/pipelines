@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from pipelines_hooks.specs.generator import generate_at
+from pipelines_hooks.specs.part_line import part_declaration
 from pipelines_hooks.specs.requirements_doc import parse_rows
 
 from .details import describe, family_docs, row_parts
@@ -141,8 +142,12 @@ def requirement_lines(markdown: str) -> dict[str, int]:
     return {m.group(1): n for n, ln in enumerate(markdown.splitlines(), 1) if (m := ROW_RE.match(ln))}
 
 
-def rows_for(reader, repo: str, files: set[str]) -> list[dict]:
-    """Read every spec row of one repository."""
+def rows_for(reader, repo: str, files: set[str], docs: dict[str, dict[str, str]] | None = None) -> list[dict]:
+    """Read every spec row of one repository.
+
+    ``docs`` (family -> document name -> text) is reused when the caller already read the family
+    documents, so the ``Part:`` declaration of each family's spec.md costs no extra fetch.
+    """
     rows = []
     statuses = reader.statuses()
     for family in spec_dirs(files):
@@ -152,28 +157,35 @@ def rows_for(reader, repo: str, files: set[str]) -> list[dict]:
         lines = requirement_lines(markdown)
         # Read from the row text, not status.json: a repository's status.json carries depends_on only after it regenerates.
         depends = {row.id: list(row.depends_on) for row in parse_rows(markdown)}
+        if docs is not None:
+            spec_md = docs.get(family, {}).get("spec.md", "")
+        else:
+            spec_md = reader.read(f"specs/{family}/spec.md")
+        declaration = part_declaration(spec_md)
         for req in status.get("requirements", []):
             body = text.get(req["id"], "")
             title = (req.get("title") or "").strip()
-            rows.append(
-                {
-                    "id": req["id"],
-                    "title": title,
-                    "desc": describe(row_parts(body)[0], title),
-                    "landed_in": req.get("landed_in") or [],
-                    "verified_by": req.get("verified_by") or [],
-                    "rollup_of": req.get("rollup_of") or [],
-                    "status": req.get("delivery_state", "SPECIFIED"),
-                    "repo": repo,
-                    "family": family,
-                    "text": body,
-                    "line": lines.get(req["id"], 0),
-                    "req": body.split("|")[0],
-                    "spec_id": status.get("spec_id", ""),
-                    "depends_on": depends.get(req["id"], []),
-                    "rollup": "rollup_of" in req,
-                }
-            )
+            row = {
+                "id": req["id"],
+                "title": title,
+                "desc": describe(row_parts(body)[0], title),
+                "landed_in": req.get("landed_in") or [],
+                "verified_by": req.get("verified_by") or [],
+                "rollup_of": req.get("rollup_of") or [],
+                "status": req.get("delivery_state", "SPECIFIED"),
+                "repo": repo,
+                "family": family,
+                "text": body,
+                "line": lines.get(req["id"], 0),
+                "req": body.split("|")[0],
+                "spec_id": status.get("spec_id", ""),
+                "depends_on": depends.get(req["id"], []),
+                "rollup": "rollup_of" in req,
+            }
+            if declaration is not None:
+                row["part"] = declaration.part
+                row["part_label"] = declaration.label
+            rows.append(row)
     return rows
 
 
@@ -217,8 +229,8 @@ def snapshot(entry: dict, mode: str, workspace: Path | None, token: str | None) 
             reader = GitHubReader(entry["slug"], token, entry.get("sha", ""))
         snap.head = reader.head()
         snap.files = reader.files()
-        snap.rows = rows_for(reader, entry["name"], snap.files)
-        snap.docs = {f: family_docs(reader, snap.files, f) for f in {r["family"] for r in snap.rows}}
+        snap.docs = {f: family_docs(reader, snap.files, f) for f in spec_dirs(snap.files)}
+        snap.rows = rows_for(reader, entry["name"], snap.files, docs=snap.docs)
         snap.contracts = contract_edges(snap.docs)
         snap.aliases = read_aliases(reader, snap.files)
         snap.constitution = reader.read(CONSTITUTION_PATH) if CONSTITUTION_PATH in snap.files else ""

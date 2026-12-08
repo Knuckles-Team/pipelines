@@ -122,6 +122,7 @@ GATES: dict[str, str] = {
     "rustfmt-scope": "pipelines_hooks.rust.rustfmt_scope",
     "cargo-advisories": "pipelines_hooks.rust.cargo_advisories",
     "run-check": "pipelines_hooks.results.run_check",
+    "mcp-first-try": "pipelines_hooks.mcp_first_try.gate",
     "result-lookup": "pipelines_hooks.results.result_lookup",
     "result-record": "pipelines_hooks.results.result_record",
     "result-prune": "pipelines_hooks.results.result_prune",
