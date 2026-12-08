@@ -27,6 +27,7 @@ on:
           complexity kiss-census jscpd-census ste-census ste-staleness-census
           no-stub swallowed-errors event-loop-blocking import-cycles env-sprawl stdout-writes
           public-surface supply-chain root-hygiene gitignore-convergence sprawl
+          sql-interpolation select-star
       python-tools:
         description: Also report codespell, vulture and bandit (uvx, pinned).
         required: false

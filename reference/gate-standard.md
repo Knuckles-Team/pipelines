@@ -167,6 +167,8 @@ next cleanup, not a blocked merge.
   `ste-staleness-staged`, `public-surface`, `mermaid`.
 - Code shape: `no-stub`, `stubs`, `state-machine-shape`, `state-machine-census`, `coverage-decrease`, `wire-rename`, `swallowed-errors`, `workflow-step-honesty`, `event-loop-blocking`,
   `import-cycles`, `env-sprawl`, `stdout-writes`.
+- Query security: `sql-interpolation`, `select-star` (the default gates of
+  `advisory_pipeline.yml` name both; they enter no gate set).
 - Repository layout: `root-hygiene`, `gitignore-convergence`, `sprawl`,
   `pre-commit-patch-safety`.
 - Workflow and dependency pinning: `supply-chain` (the pipelines pin check,
