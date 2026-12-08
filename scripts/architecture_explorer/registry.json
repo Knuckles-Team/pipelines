@@ -237,6 +237,12 @@
    "kind": "connector"
   },
   {
+   "name": "frigate-mcp",
+   "slug": "frigate-mcp",
+   "local": "agent-packages/agents/frigate-mcp",
+   "kind": "connector"
+  },
+  {
    "name": "genius-agent",
    "slug": "genius-agent",
    "local": "agent-packages/agents/genius-agent",
