@@ -2210,7 +2210,8 @@
       "arbora/ecosystem"
      ],
      "fam": [
-      "fleet-catalog-and-tools"
+      "fleet-catalog-and-tools",
+      "catalog-projection"
      ],
      "edges": [
       [
