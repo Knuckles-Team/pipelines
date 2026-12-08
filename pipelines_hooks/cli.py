@@ -81,6 +81,7 @@ GATES: dict[str, str] = {
     "stdout-writes": "pipelines_hooks.code.stdout_writes",
     "mutation-gaps": "pipelines_hooks.code.mutation_gaps",
     "test-quality": "pipelines_hooks.code.test_quality",
+    "sql-interpolation": "pipelines_hooks.code.sql_interpolation",
     "public-surface": "pipelines_hooks.docs.public_surface",
     "changelog": "pipelines_hooks.docs.changelog",
     "readme-deploy-block": "pipelines_hooks.docs.readme_deploy",

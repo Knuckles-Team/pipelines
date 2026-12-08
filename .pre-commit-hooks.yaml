@@ -56,6 +56,13 @@
   pass_filenames: false
   always_run: true
   stages: [pre-push, manual]
+- id: sql-interpolation
+  name: SQL statement text is never built by interpolation
+  entry: pipelines-hook sql-interpolation
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push, manual]
 - id: spec
   name: Spec - standard, contract coverage, decomposition, computed status (never tracked) and Spec trailers
   entry: pipelines-hook spec
