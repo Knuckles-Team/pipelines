@@ -4333,6 +4333,23 @@
        ]
       },
       {
+       "id": "conn.knowledge.lean-mcp",
+       "label": "lean-mcp",
+       "role": "3 tools",
+       "tools": 3,
+       "repo": "lean-mcp",
+       "fam": [
+        "*"
+       ],
+       "code": [],
+       "layer": "source",
+       "desc": "The lean-mcp connector reaches one external system. It serves 3 operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
        "id": "conn.knowledge.pulselink-mcp",
        "label": "pulselink-mcp",
        "role": "12 tools",
