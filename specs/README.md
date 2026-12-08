@@ -12,6 +12,7 @@ This directory is the public build contract for pipeline-owned Arbora ecosystem 
 | [commit-identity-governance](commit-identity-governance/spec.md) | PIPE-IDENTITY-R001 | Commit author/committer identity allowlist enforcement |
 | [connector-spec-delivery](connector-spec-delivery/spec.md) | PIPE-CONNSPEC-R001 | Spec-delivery standard and per-connector rollout |
 | [shared-validation](shared-validation/spec.md) | PIPE-VALIDATION-R001 | Bounded offline repository validation |
+| [ts-lint](ts-lint/spec.md) | PIPE-TS-LINT-R001 | Shared TypeScript lint preset contract for frontend repositories |
 | [spec-readiness](spec-readiness/spec.md) | PIPE-READINESS-R001 | The thick-spec readiness gate of the spec standard |
 | [gates](gates/spec.md) | PIPE-GATES-R001 | Pre-land versus post-land split of the blocking gates, the auto-revert and fix-forward policy, and gate runs against the engine tree |
 
@@ -27,3 +28,4 @@ Run `python scripts/check_public_specs.py` to validate local structure, status, 
 - [`PIPE-PAGES`](ecosystem-pages-parity/spec.md) — Ecosystem Pages parity and release receipt
 - [`PIPE-READINESS`](spec-readiness/spec.md) — Spec readiness
 - [`PIPE-RELEASE`](ordered-digest-release/spec.md) — Dependency-ordered digest release orchestration
+- [`PIPE-TS-LINT`](ts-lint/spec.md) — Shared TypeScript lint preset contract for frontend repositories

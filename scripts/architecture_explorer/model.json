@@ -442,6 +442,19 @@
      "links": [
       "city"
      ]
+    },
+    {
+     "id": "webui.lint",
+     "label": "Frontend lint",
+     "role": "lint contract",
+     "desc": "The repository lint configuration refuses raw-HTML injection, an effect that registers a listener, subscription or timer without returning a cleanup, and a module default-export. The effect-cleanup rule is the repo's own.",
+     "code": [
+      "eslint.config.ts",
+      "src/lib/eslint"
+     ],
+     "fam": [
+      "lint"
+     ]
     }
    ],
    "band": 1
@@ -7471,7 +7484,8 @@
        "desc": "Shared validation runs bounded checks. Required checks fail closed.",
        "fam": [
         "shared-validation",
-        "spec-readiness"
+        "spec-readiness",
+        "ts-lint"
        ]
       },
       {
