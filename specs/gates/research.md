@@ -503,3 +503,6 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Question: which source languages does each gate cover?
 - Finding: `sql-interpolation` reads Python AST only; template-literal interpolation into SQL-shaped text in TypeScript is the same risk class but needs the scanner to prove literal boundaries, so it lands as a follow-up row. `select-star` covers `.sql`, Python literals and TypeScript/JavaScript literals; Rust and Go string literals are a follow-up.
 - Decision: Python-only interpolation scan in this delivery; `.sql` + Python + TypeScript/JavaScript star scan.
+- Question: which gates does the weekly advisory workflow report by default?
+- Finding: the advisory default `gates` input delivered with `PIPE-GATES-R114` named no query-security id, so a caller that does not override the input gets no query-security report. The orchestrator approved wiring both ids as a follow-up: the weekly report then carries the findings without a caller decision, while the hooks stay out of every gate set and the advisory run never fails a merge.
+- Decision: `PIPE-GATES-R115` adds `sql-interpolation` and `select-star` to the advisory default gates and the gate-standard advisory list; promotion to ci-gates or pre-commit stays a separate decision.
