@@ -3622,7 +3622,7 @@
     {
      "id": "conn.data",
      "label": "Data platforms",
-     "role": "11 connectors",
+     "role": "12 connectors",
      "desc": "These connectors reach databases, streams, lakes, object stores and data catalogs. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -3791,6 +3791,23 @@
        "code": [],
        "layer": "source",
        "desc": "The sql-mcp connector reaches one external system. It serves 32 operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.data.trino-mcp",
+       "label": "trino-mcp",
+       "role": "12 tools",
+       "tools": 12,
+       "repo": "trino-mcp",
+       "fam": [
+        "*"
+       ],
+       "code": [],
+       "layer": "source",
+       "desc": "The trino-mcp connector reaches one external system. It serves 12 operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
