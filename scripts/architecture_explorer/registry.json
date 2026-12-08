@@ -243,6 +243,12 @@
    "kind": "connector"
   },
   {
+   "name": "frigate-mcp",
+   "slug": "frigate-mcp",
+   "local": "agent-packages/agents/frigate-mcp",
+   "kind": "connector"
+  },
+  {
    "name": "genius-agent",
    "slug": "genius-agent",
    "local": "agent-packages/agents/genius-agent",
@@ -522,6 +528,12 @@
    "name": "technitium-dns-mcp",
    "slug": "technitium-dns-mcp",
    "local": "agent-packages/agents/technitium-dns-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "trino-mcp",
+   "slug": "trino-mcp",
+   "local": "agent-packages/agents/trino-mcp",
    "kind": "connector"
   },
   {
