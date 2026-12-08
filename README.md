@@ -241,3 +241,20 @@ under `tests/`. A field is marked with `SecretStr`, `Field(exclude=True)`,
 `x-redacted`, `writeOnly`, or `x-secret-bearing` for a newly minted secret that
 a tool returns once. `[tool.pipelines_hooks.secret_fields] mode` is `staged`
 (print, exit 0) or `blocking`.
+
+`pipelines-hook sql-interpolation` (pre-push, manual) refuses SQL statement
+text built by interpolation: an f-string, percent-format, concatenation or
+`format` call whose literal text is SQL-shaped. A value slot is always a
+finding; an identifier slot (a table, index or column name after `FROM`,
+`INTO`, `JOIN`, `TABLE` and friends) passes only through a recognized
+validation guard. `[tool.pipelines_hooks.sql_interpolation] exclude` is an
+array of glob patterns. The gate states its denominator, refuses an empty
+universe with exit two, and enters no gate set.
+
+`pipelines-hook select-star` (pre-push, manual) refuses a production `SELECT`
+that projects every column with a star: tracked `.sql` files, Python string
+literals and TypeScript/JavaScript string and template literals. `COUNT(*)`,
+comments and test paths are never findings.
+`[tool.pipelines_hooks.select_star] exclude` is an array of glob patterns.
+The gate states its denominator, refuses an empty universe with exit two, and
+enters no gate set; the weekly advisory workflow reports it by id.

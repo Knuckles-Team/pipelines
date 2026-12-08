@@ -485,3 +485,21 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Unknown: whether the cryptographic posture belongs to one document or to per-component policy files.
 - Finding: per-component policy files drift and cannot be audited as one posture; the repository already keeps one policy per topic as a reference document (`reference/dependency-policy.md`, `reference/gate-standard.md`).
 - Decision: one reference document owns the posture, the inventory categories and the cadence. The inventory check stays advisory; a blocking gate would need its own row and a gate-set change under review. The approved algorithms are the published standards (FIPS 203, FIPS 204, FIPS 205, TLS 1.3, the RFC 10024 hybrid groups); the document adopts them without modification and adds the stopgap sizes for pending migrations.
+
+## Query-security gates (PIPE-GATES-R114)
+
+- Question: how does the interpolation gate avoid the prose false-positive class without a sink worklist?
+- Finding: a fleet-internal identifier-interpolation guardrail classifies by sink reachability, because shape-only matching tripped an error message that merely contained a query keyword. The anchored-verb plus clause-marker heuristic removes that class at the source: prose does not start with a statement verb and carry a clause marker. A sink worklist would still miss a query-building helper that never executes inside its own file, so the shape heuristic is the candidacy rule and the sink allow-list is not needed. Documented scope limit: a statement assembled from fragments none of which is SQL-shaped is out of scope; values bind through placeholders and the statement text stays literal.
+- Decision: one SQL-shape heuristic (anchored verb + clause marker), no sink worklist, no runtime query-log check in this delivery.
+- Question: which interpolations may pass at an identifier slot?
+- Finding: the proven guard family is a validation call by name, a one-hop local helper that calls one, a driver quoting primitive, a `*IDENTIFIER*` regex `fullmatch`, an ALL-CAPS module constant and a module-level guard-assigned constant. A value slot has no safe interpolation: only a bound parameter carries a value.
+- Decision: value slots always refuse; identifier slots refuse unless a recognized guard wraps the value. `!r`/`!a` conversions count for identifier slots only, where the value is quoted syntax rather than a bare name.
+- Question: why does `select-star` exclude test paths while `sql-interpolation` scans them?
+- Finding: the star rule targets production queries; fixtures plant violation-shaped values by design (constitution Article XX). Interpolation is injectable wherever it runs, so the interpolation gate scans tests too and its fixtures build violation-shaped sources without gated constructs.
+- Decision: test-path exclusions (test directories, `test_*`/`*_test` files, `.test.*`/`.spec.*` files, `conftest.py`) for `select-star` only.
+- Question: what is the empty-universe and denominator contract?
+- Finding: a gate that reads nothing proves nothing. Both gates print `0 violations in N files` on a clean run, refuse an empty universe with exit 2, and fail closed on a syntax error or a configuration error.
+- Decision: empty universe is `CannotRun` (exit 2 everywhere), never a quiet pass.
+- Question: which source languages does each gate cover?
+- Finding: `sql-interpolation` reads Python AST only; template-literal interpolation into SQL-shaped text in TypeScript is the same risk class but needs the scanner to prove literal boundaries, so it lands as a follow-up row. `select-star` covers `.sql`, Python literals and TypeScript/JavaScript literals; Rust and Go string literals are a follow-up.
+- Decision: Python-only interpolation scan in this delivery; `.sql` + Python + TypeScript/JavaScript star scan.

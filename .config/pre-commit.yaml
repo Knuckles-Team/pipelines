@@ -159,3 +159,22 @@ repos:
     pass_filenames: false
     always_run: true
     stages: [pre-commit, pre-push]
+
+  # --- query security ------------------------------------------------------------
+  # The query-security gates (PIPE-GATES-R114) are advisory-first: the published
+  # hooks sit at pre-push and manual; this repository self-runs them at manual
+  # until the fleet wires them at pre-push.
+  - id: sql-interpolation
+    name: SQL statement text is never built by interpolation
+    entry: uv run --frozen --quiet pipelines-hook sql-interpolation
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [manual]
+  - id: select-star
+    name: Production queries never select every column with a star
+    entry: uv run --frozen --quiet pipelines-hook select-star
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [manual]
