@@ -260,7 +260,8 @@
       "src/components/views"
      ],
      "fam": [
-      "arbora-app-surface"
+      "arbora-app-surface",
+      "earth-view"
      ],
      "children": [
       {
