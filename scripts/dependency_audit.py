@@ -42,7 +42,8 @@ TITLE = "Dependency audit: one version per package, always the newest"
 BATCH = 25
 MAX_CALLS = 400
 BODY_LIMIT = 60_000
-TRANSIENT = frozenset({500, 502, 503, 504})
+TRANSIENT = frozenset({429, 500, 502, 503, 504})
+MAX_RETRY_AFTER = 60.0
 ATTEMPTS = 4
 BACKOFF = 2.0
 SDK_REPOSITORY = "scion-sdk"
@@ -51,6 +52,14 @@ Get = Callable[[str, str | None, bytes | None, bool, str | None], bytes | None]
 
 class BudgetExceeded(RuntimeError):
     """The run would exceed the GitHub request budget."""
+
+
+def retry_after(exc: urllib.error.HTTPError) -> float:
+    """Seconds a rate-limited server asks the client to wait, capped at ``MAX_RETRY_AFTER``."""
+    try:
+        return min(float(exc.headers.get("Retry-After", 0)), MAX_RETRY_AFTER)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def normalize(name: str) -> str:
@@ -80,6 +89,7 @@ class Client:
         if raw:
             headers["Accept"] = "application/vnd.github.raw"
         for attempt in range(ATTEMPTS):
+            delay = BACKOFF * 2**attempt
             try:
                 request = urllib.request.Request(url, data=body, headers=headers, method=method)
                 with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - https only
@@ -89,10 +99,11 @@ class Client:
                     return None
                 if exc.code not in TRANSIENT or attempt == ATTEMPTS - 1:
                     raise
+                delay = max(delay, retry_after(exc))
             except (urllib.error.URLError, TimeoutError):
                 if attempt == ATTEMPTS - 1:
                     raise
-            time.sleep(BACKOFF * 2**attempt)
+            time.sleep(delay)
         raise AssertionError("unreachable")
 
 
@@ -302,7 +313,7 @@ def main(argv: list[str] | None = None) -> int:
     state = repository_state(client, owner, [entry["slug"] for entry in registry["repositories"]])
     locks = read_locks(client, owner, state)
     names = sorted({(eco, name) for eco, repos in locks.items() for pkgs in repos.values() for name in pkgs})
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         latest = dict(zip(names, pool.map(lambda key: newest(client, *key), names), strict=True))
     rows = audit(locks, lambda eco, name: latest.get((eco, name)))
     stale = stale_table(client, owner)

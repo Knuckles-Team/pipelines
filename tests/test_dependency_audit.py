@@ -127,3 +127,43 @@ def test_the_issue_body_shrinks_to_counts_to_fit_the_limit() -> None:
     workflow = (ROOT / ".github" / "workflows" / "dependency_audit.yml").read_text(encoding="utf-8")
     assert "cron:" in workflow and "workflow_dispatch" in workflow and "issues: write" in workflow
     assert "scripts/dependency_audit.py --issue" in workflow
+
+
+@pytest.mark.spec("PIPE-GATES-R109.7")
+def test_a_rate_limited_index_reply_is_retried_after_the_wait_it_asks_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    import email.message
+    import urllib.error
+
+    limited = email.message.Message()
+    limited["Retry-After"] = "7"
+    replies: list[object] = [
+        urllib.error.HTTPError("https://registry.example/x", 429, "Too Many Requests", limited, None),
+        _Response(b"{}"),
+    ]
+    waits: list[float] = []
+
+    def urlopen(request: object, timeout: float) -> object:
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(dependency_audit.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(dependency_audit.time, "sleep", waits.append)
+    body = dependency_audit.Client._http("https://registry.example/x", None, None, False, None)
+    assert body == b"{}"
+    assert waits == [7.0]
+
+
+class _Response:
+    def __init__(self, body: bytes) -> None:
+        self._body = body
+
+    def __enter__(self) -> _Response:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._body
