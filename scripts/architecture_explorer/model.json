@@ -7451,6 +7451,15 @@
      "fam": [
       "clustering-kernel"
      ]
+    },
+    {
+     "id": "eg.verification",
+     "label": "Verification artifacts",
+     "role": "verification-run outputs as typed artifacts",
+     "desc": "Verification-run outputs ingested as typed graph artifacts beside the code they cover: obligations, TCB audit entries and request bindings, cross-language mapping edges that answer code-to-proof questions, and a bound-proof discipline that keeps a failing artifact from counting as a proof. The engine never spawns a verification toolchain; receipts and standing stay with the justification and decision surfaces.",
+     "fam": [
+      "verification-artifacts"
+     ]
     }
    ],
    "band": 5,
