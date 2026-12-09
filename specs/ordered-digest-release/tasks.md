@@ -68,6 +68,8 @@ commit).
 - PIPE-RELEASE-R007.16: Medulla light gates change scope. Call `pipelines-hook change-scope` in job `changes`; bind the contract test.
 - PIPE-RELEASE-R007.17: Sharded full suite. Add input `test-shards`, job `tests` and the `--shards` split of `pr-test-scope`; bind the partition and workflow contract tests.
 - PIPE-RELEASE-R007.15: Persistent self-hosted caches. Use `CI_CACHE_ROOT` for the hook store and the uv cache, skip the cache actions, refresh the shared hooks; bind the contract test.
+- PIPE-RELEASE-R007.19: Bounded self-pruning runner caches. Add `scripts/prune_ci_cache.sh`, the `gates` prune step and the scanner root under `CI_CACHE_ROOT`; bind the prune and contract tests.
+- PIPE-RELEASE-R011.1: Scanner cache warm on the default branch. Add `scanner_cache_pipeline.yml` and the `scanner-cache` job; bind the contract test.
 - PIPE-RELEASE-R008: Publish the source distribution with the wheel. Implement this contract and bind `tests/test_python_sdist_output.py`.
 
 - PIPE-RELEASE-R010: Named per-repository source-build allowance. Bind the existing allowance tests in `tests/test_wheel_readiness.py`.
@@ -141,6 +143,7 @@ commit).
 - [ ] T059 PIPE-RELEASE-R008 Python release publishes the wheel and the source distribution together.
 - [ ] T063 PIPE-RELEASE-R010 Named per-repository source-build allowance.
 - [ ] T064 PIPE-RELEASE-R011 Connector pull request workflow.
+- [ ] T138 PIPE-RELEASE-R011.1 The default branch warms the pinned scanner cache the connector PR gate restores.
 - [ ] T065 PIPE-RELEASE-R012 A connector release publishes PyPI and Docker, and verifies both.
 - [ ] T066 PIPE-RELEASE-R012.1 Published-wheel image preflight.
 - [ ] T101 PIPE-RELEASE-R012.2 A publish that publishes nothing fails.
@@ -183,6 +186,7 @@ commit).
 - [ ] T113 PIPE-RELEASE-R007.16 Medulla light gates change scope.
 - [ ] T116 PIPE-RELEASE-R007.17 A full-suite run is split across parallel shards by a deterministic file split.
 - [ ] T112 PIPE-RELEASE-R007.15 A self-hosted runner keeps the hook store and the uv cache on its host.
+- [ ] T139 PIPE-RELEASE-R007.19 A persistent runner cache root stays inside a size bound and prunes itself.
 - [ ] T098 PIPE-RELEASE-R027 Every merged version is published.
 - [ ] T103 PIPE-RELEASE-R028.1 Release proof of each declared bundle.
 - [ ] T104 PIPE-RELEASE-R028.2 No committed generated bundle.

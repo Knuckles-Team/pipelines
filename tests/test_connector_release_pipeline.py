@@ -33,7 +33,7 @@ def test_connector_pr_workflow_is_fast_commit_stage_and_never_publishes() -> Non
     assert "PYTHONPATH=" in setup and '>> "$GITHUB_ENV"' in setup
     assert "bump2version" not in setup and '.venv/bin" >> "$GITHUB_PATH"' in setup
     assert job["with"]["config"] == ".pre-commit-config.yaml"
-    assert job["with"]["timeout-minutes"] <= 15
+    assert job["with"]["timeout-minutes"] <= 10
     text = (WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8")
     assert "secrets" not in text and "pypi" not in text.lower()
 
@@ -275,3 +275,19 @@ def test_container_build_check_installs_the_branch_wheel(tmp_path: Path) -> None
     args = (runner_temp / "args").read_text()
     assert f"--file {runner_temp}/Dockerfile.pr" in args
     assert f"--build-context localwheels={runner_temp}/localwheels" in args
+
+
+# spec: PIPE-RELEASE-R011.1
+@pytest.mark.spec("PIPE-RELEASE-R011.1")
+def test_default_branch_warms_the_scanner_cache_the_pr_gate_restores() -> None:
+    caller = yaml.safe_load((WORKFLOWS / "connector_pipeline.yml").read_text(encoding="utf-8"))["jobs"]["scanner-cache"]
+    assert caller["if"] == "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    assert caller["uses"].endswith("/scanner_cache_pipeline.yml@main")
+    warm = yaml.safe_load((WORKFLOWS / "scanner_cache_pipeline.yml").read_text(encoding="utf-8"))
+    steps = {step.get("name"): step for step in warm["jobs"]["warm"]["steps"]}
+    gate = yaml.safe_load((WORKFLOWS / "gates_pipeline.yml").read_text(encoding="utf-8"))
+    gate_steps = {step.get("name"): step for step in gate["jobs"]["gates"]["steps"]}
+    assert steps["Restore the scanner toolchain"]["with"] == gate_steps["Restore the scanner toolchain"]["with"]
+    assert warm[True]["workflow_call"]["inputs"]["scanners"]["default"] == "dupehound cccc kiss jscpd"
+    pr = yaml.safe_load((WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8"))
+    assert pr["jobs"]["gates"]["with"]["scanners"] == "dupehound cccc kiss jscpd"

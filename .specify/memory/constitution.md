@@ -859,7 +859,7 @@ The limits below are rendered from the gate configuration by `scripts/constituti
 | Post-land full set | `spec`, `tests`, `supply-chain` | `pipelines_hooks/gate_sets.toml` |
 | Affected-tests cap at push | 120 s | `pipelines_hooks/ci_replica/fast_tests.py` |
 | Repository validation budget | 20 s | `.config/validation.toml` |
-| Pull request gate job | 15 min | `.github/workflows/connector_pr_pipeline.yml` |
+| Pull request gate job | 10 min | `.github/workflows/connector_pr_pipeline.yml` |
 | Required-check aggregate job | 5 min | `templates/workflows/ci.yml` |
 | Python requirement | `>=3.12` | `pyproject.toml` |
 | Python environment | `3.14` | `.python-version` |

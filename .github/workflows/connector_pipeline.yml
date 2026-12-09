@@ -172,6 +172,16 @@ jobs:
       backward-python: ${{ inputs.backward-python }}
       setup-command: uv sync --frozen ${{ inputs.sync-args }}
 
+  # PIPE-RELEASE-R011.1: warm the pinned scanner cache on the default branch so pull requests restore it.
+  scanner-cache:
+    name: scanner-cache
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: Knuckles-Team/pipelines/.github/workflows/scanner_cache_pipeline.yml@main
+    with:
+      runner: ${{ inputs.runner }}
+
   # PIPE-RELEASE-R018.3/.4: tag the green pushed commit when it carries a new version. Every main-push job
   # of this run must have succeeded, and the script refuses a commit with a failed check elsewhere.
   # A called workflow's job never asks for a permission its caller does not grant: the run would not start.

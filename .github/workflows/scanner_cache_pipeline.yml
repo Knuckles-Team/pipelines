@@ -1,0 +1,70 @@
+name: Scanner cache
+
+# PIPE-RELEASE-R011.1: a pull request restores the cache of its default branch, never a sibling
+# pull request's, so the pinned native scanners the connector PR gate needs are built here on a
+# push to the default branch and saved under the key the gate restores. The job builds nothing
+# when the key is already present and never gates a release.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        description: JSON runner label or label list for runs-on.
+        required: false
+        type: string
+        default: '"ubuntu-latest"'
+      scanners:
+        description: Space-separated scanners; keep equal to the connector PR gate.
+        required: false
+        type: string
+        default: dupehound cccc kiss jscpd
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    name: warm
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Install the pinned jscpd compiler
+        if: contains(inputs.scanners, 'jscpd')
+        run: rustup toolchain install 1.97.0 --profile minimal
+
+      - name: Fetch the scanner recipes
+        id: scanner-src
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+          SCANNERS: ${{ inputs.scanners }}
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/pipelines-src"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 "https://github.com/$PIPELINES_REPOSITORY" "$PIPELINES_SHA"
+          git -C "$src" checkout -q FETCH_HEAD
+          key="$(cd "$src" && cat scripts/install_scanners.sh scripts/install_jscpd.py | sha256sum | cut -c1-64)"
+          echo "src=$src" >> "$GITHUB_OUTPUT"
+          echo "root=$RUNNER_TEMP/pipelines-scanners" >> "$GITHUB_OUTPUT"
+          echo "key=${key}-${SCANNERS// /-}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the scanner toolchain
+        id: scanner-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.scanner-src.outputs.root }}
+          key: pipelines-scanners-${{ runner.os }}-${{ runner.arch }}-${{ steps.scanner-src.outputs.key }}
+
+      - name: Build the pinned scanners
+        if: steps.scanner-cache.outputs.cache-hit != 'true'
+        env:
+          SRC: ${{ steps.scanner-src.outputs.src }}
+          ROOT: ${{ steps.scanner-src.outputs.root }}
+          SCANNERS: ${{ inputs.scanners }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          bash "$SRC/scripts/install_scanners.sh" "$ROOT" $SCANNERS > /dev/null

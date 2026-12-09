@@ -76,6 +76,7 @@ Contract tests inspect immutable workflow/action pins, source binding, least-pri
 |---|---|
 | T-PIPE-RELEASE-R010 | PIPE-RELEASE-R010 | Run the `test_source_build_allowance_*` and `test_published_package_cannot_be_its_own_source_build` tests in `tests/test_wheel_readiness.py`; observe the empty default, the named list, the refusals and the recorded receipt list. |
 | T-PIPE-RELEASE-R011 | PIPE-RELEASE-R011 | Run `tests/test_connector_release_pipeline.py::test_connector_pr_workflow_is_fast_commit_stage_and_never_publishes`. Assert the commit-stage-only, 10-minute, no-publish contract. |
+| T-PIPE-RELEASE-R011.1 | PIPE-RELEASE-R011.1 | Run `tests/test_connector_release_pipeline.py::test_default_branch_warms_the_scanner_cache_the_pr_gate_restores`. The connector pipeline warms the scanner cache on a default-branch push under the gate's key and path. |
 | T-PIPE-RELEASE-R012 | PIPE-RELEASE-R012 | Run `tests/test_connector_release_pipeline.py::test_verification_fails_naming_the_missing_artifact`. Assert the step fails naming the missing tag or version. |
 | T-PIPE-RELEASE-R013 | PIPE-RELEASE-R013 | Run `tests/hooks/test_release_standard.py`. Assert warn, strict generated-render and custom-path acceptance, disabled-job and exempt behavior. |
 | T-PIPE-RELEASE-R014 | PIPE-RELEASE-R014 | Run the two bound tests in `tests/test_wheel_readiness.py`. Assert profiles overlap in time, the evidence keeps declared order, and the install command carries `--no-compile` beside `--no-cache-dir`. |
@@ -146,6 +147,7 @@ Contract tests inspect immutable workflow/action pins, source binding, least-pri
 | T-PIPE-RELEASE-R028.3 | PIPE-RELEASE-R028.3 | Test: `tests/test_harness_bundle_proof.py::test_catalog_entries_must_be_command_or_pinned_package_sources`. |
 | T-PIPE-RELEASE-R028.4 | PIPE-RELEASE-R028.4 | Test: `tests/test_harness_bundle_proof.py::test_release_job_runs_the_proof_before_publish` (L3). |
 | T-PIPE-RELEASE-R007.15 | PIPE-RELEASE-R007.15 | Run `tests/test_gates_pipeline_contract.py::test_self_hosted_runner_keeps_hook_and_uv_caches_on_the_host`. A self-hosted runner with `CI_CACHE_ROOT` uses the host caches and skips the cache actions. |
+| T-PIPE-RELEASE-R007.19 | PIPE-RELEASE-R007.19 | Run `tests/test_prune_ci_cache.py` and `tests/test_gates_pipeline_contract.py::test_persistent_runner_prunes_its_cache_root_and_keeps_scanners_under_it`. A root over its bound loses its oldest entries only, and the gates job prunes last. |
 | T-PIPE-RELEASE-R007.17 | PIPE-RELEASE-R007.17 | Run `tests/hooks/test_pr_test_scope.py::test_shards_partition_the_full_test_file_set_exactly` and `tests/test_gates_pipeline_contract.py::test_full_suite_shards_run_every_shard_under_the_caller_grants`. The shards partition the test files exactly and job `tests` stays within the caller grants. |
 | T-PIPE-RELEASE-R029 | PIPE-RELEASE-R029 | Every child row. |
 | T-PIPE-RELEASE-R029.1 | PIPE-RELEASE-R029.1 | Run `tests/test_local_gate_standard.py::test_ci_standard_states_the_attested_local_gate`. The CI standard states the checks, the merge ref, the noise rule, the evidence and the privacy rule. |
