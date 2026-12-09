@@ -267,6 +267,12 @@
    "kind": "connector"
   },
   {
+   "name": "global-law-connector",
+   "slug": "global-law-connector",
+   "local": "agent-packages/agents/global-law-connector",
+   "kind": "connector"
+  },
+  {
    "name": "grafana-mcp",
    "slug": "grafana-mcp",
    "local": "agent-packages/agents/grafana-mcp",

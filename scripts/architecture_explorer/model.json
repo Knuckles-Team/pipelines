@@ -3901,7 +3901,7 @@
     {
      "id": "conn.security",
      "label": "Identity, security and compliance",
-     "role": "7 connectors",
+     "role": "8 connectors",
      "desc": "These connectors manage identities, secrets, risk, privacy and legal records. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -3917,6 +3917,23 @@
        "code": [],
        "layer": "source",
        "desc": "The ciso-assistant-api connector reaches one external system. It serves 1565 operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.security.global-law-connector",
+       "label": "global-law-connector",
+       "role": "tool count not recorded",
+       "tools": null,
+       "repo": "global-law-connector",
+       "fam": [
+        "*"
+       ],
+       "code": [],
+       "layer": "source",
+       "desc": "The global-law-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
