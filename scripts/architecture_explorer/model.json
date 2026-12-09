@@ -6183,7 +6183,8 @@
         "crates/eg-plan/src/knowledge_batch.rs"
        ],
        "fam": [
-        "edgevdb-absorption"
+        "edgevdb-absorption",
+        "ann-index-quality"
        ],
        "kw": "retriev|vector|rerank|fusion|leanrag|top-k|typed shortfall|context|topic|semantic-index|topology analytics|communities|analog"
       },
