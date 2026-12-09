@@ -138,6 +138,7 @@ test_command = [
     "tests/hooks/test_core_jscpd_build.py",
     "tests/hooks/test_core_paths.py",
     "tests/hooks/test_core_repositories.py",
+    "tests/hooks/test_core_sdk_extras.py",
     "tests/hooks/test_core_small_modules.py",
     "tests/hooks/test_core_tools.py",
     "tests/hooks/test_core_tracked.py",
