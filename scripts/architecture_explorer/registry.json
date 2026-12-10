@@ -81,6 +81,12 @@
    "kind": "core"
   },
   {
+   "name": "adb-manager",
+   "slug": "adb-manager",
+   "local": "agent-packages/agents/adb-manager",
+   "kind": "connector"
+  },
+  {
    "name": "adguard-home-agent",
    "slug": "adguard-home-agent",
    "local": "agent-packages/agents/adguard-home-agent",
