@@ -22,6 +22,7 @@ remain unchanged. The Tuig executable is `tuig`.
 | arbora-city | The city engine, its data-source contract and its embeddable page, published as one npm package. The asset kit and its gates. | Data access (the host, through arbora); facts and decisions (EG); the host page shell (overstory, axil). | `CITY-` | `three` and `zod`; no ecosystem package. |
 | tuig | What a person sees in the terminal. | Data access other than through arbora; decisions (EG). | `TUIG-` | `arbora.client`; agent-connector-sdk. |
 | axil | What a person sees in the desktop and chat client. | Data access other than through arbora; decisions (EG). | `AXIL-` | `arbora.client`; agent-connector-sdk. |
+| understory | What a person sees on a phone: the mobile app for Android and iOS. | Data access other than through arbora's served operations; decisions (EG); the city engine (arbora-city). | `UNDERSTORY-` | The arbora served-operation HTTP contract only; no ecosystem package. |
 | Connectors (`*-mcp`, `*-api`, `*-agent`) | The behavior of one external system: its venue or API calls, mappings and MCP tools. | Domain maths and stores (EG); shared helpers (SDK); serving to other callers (arbora). | `CONN-<REPO>-` | agent-connector-sdk only. |
 | pipelines | Gates, pages, release rules, the spec standard and this standard. | Product behavior of any repository. | `PIPE-` | No ecosystem package. |
 | universal-skills | Skill content and the connector scaffold (mcp-builder). | Served operations (arbora); selection of skills (EG). | `US-` | `arbora.client` in skill scripts. |
@@ -41,7 +42,7 @@ Route a feature before any code or spec text.
    | Is it a contract, a schema, or a transport of a tool, source or connector? | SDK |
    | Is it the behavior of one external system? | That connector |
    | Does it apply a received decision inside one run? | AU |
-   | Is it what a person sees or does? | Overstory, Tuig or Axil Desk |
+   | Is it what a person sees or does? | Overstory, Tuig, Axil Desk or Understory |
    | Is it a gate, a page or a release rule? | pipelines |
 
 2. Search the owner's specs first: `git grep -n "<term>" -- specs`. Extend an existing row before a new one.

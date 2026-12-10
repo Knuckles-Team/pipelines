@@ -74,7 +74,7 @@ A rollup must include a wiring row and a hot-path proof row. The wiring row name
 | Item | Rule | Example |
 |---|---|---|
 | Spec ID | `<OWNER>-<AREA>`, upper case, hyphen-separated, no numeric suffix | `MEDULLA-IDENTITY` |
-| Owner prefix | The owner map in the repository `specs/README.md` | `MEDULLA`, `MERISTEM`, `ARBORA`, `SCION`, `OVERSTORY`, `TUIG`, `AXIL`, `PIPE`, `US` |
+| Owner prefix | The owner map in the repository `specs/README.md` | `MEDULLA`, `MERISTEM`, `ARBORA`, `SCION`, `OVERSTORY`, `TUIG`, `AXIL`, `UNDERSTORY`, `PIPE`, `US` |
 | Directory | The area in lower case, hyphen-separated, with no numeric prefix | `specs/identity/` for `MEDULLA-IDENTITY` |
 | File and directory names | Lower-case kebab-case. Upper case only for `README.md`, `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `LICENSE` and `CHANGELOG.md`. Recorded `evidence/` files keep the name of their tool | `test-spec.md` |
 | Headings and row titles | Sentence case headings. A row title is a bold sentence that ends with a period | `**Short name.**` |
