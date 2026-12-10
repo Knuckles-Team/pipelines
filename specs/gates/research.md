@@ -355,9 +355,9 @@ Keep `scion-sdk[browser,graph,mcp,release,requests,system,testing,validation,wor
 |---|---|---|---|---|---|
 | `build` | extra:test | >=1.6.1 | scion-sdk[release] | 1.6.1 | >=1.6.1 |
 | `cryptography` | extra:developer-utilities | >=50.0.2 | scion-sdk (base) | 50.0.2 | >=50.0.2 |
-| `defusedxml` | extra:document-tools, extra:mcp-builder | >=0.7.1 | scion-sdk (base) | 0.7.1 | >=0.7.1,<1 |
+| `defusedxml` | extra:document-tools, extra:connector-builder | >=0.7.1 | scion-sdk (base) | 0.7.1 | >=0.7.1,<1 |
 | `ebooklib` | extra:document-tools | >=0.21 | scion-sdk[workspace] | 0.21 | >=0.21 |
-| `fastmcp` | extra:mcp-builder, extra:mcp-client | >=4.0.10 | scion-sdk[mcp] | 4.1.3 | >=4.2.6,<5 |
+| `fastmcp` | extra:connector-builder, extra:mcp-client | >=4.0.10 | scion-sdk[mcp] | 4.1.3 | >=4.2.6,<5 |
 | `httpx` | extra:agent-workflows, extra:test | >=0.28.1 | scion-sdk (base) | 0.28.1 | >=0.29.0 |
 | `jsonschema` | extra:test | >=4.26.0 | scion-sdk[validation] | 4.26.0 | >=4.26.0 |
 | `keepachangelog` | extra:code-enhancer | >=2.0.0 | scion-sdk[release] | 2.0.0 | >=2.0.0 |

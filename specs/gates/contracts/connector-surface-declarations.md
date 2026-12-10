@@ -4,8 +4,10 @@ Provider: scion-sdk SCION-CONNECTOR-CONTROL-R916.2
 Consumer: pipelines PIPE-GATES-R014.5
 Provider: scion-sdk SCION-CONNECTOR-CONTROL-R916.9
 Consumer: pipelines PIPE-GATES-R014.12
+Provider: universal-skills US-CONNECTOR-BUILDER-R011.15
+Consumer: pipelines PIPE-GATES-R014
 
-The same declarations feed `PIPE-GATES-R014.6` and `PIPE-GATES-R014.7`, the SDK rollup `SCION-CONNECTOR-CONTROL-R916` and the scaffold row `US-MCP-BUILDER-R011.15`.
+The same declarations feed `PIPE-GATES-R014.6` and `PIPE-GATES-R014.7`, the SDK rollup `SCION-CONNECTOR-CONTROL-R916` and the scaffold row `US-CONNECTOR-BUILDER-R011.15`.
 
 ## Wire shape
 

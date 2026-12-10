@@ -225,7 +225,7 @@ Gates:
 Standards and tests:
 
 - [Ecosystem boundaries](https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md): Connectors row and forbidden-import matrix.
-- The connector scaffold of the `mcp-builder` skill in `universal-skills`: tools, sources, ontology, prompts, skills and tests.
+- The connector scaffold of the `connector-builder` skill in `universal-skills`: tools, sources, ontology, prompts, skills and tests.
 - `tests/hooks/test_connector_name.py`, `tests/hooks/test_connector_surface.py`, `tests/hooks/test_connector_graphql.py`, `tests/hooks/test_sdk_conformance.py`.
 
 **Plan check:** Does the connector depend on the SDK alone, serve one tool per operation, get called only through arbora, and give every transport one wiring path?
