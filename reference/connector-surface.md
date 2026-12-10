@@ -2,7 +2,7 @@
 
 Every connector accounts for its whole MCP surface. The platform builds agents, plans and routes from that surface, so a missing part is a missing capability. This standard names the parts. The `connector-surface-audit` gate checks them from the package alone. The `surface` member of `connector-standard` runs it in strict mode in every connector repository. Rows: `PIPE-GATES-R014` and its children.
 
-The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A connector declares its parts as data and writes no Turtle, pack builder or serving code. The mcp-builder scaffold generates every part for a new connector and backfills an existing one (`US-MCP-BUILDER-R011.15` to `R011.18`).
+The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A connector declares its parts as data and writes no Turtle, pack builder or serving code. The connector-builder scaffold generates every part for a new connector and backfills an existing one (`US-CONNECTOR-BUILDER-R011.15` to `R011.18`).
 
 ## Required parts
 
