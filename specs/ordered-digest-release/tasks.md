@@ -211,3 +211,4 @@ commit).
 - [x] T134 PIPE-RELEASE-R033.7 Publishing runs on a GitHub-hosted runner.
 - [ ] T135 PIPE-RELEASE-R033.8 The lane publishes a package its caller generates at release time, from a directory.
 - [ ] T137 PIPE-RELEASE-R033.9 A package that shares its repository with another releases on its own tag prefix.
+- [x] T140 PIPE-RELEASE-R012.3 A job that installs a just-published version waits for the index, not a timer.

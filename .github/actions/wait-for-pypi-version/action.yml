@@ -1,0 +1,25 @@
+name: Wait for a PyPI version
+description: >-
+  Wait until PyPI lists one exact version in both the JSON API and the simple index before an install,
+  and fail with "index not updated" instead of a resolver error (PIPE-RELEASE-R012.3).
+inputs:
+  package:
+    description: Distribution name.
+    required: true
+  version:
+    description: Exact version that was just uploaded.
+    required: true
+  timeout:
+    description: Seconds to wait for both indexes.
+    required: false
+    default: '600'
+runs:
+  using: composite
+  steps:
+    - name: Wait for the index
+      shell: bash
+      env:
+        PACKAGE: ${{ inputs.package }}
+        VERSION: ${{ inputs.version }}
+        TIMEOUT: ${{ inputs.timeout }}
+      run: python3 "$GITHUB_ACTION_PATH/../../../scripts/wait_for_pypi_version.py" "$PACKAGE" "$VERSION" --timeout "$TIMEOUT"

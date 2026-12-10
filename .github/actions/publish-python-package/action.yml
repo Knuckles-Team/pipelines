@@ -221,6 +221,19 @@ runs:
         echo "::error::PyPI does not serve ${name}==${BUILD_VERSION} with ${missing:-its files} after the upload."
         exit 1
 
+    # PIPE-RELEASE-R012.3: a job that installs this version next (a consumer gate, an import check)
+    # must not race the simple index, which pip and uv read and which lags the JSON API.
+    - name: Read the package name
+      id: package
+      shell: bash
+      run: echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
+
+    - name: Wait for the simple index
+      uses: ./.pipeline-contract/.github/actions/wait-for-pypi-version
+      with:
+        package: ${{ steps.package.outputs.name }}
+        version: ${{ env.BUILD_VERSION }}
+
     - name: Create Release
       uses: ./.pipeline-contract/.github/actions/create-version-release
       with:
