@@ -341,3 +341,4 @@
 - [x] T330 PIPE-GATES-R114.3 Both gates are published, registered, self-run and documented in the README example.
 - [x] T331 PIPE-GATES-R115 The weekly advisory workflow reports the query-security gates by default: the default gates input names sql-interpolation and select-star and the gate standard lists both.
 - [x] T344 PIPE-GATES-R116 Every repository that calls the connector workflow is admitted to the self-hosted runner group: onboarding admits it first and the ruleset audit lists any connector the group does not admit.
+- [x] T345 PIPE-GATES-R117 The connector workflow publishes docs/ by default, as the connector standard and the scaffold agree.
