@@ -33,3 +33,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RULESET_AUDIT_TOKEN || github.token }}
         run: python3 scripts/audit_part_lines.py
+      - name: Audit hook ids that workflows run
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.RULESET_AUDIT_TOKEN || github.token }}
+        run: python3 scripts/audit_hook_refs.py
