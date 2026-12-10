@@ -90,3 +90,36 @@ def test_an_unreadable_auto_merge_setting_is_reported_as_unreadable_not_off() ->
     api = _api({"hidden": {"rules": _rules("CI required"), "auto": None}})
     found = audit.audit(api, "o", ["hidden"], exclude={})
     assert found == ["hidden: cannot read allow_auto_merge (set RULESET_AUDIT_TOKEN with administration read)"]
+
+
+def _group_api(members: list[str], error: Exception | None = None):
+    def get(path: str) -> object:
+        if error is not None:
+            raise error
+        assert "runner-groups/3/repositories" in path
+        return {"repositories": [{"name": n} for n in members]}
+
+    return get
+
+
+@pytest.mark.spec("PIPE-GATES-R116")
+def test_a_connector_outside_the_runner_group_is_a_finding() -> None:
+    api = _group_api(["in-mcp"])
+    found = audit.runner_group_findings(api, "org", ["in-mcp", "out-mcp"])
+    assert len(found) == 1 and found[0].startswith("out-mcp: not in runner group 3")
+    assert audit.runner_group_findings(api, "org", ["in-mcp"]) == []
+
+
+@pytest.mark.spec("PIPE-GATES-R116")
+def test_an_unreadable_runner_group_is_one_finding() -> None:
+    import urllib.error
+
+    err = urllib.error.HTTPError("u", 403, "denied", None, None)  # type: ignore[arg-type]
+    found = audit.runner_group_findings(_group_api([], err), "org", ["a-mcp", "b-mcp"])
+    assert len(found) == 1 and "HTTP 403" in found[0]
+
+
+@pytest.mark.spec("PIPE-GATES-R116")
+def test_the_apply_script_admits_the_repository_before_the_green_run_gate() -> None:
+    text = (ROOT / "scripts" / "apply_repo_ci_settings.sh").read_text(encoding="utf-8")
+    assert text.index("runner-groups/$GROUP/repositories") < text.index("refusing: the latest push run")

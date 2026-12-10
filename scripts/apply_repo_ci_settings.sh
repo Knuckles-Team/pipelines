@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Apply the fleet CI repository settings (reference/ci-standard.md).
 # Usage: apply_repo_ci_settings.sh [--dry-run] <owner/repo>
-# Idempotent. Refuses (exit 2, no changes) unless the default branch already has a
+# Idempotent. Admits the repository to the self-hosted runner group first (its first main push needs it),
+# then refuses (exit 2, no settings or ruleset change) unless the default branch already has a
 # successful "CI required" job in its latest main-push run (PR runs never count).
 set -euo pipefail
 
@@ -19,6 +20,14 @@ done
 [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "usage: $0 [--dry-run] <owner/repo>" >&2; exit 64; }
 
 branch=$(gh api "repos/$repo" --jq .default_branch)
+# Runner access comes first: the first main push runs self-hosted release jobs that queue forever when the
+# repository is not admitted to the runner group (PIPE-GATES-R116). Idempotent.
+GROUP="${RUNNER_GROUP_ID:-3}"
+if [[ "$dry" -eq 1 ]]; then echo "runner group $GROUP: would admit $repo"
+else
+  gh api -X PUT "orgs/${repo%%/*}/actions/runner-groups/$GROUP/repositories/$(gh api "repos/$repo" --jq .id)" >/dev/null
+  echo "runner group $GROUP: admits $repo"
+fi
 # Only a push run on the default branch counts: PR-run check runs on commits that
 # a merge commit later brought into main must not satisfy this (they did, 2026-10-29,
 # while tuig main itself was red). The latest main-push run that has a "CI required"
