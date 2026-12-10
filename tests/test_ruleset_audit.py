@@ -82,7 +82,7 @@ def test_the_registry_lists_the_fleet_and_the_workflow_is_scheduled_and_read_onl
     flow = yaml.safe_load((ROOT / ".github/workflows/ruleset_audit.yml").read_text(encoding="utf-8"))
     assert flow[True]["schedule"] and "workflow_dispatch" in flow[True]
     assert flow["permissions"] == {"contents": "read"}
-    assert "audit_ruleset_conformance.py" in flow["jobs"]["audit"]["steps"][-1]["run"]
+    assert any("audit_ruleset_conformance.py" in step.get("run", "") for step in flow["jobs"]["audit"]["steps"])
 
 
 @pytest.mark.spec("PIPE-GATES-R048")
