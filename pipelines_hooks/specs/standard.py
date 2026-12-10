@@ -33,6 +33,7 @@ from pipelines_hooks.specs import (
 from pipelines_hooks.specs.bindings import test_bindings
 from pipelines_hooks.specs.family_coverage import ModelUnavailable, explorer_name, fetch_json
 from pipelines_hooks.specs.repository_identity import repository_owner
+from pipelines_hooks.specs.analysis_rows import leaf_row_texts
 from pipelines_hooks.specs.requirements_doc import parse_rows
 from pipelines_hooks.specs.third_party_names import check_repository
 
@@ -190,37 +191,97 @@ def check_touched_rules(
     return out
 
 
-#: Readiness is staged: it only reports until this date, then a touched spec directory must conform.
+#: Readiness is staged: it only reports until this date, then the rows a change adds or edits must conform.
 READINESS_BLOCKING_FROM = datetime.date(2026, 12, 15)
-#: Set to 1 to enforce readiness for a touched spec directory before the date.
+#: Set to 1 to enforce readiness for edited rows before the date.
 READINESS_ENV = "PIPELINES_READINESS_BLOCKING"
 STAGED_TAG = " (advisory: readiness staged)"
+#: Marks a readiness finding no edited row or item reaches: debt, counted on every run.
+DEBT_TAG = " (advisory: readiness debt)"
 
 
 def readiness_blocking() -> bool:
     return os.environ.get(READINESS_ENV) == "1" or datetime.date.today() >= READINESS_BLOCKING_FROM
 
 
-def check_readiness(spec_dir: Path, root: Path | None, touched: set[str]) -> list[str]:
-    """Readiness findings (PIPE-READINESS): blocking for a touched spec directory, advisory otherwise."""
+def readiness_scope(findings: list[str], requirements: str, rows: set[str], items: set[str], new: bool) -> list[bool]:
+    """Per finding, whether the change reaches it (PIPE-READINESS-R002).
+
+    A new ``requirements.md`` reaches every finding. Otherwise a row finding is reached when the change adds or
+    edits that row; an item finding when the change edits the item or an edited row cites it.
+    """
+    if new:
+        return [True] * len(findings)
+    cited = {i for rid, text in leaf_row_texts(requirements) if rid in rows for i in readiness.cited_items(text)}
+    out = []
+    for finding in findings:
+        kind, subject = readiness.subject(finding)
+        out.append((kind == "row" and subject in rows) or (kind == "item" and subject in (items | cited)))
+    return out
+
+
+def check_readiness(
+    spec_dir: Path,
+    root: Path | None,
+    touched: set[str],
+    base_ref: str | None = None,
+    edited: tuple[set[str], set[str], bool] | None = None,
+) -> list[str]:
+    """Readiness findings: blocking for the rows and items a change reaches, debt otherwise."""
     base = root or spec_dir.parent.parent
-    if not narrative.is_touched(touched, spec_dir, base, ""):
-        mark = ADVISORY_TAG
-    else:
-        mark = "" if readiness_blocking() else STAGED_TAG
-    return [m + mark for m in readiness.check_readiness(spec_dir)]
+    rows, items, new = edited if edited is not None else narrative.edited_readiness(base, spec_dir, touched, base_ref)
+    found = readiness.check_readiness(spec_dir)
+    reached = readiness_scope(found, _read(spec_dir / "requirements.md"), rows, items, new)
+    hit = "" if readiness_blocking() else STAGED_TAG
+    return [m + (hit if r else DEBT_TAG) for m, r in zip(found, reached, strict=True)]
 
 
 def readiness_summary(root: Path, dirs: list[Path], found: list[str]) -> str:
-    """The staged per-repository count of spec directories that do not conform."""
-    bad = {d.name for d in dirs if any(f.startswith(f"spec-standard: specs/{d.name}: READY-") for f in found)}
-    blocking = {
-        d.name
-        for d in dirs
-        if any(f.startswith(f"spec-standard: specs/{d.name}: READY-") and ADVISORY_TAG not in f for f in found)
-    }
+    """The per-repository readiness debt and the count of findings the change reaches (PIPE-READINESS-R004)."""
+    debt_rows: set[tuple[str, str]] = set()
+    debt_other = 0
+    bad: set[str] = set()
+    reached = 0
+    for d in dirs:
+        lead = f"spec-standard: specs/{d.name}: READY-"
+        for f in found:
+            if not f.startswith(lead):
+                continue
+            bad.add(d.name)
+            message = f.removeprefix(f"spec-standard: specs/{d.name}: ")
+            if DEBT_TAG not in f:
+                reached += 1
+                continue
+            kind, subject = readiness.subject(message)
+            if kind == "row":
+                debt_rows.add((d.name, subject))
+            else:
+                debt_other += 1
     state = "blocking" if readiness_blocking() else f"staged, blocking from {READINESS_BLOCKING_FROM}"
-    return f"spec-readiness: {root.name}: {len(bad)} of {len(dirs)} spec(s) non-conforming, {len(blocking)} touched ({state})"
+    return (
+        f"spec-readiness: {root.name}: {len(bad)} of {len(dirs)} spec(s) non-conforming; "
+        f"debt {len(debt_rows)} row(s) and {debt_other} spec-level finding(s); "
+        f"{reached} finding(s) on edited rows or items ({state})"
+    )
+
+
+def readiness_debt(root: Path) -> dict:
+    """The readiness debt of every spec directory, for the delivery dashboard (PIPE-READINESS-R005)."""
+    specs = {}
+    for d in _spec_dirs(root):
+        found = readiness.check_readiness(d)
+        rows = {s for k, s in map(readiness.subject, found) if k == "row"}
+        other = sum(readiness.subject(f)[0] != "row" for f in found)
+        if found:
+            specs[d.name] = {"rows": len(rows), "spec_level": other}
+    return {
+        "version": 1,
+        "specs": len(_spec_dirs(root)),
+        "non_conforming": len(specs),
+        "rows": sum(s["rows"] for s in specs.values()),
+        "spec_level": sum(s["spec_level"] for s in specs.values()),
+        "by_spec": specs,
+    }
 
 
 def check_spec(
@@ -237,7 +298,7 @@ def check_spec(
     texts = {n: _read(spec_dir / n) for n in ("spec.md", "requirements.md")}
     found += narrative.check_markers(spec_dir, texts)
     found += check_touched_rules(spec_dir, root, touched or set(), bindings, base_ref)
-    found += check_readiness(spec_dir, root, touched or set())
+    found += check_readiness(spec_dir, root, touched or set(), base_ref)
     if spec_id:
         found += check_id(spec_dir, spec_id)
     found += check_tombstones(spec_dir)
@@ -327,8 +388,18 @@ def main(argv: list[str]) -> int:
         default=None,
         help="revision the change is measured against (default: the pushed-over ref, then origin/main)",
     )
+    parser.add_argument(
+        "--readiness-debt",
+        type=Path,
+        default=None,
+        help="write the readiness debt of every spec directory as JSON to this path and exit",
+    )
     args = parser.parse_args(argv)
     root = repo_root(args.root)
+    if args.readiness_debt:
+        args.readiness_debt.parent.mkdir(parents=True, exist_ok=True)
+        args.readiness_debt.write_text(json.dumps(readiness_debt(root), indent=2) + "\n", encoding="utf-8")
+        return 0
     index = _read(root / "specs" / "README.md")
     dirs = _spec_dirs(root)
     touched = narrative.touched_paths(root, args.base)
@@ -347,7 +418,7 @@ def main(argv: list[str]) -> int:
     ]
     if dirs:
         found += [f"spec-standard: {m}" for m in narrative.check_constitution(root)]
-    advisory = (ADVISORY_TAG, STAGED_TAG, CONSTITUTION_MARK, dependencies.WARNING_MARK) + (
+    advisory = (ADVISORY_TAG, STAGED_TAG, DEBT_TAG, CONSTITUTION_MARK, dependencies.WARNING_MARK) + (
         () if args.tombstones else (TOMBSTONE,)
     )
     findings = [f for f in found if not any(mark in f for mark in advisory)]

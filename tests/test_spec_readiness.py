@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import datetime
+import json
 from pathlib import Path
 
 import pytest
 
-from pipelines_hooks.specs import readiness, standard
+from pipelines_hooks.specs import narrative, readiness, standard
+from scripts.spec_dashboard_render import readiness_debt_text
+from tests.spec_dashboard_fixtures import run
 
 ROW = (
     "| `X-A-R001` | **Answer.** Trigger: When a caller asks. Outcome: the answer is returned. Refuses: BAD_INPUT. "
@@ -204,21 +207,136 @@ def test_row_without_depends_fails(tmp_path: Path) -> None:
     assert _ids(spec) == ["READY-DEPENDS"]
 
 
-def test_touched_spec_blocks_and_untouched_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+ROW2 = (
+    "| `X-A-R002` | **Log it.** Outcome: the call is logged. Refuses: none. "
+    "Caller chain: `a.py:run` to `c.py:log`. Shape: add `log` in `c.py`. Depends: none. | `tests/t.py::test_b` |\n"
+)
+
+
+def test_edited_row_blocks_and_untouched_row_reports(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # spec: PIPE-READINESS-R002
-    spec = _spec(tmp_path, **{"research.md": RESEARCH.replace("Status: decided D-1", "Status: open")})
-    monkeypatch.setenv(standard.READINESS_ENV, "1")
-    touched = {"specs/a/research.md"}
-    blocking = standard.check_readiness(spec, tmp_path, touched)
-    assert blocking and not any(standard.ADVISORY_TAG in f or standard.STAGED_TAG in f for f in blocking)
-    assert all(standard.ADVISORY_TAG in f for f in standard.check_readiness(spec, tmp_path, set()))
-    monkeypatch.setenv(standard.READINESS_ENV, "0")
-    assert standard.READINESS_BLOCKING_FROM > datetime.date(2026, 11, 1)
-    staged = standard.check_readiness(spec, tmp_path, touched)
-    after = datetime.date.today() >= standard.READINESS_BLOCKING_FROM
-    assert all((standard.STAGED_TAG in f) != after for f in staged)
-    found = [f"spec-standard: specs/a: {m}" for m in blocking + ["x"]]
-    assert "1 of 1 spec(s) non-conforming" in standard.readiness_summary(tmp_path, [spec], found)
+    monkeypatch.setattr(standard, "readiness_blocking", lambda: True)
+    row1 = ROW.replace("Refuses: BAD_INPUT.", "Refuses: BAD_INPUT. Per A-1.")
+    research = RESEARCH.replace("Status: resolved-by-fact `a.py:12`", "Status: open")
+    spec = _spec(
+        tmp_path, **{"requirements.md": FILES["requirements.md"].replace(ROW, row1 + ROW2), "research.md": research}
+    )
+    edited_r002 = standard.check_readiness(spec, tmp_path, set(), edited=({"X-A-R002"}, set(), False))
+    blocking = [f for f in edited_r002 if standard.DEBT_TAG not in f]
+    assert blocking and all("X-A-R002" in f for f in blocking)
+    assert any(f.startswith("READY-ASSUMPTION-OPEN") and standard.DEBT_TAG in f for f in edited_r002)
+    edited_r001 = standard.check_readiness(spec, tmp_path, set(), edited=({"X-A-R001"}, set(), False))
+    reached = [f for f in edited_r001 if standard.DEBT_TAG not in f]
+    assert [f.split()[0] for f in reached] == ["READY-ASSUMPTION-OPEN"]
+    item = standard.check_readiness(spec, tmp_path, set(), edited=(set(), {"A-1"}, False))
+    assert [f.split()[0] for f in item if standard.DEBT_TAG not in f] == ["READY-ASSUMPTION-OPEN"]
+    untouched = standard.check_readiness(spec, tmp_path, set(), edited=(set(), set(), False))
+    assert untouched and all(standard.DEBT_TAG in f for f in untouched)
+    new = standard.check_readiness(spec, tmp_path, set(), edited=(set(), set(), True))
+    assert new and not any(standard.DEBT_TAG in f for f in new)
+    monkeypatch.setattr(standard, "readiness_blocking", lambda: False)
+    staged = standard.check_readiness(spec, tmp_path, set(), edited=({"X-A-R002"}, set(), False))
+    assert all((standard.STAGED_TAG in f) != (standard.DEBT_TAG in f) for f in staged)
+    assert standard.READINESS_BLOCKING_FROM == datetime.date(2026, 12, 15)
+
+
+def _commit_all(root: Path) -> None:
+    run(root, "init", "-q", "-b", "main")
+    run(root, "config", "user.name", "Fixture")
+    run(root, "config", "user.email", "fixture@example.com")
+    run(root, "add", "specs")
+    run(root, "commit", "-q", "-m", "base")
+
+
+def test_edited_rows_and_items_come_from_the_diff(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R002
+    spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"] + ROW2})
+    _commit_all(tmp_path)
+    req = spec / "requirements.md"
+    req.write_text(
+        req.read_text()
+        .replace("**Answer.**", "**Answer now.**")
+        .replace("Shape: add `log` in `c.py`. Depends: none.", "Shape: add `log` in `c.py`. Depends: X-A-R001.")
+    )
+    research = spec / "research.md"
+    research.write_text(
+        research.read_text().replace(
+            "- A-2: Callers", "- A-3: New one. Status: decided D-1. Decision: x.\n- A-2: Callers"
+        )
+    )
+    touched = {"specs/a/requirements.md", "specs/a/research.md"}
+    rows, items, new = narrative.edited_readiness(tmp_path, spec, touched, "HEAD")
+    # A Depends:-only edit (X-A-R002) is an edit of the row too (owner decision D23).
+    assert (rows, items, new) == ({"X-A-R001", "X-A-R002"}, {"A-3"}, False)
+    lines = req.read_text().splitlines(keepends=True)
+    moved = [line for line in lines if "X-A-R002" not in line]
+    moved.insert(moved.index(next(line for line in moved if "X-A-R001" in line)), lines[-1])
+    req.write_text("".join(moved))
+    run(tmp_path, "add", "specs")
+    run(tmp_path, "commit", "-q", "-m", "edit")
+    req.write_text("".join(lines))
+    # A row line that only moved is no edit.
+    assert narrative.edited_readiness(tmp_path, spec, touched, "HEAD")[0] == set()
+    fresh = tmp_path / "specs" / "b"
+    fresh.mkdir()
+    (fresh / "requirements.md").write_text(FILES["requirements.md"])
+    assert narrative.edited_readiness(tmp_path, fresh, {"specs/b/requirements.md"}, "HEAD")[2] is True
+    assert narrative.edited_readiness(tmp_path, spec, set(), "HEAD") == (set(), set(), False)
+
+
+def test_row_citing_missing_research_item_fails(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.13
+    row = ROW.replace("Refuses: BAD_INPUT.", "Refuses: BAD_INPUT. See A-7 and D-1.")
+    spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"].replace(ROW, row)})
+    found = readiness.check_readiness(spec)
+    assert found == ["READY-RESEARCH-REF X-A-R001 requirements.md: cites A-7, which research.md does not hold"]
+    assert readiness.subject(found[0]) == ("row", "X-A-R001")
+    assert readiness.subject("READY-CONTRA-OPEN research.md: C-1 has no resolution") == ("item", "C-1")
+    assert readiness.subject("READY-SECTION research.md: missing section '## Review'") == ("spec", "")
+    # An item-shaped literal inside a code span is no citation.
+    assert readiness.cited_items("Refuses: none. See A-2 for `order=A-1001`.") == {"A-2"}
+
+
+def test_summary_prints_debt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # spec: PIPE-READINESS-R004
+    monkeypatch.setattr(standard, "readiness_blocking", lambda: True)
+    spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"] + ROW2})
+    found = [
+        f"spec-standard: specs/a: {m}"
+        for m in standard.check_readiness(spec, tmp_path, set(), edited=(set(), set(), False))
+    ]
+    line = standard.readiness_summary(tmp_path, [spec], found)
+    assert "1 of 1 spec(s) non-conforming; debt 1 row(s) and 0 spec-level finding(s); 0 finding(s)" in line
+    found = [
+        f"spec-standard: specs/a: {m}"
+        for m in standard.check_readiness(spec, tmp_path, set(), edited=({"X-A-R002"}, set(), False))
+    ]
+    assert "debt 0 row(s)" in standard.readiness_summary(tmp_path, [spec], found)
+
+
+def test_debt_report_feeds_the_dashboard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # spec: PIPE-READINESS-R005
+    _spec(tmp_path, **{"requirements.md": FILES["requirements.md"] + ROW2})
+    (tmp_path / "specs" / "a" / "spec.md").write_text("# X-A — A\n")
+    debt = standard.readiness_debt(tmp_path)
+    assert (debt["specs"], debt["non_conforming"], debt["rows"]) == (1, 1, 1)
+    assert debt["by_spec"]["a"]["rows"] == 1
+    assert readiness_debt_text(debt) == "1 rows and 0 spec-level findings in 1 of 1 specs"
+    assert readiness_debt_text(None) == "not measured"
+    out = tmp_path / "out" / "debt.json"
+    _commit_all(tmp_path)
+    assert standard.main(["--root", str(tmp_path), "--readiness-debt", str(out)]) == 0
+    assert json.loads(out.read_text())["rows"] == 1
+    from argparse import Namespace
+
+    from scripts import spec_dashboard
+    from scripts.spec_dashboard_render import render
+
+    monkeypatch.setattr(spec_dashboard, "github_snapshot", lambda *_: {})
+    args = Namespace(repository="a/b", readiness_debt=out)
+    snapshot = spec_dashboard.create_snapshot(args, tmp_path, {"sources": [{"glob": "specs/*/status.json"}]})
+    assert snapshot["readiness_debt"]["rows"] == 1
+    assert "1 rows and 0 spec-level findings in 1 of 1 specs" in render(snapshot)
 
 
 def test_skeleton_has_every_section() -> None:

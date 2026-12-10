@@ -180,6 +180,67 @@ def _substantive_lines(root: Path, base: str, path: str, added: list[str]) -> li
     return out
 
 
+#: A research item a change adds or edits: a bullet that starts with (or, for a scope line, names) ``X-n``.
+_ITEM_LINE_RE = re.compile(r"^\s*[-*]\s*(?:[a-z-]+:\s*)?([ACDR]-\d+)\b")
+
+
+def _added_lines(root: Path, resolved: str | None, path: str) -> tuple[list[str], bool]:
+    """Lines the change adds to ``path`` and whether the base holds the file (no base: the whole file is added)."""
+    if resolved:
+        try:
+            git_text(root, ("cat-file", "-e", f"{resolved}:{path}"))
+        except CannotRun:
+            pass
+        else:
+            diff = git_text(root, ("diff", "-U0", resolved, "--", path))
+            return [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")], True
+    try:
+        return (root / path).read_text(encoding="utf-8").splitlines(), False
+    except (OSError, UnicodeError):
+        return [], False
+
+
+def _moved_lines_dropped(root: Path, base: str, path: str, added: list[str]) -> list[str]:
+    """Added lines minus those the base already holds word for word: a moved line is not an edit."""
+    try:
+        before = {" ".join(line.split()) for line in git_text(root, ("show", f"{base}:{path}")).splitlines()}
+    except CannotRun:
+        return added
+    return [line for line in added if " ".join(line.split()) not in before]
+
+
+def edited_readiness(
+    root: Path, spec_dir: Path, touched: set[str], base: str | None = None
+) -> tuple[set[str], set[str], bool]:
+    """The rows and research items a change adds or edits, and whether ``requirements.md`` is new.
+
+    A row counts when its own ``requirements.md`` line is added or edited, its ``Depends:`` clause included
+    (owner decision D23 names no exemption); a line that only moved does not count. An item counts when its
+    ``research.md`` line is added or edited.
+    """
+    prefix = spec_dir.resolve().relative_to(root.resolve()).as_posix() + "/"
+    req, res = prefix + "requirements.md", prefix + "research.md"
+    if req not in touched and res not in touched:
+        return set(), set(), False
+    try:
+        resolved = upstream_base(root, base)
+    except CannotRun:
+        resolved = None
+    rows: set[str] = set()
+    new = False
+    if req in touched:
+        added, in_base = _added_lines(root, resolved, req)
+        new = not in_base
+        if in_base and resolved:
+            added = _moved_lines_dropped(root, resolved, req, added)
+        rows = {m.group(1) for line in added if (m := FIRST_CELL_RE.match(line))}
+    items: set[str] = set()
+    if res in touched:
+        added, _ = _added_lines(root, resolved, res)
+        items = {m.group(1) for line in added if (m := _ITEM_LINE_RE.match(line))}
+    return rows, items, new
+
+
 def added_row_ids(root: Path, spec_dir: Path, touched: set[str], base: str | None = None) -> set[str]:
     """Row IDs on lines the change adds to this spec directory (a whole file when it is new or has no base)."""
     prefix = spec_dir.resolve().relative_to(root.resolve()).as_posix() + "/"

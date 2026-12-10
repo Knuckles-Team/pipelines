@@ -81,6 +81,7 @@ def argument_parser():
     parser.add_argument("--config", type=Path, default=Path(".config/spec-dashboard.json"))
     parser.add_argument("--output", type=Path, default=Path("site/spec-delivery"))
     parser.add_argument("--repository", required=True)
+    parser.add_argument("--readiness-debt", type=Path, default=None, help="readiness debt JSON from spec-standard")
     return parser
 
 
@@ -111,6 +112,9 @@ def create_snapshot(args, root, config):
         "github": github_snapshot(args.repository, os.environ.get("GITHUB_TOKEN")),
     }
     enrich_records(root, snapshot)
+    debt = getattr(args, "readiness_debt", None)
+    if debt is not None and debt.is_file():
+        snapshot["readiness_debt"] = json.loads(debt.read_text(encoding="utf-8"))
     return snapshot
 
 

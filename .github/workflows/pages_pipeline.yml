@@ -291,6 +291,9 @@ jobs:
         run: |
           set -euo pipefail
           python -c 'import sys; from pathlib import Path; from pipelines_hooks.specs.generator import generate, render; [p.write_text(render(d), encoding="utf-8") for p, d in generate(Path.cwd(), "HEAD").items()]'
+          # PIPE-READINESS-R005: the readiness debt the gate counts, shown on the delivery dashboard.
+          python -c 'import sys; from pipelines_hooks.specs.standard import main; sys.exit(main(sys.argv[1:]))' \
+            --readiness-debt "$RUNNER_TEMP/readiness-debt.json"
 
       - name: Build spec delivery snapshot
         if: inputs.spec_dashboard_enabled
@@ -301,7 +304,8 @@ jobs:
           set -euo pipefail
           python .pipeline-contract/scripts/spec_dashboard.py \
             --root "$GITHUB_WORKSPACE" --config "$DASHBOARD_CONFIG" \
-            --output site/spec-delivery --repository "$GITHUB_REPOSITORY"
+            --output site/spec-delivery --repository "$GITHUB_REPOSITORY" \
+            --readiness-debt "$RUNNER_TEMP/readiness-debt.json"
 
       - name: Build architecture explorer
         if: steps.explorer.outputs.enabled == 'true'

@@ -8,7 +8,7 @@ Public provenance: the [spec standard](../../reference/spec-standard.md) section
 Component: Spec standard
 Part: pipelines.gates.valid — Shared validation
 
-Code: ../../pipelines_hooks/specs/readiness.py ../../pipelines_hooks/specs/standard.py
+Code: ../../pipelines_hooks/specs/readiness.py ../../pipelines_hooks/specs/standard.py ../../pipelines_hooks/specs/narrative.py ../../scripts/spec_dashboard_render.py
 
 ## User Scenarios & Testing
 
@@ -21,14 +21,15 @@ An author of any repository follows one fixed formula: ground the change, shape 
 1. **Given** a spec with all six research sections, a full matrix and rows of the readiness shape, **When** `pipelines-hook spec-standard` runs, **Then** it prints no `READY-` finding for that spec.
 2. **Given** a spec whose `research.md` has an open assumption, **When** the gate runs, **Then** it prints `READY-ASSUMPTION-OPEN` naming the spec and the `A-n` entry.
 
-### User Story 2 - A maintainer sees the debt and a touched spec must conform (Priority: P1)
+### User Story 2 - A maintainer sees the debt and every edited row must conform (Priority: P1)
 
-A maintainer wants every repository to print how many spec directories do not conform, and wants a change that touches a spec directory to leave it conforming, so that debt is exposed and never grandfathered.
+A maintainer wants every repository to print its readiness debt, and wants every row a change adds or edits to be fully ready, so that debt is exposed, shrinks with each edit and never grows.
 
 **Acceptance Scenarios**:
 
-1. **Given** a repository with ten spec directories of which four do not conform, **When** the gate runs, **Then** it prints `4 of 10 spec(s) non-conforming` for that repository and exits by the blocking rule.
-2. **Given** a change that edits one file of a non-conforming spec directory after the blocking date, **When** the gate runs, **Then** every readiness finding of that directory fails and the other directories print with `ADV`.
+1. **Given** a repository with ten spec directories of which four do not conform, **When** the gate runs, **Then** it prints `4 of 10 spec(s) non-conforming` with the debt row count and the debt spec-level count.
+2. **Given** a change that edits one row of a non-conforming spec after the blocking date, **When** the gate runs, **Then** the findings of that row and of the research items it cites fail, and every other finding prints with `ADV` as debt.
+3. **Given** the pages workflow of a repository, **When** it builds the spec delivery dashboard, **Then** the title block shows the readiness debt.
 
 ### Edge Cases
 
@@ -41,13 +42,14 @@ A maintainer wants every repository to print how many spec directories do not co
 
 - **FR-001**: The six research sections exist, are non-empty and are structurally valid. Rows: `PIPE-READINESS-R001.1`, `PIPE-READINESS-R001.2`, `PIPE-READINESS-R001.3`, `PIPE-READINESS-R001.4`, `PIPE-READINESS-R001.5`, `PIPE-READINESS-R001.6`, `PIPE-READINESS-R001.7`.
 - **FR-002**: Every row has a matrix line, a test-spec entry, the readiness shape, a `Depends:` clause and, for a lifecycle, a state machine. Rows: `PIPE-READINESS-R001.8`, `PIPE-READINESS-R001.9`, `PIPE-READINESS-R001.10`, `PIPE-READINESS-R001.11`, `PIPE-READINESS-R001.12`.
-- **FR-003**: Rollout is staged and then blocking for a touched spec directory, with no baseline. Rows: `PIPE-READINESS-R002`.
+- **FR-003**: Rollout is staged and then blocking for the rows and research items a change reaches, with no baseline. A row cites only research items that exist. Rows: `PIPE-READINESS-R002`, `PIPE-READINESS-R001.13`.
 - **FR-004**: The skeleton for `research.md` is published. Rows: `PIPE-READINESS-R003`.
+- **FR-005**: Every run prints the readiness debt, and the delivery dashboard shows it. Rows: `PIPE-READINESS-R004`, `PIPE-READINESS-R005`.
 
 ## Success Criteria
 
 - **SC-001**: The conforming fixture is clean and each single defect yields exactly one named finding. Rows: `PIPE-READINESS-R001.1`.
-- **SC-002**: The per-repository count of non-conforming specs prints on every run. Rows: `PIPE-READINESS-R002`.
+- **SC-002**: The per-repository debt prints on every run and on the dashboard. Rows: `PIPE-READINESS-R004`, `PIPE-READINESS-R005`.
 
 ## Assumptions
 

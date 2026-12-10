@@ -1,8 +1,10 @@
 """spec-readiness: a spec is READY when it is thick (PIPE-READINESS, reference/spec-standard.md "Spec readiness").
 
 Deterministic, structural checks over one spec directory. Every finding starts with a stable
-hook ID (``READY-*``) and names the row or section it concerns. The caller (``standard.py``)
-makes a finding blocking for a touched spec directory and advisory for an untouched one.
+hook ID (``READY-*``) and names the row, research item or section it concerns (``subject``). The
+caller (``standard.py``) blocks the findings of the rows a change adds or edits, of the research
+items those rows cite and of the research items the change edits; every other finding is readiness
+debt, printed as a count and never hidden.
 """
 
 from __future__ import annotations
@@ -55,6 +57,12 @@ ASSUMPTION_RE = re.compile(r"^[-*]\s*(A-\d+)\b[:.]?\s*(.*)$")
 STATUS_RE = re.compile(r"\bStatus:\s*(open\b|resolved-by-fact(?:\s+`[^`]+`|\s+[^\s.;]+)?|decided\s+D-\d+)", re.I)
 DECISION_RE = re.compile(r"\bDecision:\s*(\S.*)")
 PLACEHOLDER_RE = re.compile(r"^\W*(?:tbd|todo|\[.*\])\W*$", re.I)
+#: A research item a row may cite: an assumption, contradiction, decision or review finding.
+ITEM_RE = re.compile(r"(?<![\w-])([ACDR]-\d+)\b")
+#: A code span: an item-shaped token inside one is a literal (an order ID, a value), not a citation.
+CODE_SPAN_RE = re.compile(r"`[^`]*`")
+#: The research item a finding concerns, as it prints after ``research.md:``.
+ITEM_SUBJECT_RE = re.compile(r"research\.md: ([ACR]-\d+)\b")
 
 
 def _section(text: str, heading: str) -> list[str] | None:
@@ -220,6 +228,8 @@ def _matrix(test_spec: str) -> dict[str, list[str]] | None:
 
 def _check_matrix(test_spec: str, leaves: list[str], rows: set[str]) -> list[str]:
     table = _matrix(test_spec)
+    if table is None and leaves:
+        return [f"READY-FM-MISSING {rid} test-spec.md: no section '## {FM_HEADING}' to hold its line" for rid in leaves]
     if table is None:
         return [f"READY-FM-MISSING test-spec.md: missing section '## {FM_HEADING}' (one table row per requirement row)"]
     out = []
@@ -292,6 +302,29 @@ def _lifecycle(rid: str, name: str, data_model: str) -> list[str]:
     return out
 
 
+def cited_items(row_text: str) -> set[str]:
+    """The research items (``A-n``, ``C-n``, ``D-n``, ``R-n``) one row line names outside its code spans."""
+    return set(ITEM_RE.findall(CODE_SPAN_RE.sub(" ", row_text)))
+
+
+def _check_research_refs(leaf: list[tuple[str, str]], research: str) -> list[str]:
+    held = set(ITEM_RE.findall(research))
+    return [
+        f"READY-RESEARCH-REF {rid} requirements.md: cites {item}, which research.md does not hold"
+        for rid, text in leaf
+        for item in sorted(cited_items(text) - held)
+    ]
+
+
+def subject(finding: str) -> tuple[str, str]:
+    """What a finding concerns: ``("row", ID)``, ``("item", "A-1")`` or ``("spec", "")``."""
+    parts = finding.split(maxsplit=2)
+    if len(parts) > 1 and ROW_ID_RE.fullmatch(parts[1]):
+        return ("row", parts[1])
+    item = ITEM_SUBJECT_RE.search(finding)
+    return ("item", item.group(1)) if item else ("spec", "")
+
+
 def check_readiness(spec_dir: Path, rows: set[str] | None = None) -> list[str]:
     """Every readiness finding for one spec directory (hook ID first, then subject and message)."""
 
@@ -309,4 +342,5 @@ def check_readiness(spec_dir: Path, rows: set[str] | None = None) -> list[str]:
     out += _check_matrix(read("test-spec.md"), leaves, active)
     out += _check_tests(read("test-spec.md"), leaves)
     out += _check_row_shape(leaf, read("data-model.md"))
+    out += _check_research_refs(leaf, read("research.md"))
     return out

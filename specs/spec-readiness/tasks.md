@@ -12,5 +12,8 @@
 - [ ] T010 PIPE-READINESS-R001.10 Implement and bind `test_row_shape_fails`.
 - [ ] T011 PIPE-READINESS-R001.11 Implement and bind `test_lifecycle_without_state_machine_fails`.
 - [ ] T012 PIPE-READINESS-R001.12 Implement and bind `test_row_without_depends_fails`.
-- [ ] T013 PIPE-READINESS-R002 Implement and bind `test_touched_spec_blocks_and_untouched_reports`.
+- [ ] T013 PIPE-READINESS-R002 Implement and bind `test_edited_row_blocks_and_untouched_row_reports` and `test_edited_rows_and_items_come_from_the_diff`.
 - [ ] T014 PIPE-READINESS-R003 Implement and bind `test_skeleton_has_every_section`.
+- [ ] T015 PIPE-READINESS-R001.13 Implement and bind `test_row_citing_missing_research_item_fails`.
+- [ ] T016 PIPE-READINESS-R004 Implement and bind `test_summary_prints_debt`.
+- [ ] T017 PIPE-READINESS-R005 Implement and bind `test_debt_report_feeds_the_dashboard`.

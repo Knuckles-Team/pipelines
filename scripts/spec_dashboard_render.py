@@ -31,6 +31,16 @@ def source_pattern(records):
     return ", ".join(patterns) or "no status files"
 
 
+def readiness_debt_text(debt):
+    """The readiness debt the gate counts but does not block (PIPE-READINESS-R005)."""
+    if not debt:
+        return "not measured"
+    return (
+        f"{debt['rows']} rows and {debt['spec_level']} spec-level findings "
+        f"in {debt['non_conforming']} of {debt['specs']} specs"
+    )
+
+
 def title_block(snapshot):
     repository, revision = snapshot["repository"], snapshot["revision"]
     commit = safe_link(f"https://github.com/{repository}/commit/{revision}", revision[:12])
@@ -40,6 +50,7 @@ def title_block(snapshot):
         ("", "Commit", '<span class="mono">' + commit + "</span>"),
         ("", "Captured (UTC)", '<span class="mono">' + html.escape(snapshot["captured_at"][:19]) + "</span>"),
         ("", "Snapshot", '<a href="snapshot.json">snapshot.json</a> (v1)'),
+        ("", "Readiness debt", html.escape(readiness_debt_text(snapshot.get("readiness_debt")))),
         ("", "Source", '<span class="mono">' + html.escape(source_pattern(snapshot["records"])) + "</span>"),
         ("", "Sheet", "1 of 1"),
     ]
