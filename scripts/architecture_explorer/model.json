@@ -140,6 +140,18 @@
    "eg",
    "ontology",
    "dependsOn"
+  ],
+  [
+   "people",
+   "understory",
+   "mobile",
+   "serves"
+  ],
+  [
+   "understory",
+   "arbora",
+   "A2A / REST",
+   "serves"
   ]
  ],
  "children": [
@@ -213,6 +225,16 @@
    "band": 1
   },
   {
+   "id": "understory",
+   "label": "Understory",
+   "role": "Mobile app",
+   "desc": "understory is the Android and iOS app of the ecosystem. It reads and acts only through Arbora's served operations, as the other front ends do.",
+   "code": [],
+   "repo": "understory",
+   "layer": "entry",
+   "band": 1
+  },
+  {
    "id": "city",
    "label": "Arbora City",
    "role": "Ecosystem City",
@@ -280,7 +302,7 @@
   {
    "id": "connectors",
    "label": "Connector Fleet",
-   "role": "84 Connectors in 8 Domains",
+   "role": "101 Connectors in 9 Domains",
    "layer": "source",
    "desc": "The connector fleet holds one connector per external system. Each connector serves one tool per API operation through the Arbora multiplexer and ingests records through the SDK. Each connector depends on the SDK only.",
    "links": [
@@ -291,7 +313,7 @@
     {
      "id": "conn.media",
      "label": "Media and entertainment",
-     "role": "10 connectors",
+     "role": "12 connectors",
      "desc": "These connectors manage media libraries, downloads, streams and transcripts. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -448,13 +470,26 @@
         "sdk",
         "ar.mcp.mux"
        ]
+      },
+      {
+       "id": "conn.media.blender-connector",
+       "label": "blender-connector",
+       "role": "connector",
+       "repo": "blender-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The blender-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
       }
      ]
     },
     {
      "id": "conn.infra",
      "label": "Infrastructure and DevOps",
-     "role": "18 connectors",
+     "role": "20 connectors",
      "desc": "These connectors operate hosts, containers, networks, code hosting and monitoring. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -719,6 +754,19 @@
        "code": [],
        "layer": "source",
        "desc": "The uptime-kuma-agent connector reaches one external system. It serves 89 operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.infra.cloudflare-mcp",
+       "label": "cloudflare-mcp",
+       "role": "connector",
+       "repo": "cloudflare-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The cloudflare-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
@@ -1563,6 +1611,184 @@
        ]
       }
      ]
+    },
+    {
+     "id": "conn.world",
+     "label": "World data and live feeds",
+     "role": "13 connectors",
+     "desc": "These connectors read open world data: air quality, weather, earth observation, seismic and wildfire events, ships, aircraft, transit, orbits and launches, news events, public cameras and bundled infrastructure catalogs. Each one depends on the SDK and is served through the multiplexer.",
+     "layer": "source",
+     "children": [
+      {
+       "id": "conn.world.air-quality-mcp",
+       "label": "air-quality-mcp",
+       "role": "connector",
+       "repo": "air-quality-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The air-quality-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.earth-observation-mcp",
+       "label": "earth-observation-mcp",
+       "role": "connector",
+       "repo": "earth-observation-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The earth-observation-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.seismic-events-mcp",
+       "label": "seismic-events-mcp",
+       "role": "connector",
+       "repo": "seismic-events-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The seismic-events-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.wildfire-firms-mcp",
+       "label": "wildfire-firms-mcp",
+       "role": "connector",
+       "repo": "wildfire-firms-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The wildfire-firms-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.weather-observations-mcp",
+       "label": "weather-observations-mcp",
+       "role": "connector",
+       "repo": "weather-observations-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The weather-observations-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.maritime-ais-mcp",
+       "label": "maritime-ais-mcp",
+       "role": "connector",
+       "repo": "maritime-ais-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The maritime-ais-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.transit-mobility-mcp",
+       "label": "transit-mobility-mcp",
+       "role": "connector",
+       "repo": "transit-mobility-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The transit-mobility-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.flight-sources-mcp",
+       "label": "flight-sources-mcp",
+       "role": "connector",
+       "repo": "flight-sources-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The flight-sources-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.orbital-catalog-mcp",
+       "label": "orbital-catalog-mcp",
+       "role": "connector",
+       "repo": "orbital-catalog-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The orbital-catalog-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.launches-mcp",
+       "label": "launches-mcp",
+       "role": "connector",
+       "repo": "launches-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The launches-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.geo-news-mcp",
+       "label": "geo-news-mcp",
+       "role": "connector",
+       "repo": "geo-news-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The geo-news-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.public-cameras-mcp",
+       "label": "public-cameras-mcp",
+       "role": "connector",
+       "repo": "public-cameras-mcp",
+       "code": [],
+       "layer": "source",
+       "desc": "The public-cameras-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.static-infra-content",
+       "label": "static-infra-content",
+       "role": "connector",
+       "repo": "static-infra-content",
+       "code": [],
+       "layer": "source",
+       "desc": "The static-infra-content connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      }
+     ]
     }
    ],
    "band": 5,
@@ -1714,6 +1940,12 @@
     1700,
     1110,
     300,
+    150
+   ],
+   "understory": [
+    2420,
+    290,
+    320,
     150
    ]
   },
@@ -2126,6 +2358,25 @@
     "lp": [
      1850,
      1295
+    ]
+   },
+   {
+    "from": "understory",
+    "to": "arbora",
+    "label": "A2A / REST",
+    "pts": [
+     [
+      2580,
+      440
+     ],
+     [
+      2580,
+      750
+     ]
+    ],
+    "lp": [
+     2580,
+     480
     ]
    }
   ],

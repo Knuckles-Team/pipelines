@@ -11,7 +11,8 @@
   "universal-skills": "skills",
   "skill-graphs": "skillgraphs",
   "axil": "geniusbot",
-  "arbora-city": "city"
+  "arbora-city": "city",
+  "understory": "understory"
  },
  "repositories": [
   {
@@ -595,6 +596,102 @@
    "slug": "world-reference-mcp",
    "local": "agent-packages/agents/world-reference-mcp",
    "kind": "connector"
+  },
+  {
+   "name": "air-quality-mcp",
+   "slug": "air-quality-mcp",
+   "local": "arbora/connectors/air-quality-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "earth-observation-mcp",
+   "slug": "earth-observation-mcp",
+   "local": "arbora/connectors/earth-observation-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "seismic-events-mcp",
+   "slug": "seismic-events-mcp",
+   "local": "arbora/connectors/seismic-events-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "wildfire-firms-mcp",
+   "slug": "wildfire-firms-mcp",
+   "local": "arbora/connectors/wildfire-firms-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "weather-observations-mcp",
+   "slug": "weather-observations-mcp",
+   "local": "arbora/connectors/weather-observations-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "maritime-ais-mcp",
+   "slug": "maritime-ais-mcp",
+   "local": "arbora/connectors/maritime-ais-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "transit-mobility-mcp",
+   "slug": "transit-mobility-mcp",
+   "local": "arbora/connectors/transit-mobility-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "flight-sources-mcp",
+   "slug": "flight-sources-mcp",
+   "local": "arbora/connectors/flight-sources-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "orbital-catalog-mcp",
+   "slug": "orbital-catalog-mcp",
+   "local": "arbora/connectors/orbital-catalog-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "launches-mcp",
+   "slug": "launches-mcp",
+   "local": "arbora/connectors/launches-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "geo-news-mcp",
+   "slug": "geo-news-mcp",
+   "local": "arbora/connectors/geo-news-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "public-cameras-mcp",
+   "slug": "public-cameras-mcp",
+   "local": "arbora/connectors/public-cameras-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "static-infra-content",
+   "slug": "static-infra-content",
+   "local": "arbora/connectors/static-infra-content",
+   "kind": "connector"
+  },
+  {
+   "name": "cloudflare-mcp",
+   "slug": "cloudflare-mcp",
+   "local": "arbora/connectors/cloudflare-mcp",
+   "kind": "connector"
+  },
+  {
+   "name": "blender-connector",
+   "slug": "blender-connector",
+   "local": "arbora/connectors/blender-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "understory",
+   "slug": "understory",
+   "local": "arbora/connectors/understory",
+   "kind": "core"
   }
  ]
 }
