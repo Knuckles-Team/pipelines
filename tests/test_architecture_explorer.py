@@ -2742,3 +2742,24 @@ def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Pat
         assert f"<strong>{harness}</strong>" in strip and package in strip and command in strip
         assert f"Harness plugin, {harness}: package {package}, install with `{command}`" in llms
     assert explorer.PLUGINS_NOTE in strip and explorer.PLUGINS_NOTE in llms
+
+
+@pytest.mark.spec("PIPE-PAGES-R067")
+def test_fixed_layout_keeps_the_front_end_column_aligned() -> None:
+    model = json.loads((PKG / "model.json").read_text())
+    fixed = model["fixed_layout"]
+    boxes = fixed["kids"]
+    top = {child["id"] for child in model.get("children", [])} or set(boxes)
+    assert top <= set(boxes), f"children without a fixed_layout box: {sorted(top - set(boxes))}"
+    for _label, y0, y1 in fixed["bands"]:
+        inside = {n: b for n, b in boxes.items() if y0 <= b[1] + b[3] / 2 < y1}
+        names = sorted(inside)
+        for i, a in enumerate(names):
+            for b in names[i + 1 :]:
+                (ax, ay, aw, ah), (bx, by, bw, bh) = inside[a], inside[b]
+                apart = ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay
+                assert apart, f"{a} overlaps {b}"
+    front = [boxes[n] for n in ("webui", "geniusbot", "tui", "messaging", "understory")]
+    left, right = min(b[0] for b in front), max(b[0] + b[2] for b in front)
+    for name in ("arbora", "eg"):
+        assert (boxes[name][0], boxes[name][0] + boxes[name][2]) == (left, right), name
