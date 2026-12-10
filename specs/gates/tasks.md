@@ -214,7 +214,6 @@
 - [ ] T193 PIPE-GATES-R049.5 Evidence: print the proposal identity with both measurements.
 - [ ] T194 PIPE-GATES-R049.6 Hot-path proof: a planted decrease is rejected through the CLI.
 - [x] T195 PIPE-GATES-R060 A test or check step in a workflow never masks its failure.
-- [x] T196 PIPE-GATES-R061 Every spec directory has a node in the architecture model.
 - [ ] T197 PIPE-GATES-R062 A held pull request is never armed for auto-merge.
 - [ ] T198 PIPE-GATES-R063 A pull request never comes from a branch that already merged.
 - [ ] T199 PIPE-GATES-R064 Every unit of a multi-unit workspace builds and tests alone with the CI feature set.
@@ -296,9 +295,6 @@
 - [ ] T271 PIPE-GATES-R016.121 The compiled-skill freshness check is a `connector-standard` member.
 - [ ] T272 PIPE-GATES-R105 A shared workflow starts in every caller: no dangling needs, no withheld permission.
 - [ ] T273 PIPE-GATES-R106 One shared `complexity` hook reads `[tool.complexity]`; the two old ids are retired.
-- [ ] T274 PIPE-GATES-R061.1 Fail an unmapped spec family in the repository that adds it, with one matcher shared with the explorer build.
-- [ ] T275 PIPE-GATES-R061.2 Fail closed in CI and warn once locally when the architecture model cannot be fetched.
-- [ ] T333 PIPE-GATES-R061.3 A spec that declares its Part: needs no node claim.
 - [ ] T292 PIPE-GATES-R107 A release of arbora requires a measured first-try pass rate on the reference model profile (rollup).
 - [ ] T293 PIPE-GATES-R107.1 The gate reads a declared threshold and profile.
 - [ ] T294 PIPE-GATES-R107.2 No regression versus the last release.

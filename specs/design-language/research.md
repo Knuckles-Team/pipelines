@@ -9,7 +9,7 @@
 - Desktop surface: `axil/specs/desktop-client/requirements.md:37` (row `AXIL-CLIENT-R013`); `axil/design-system/tokens.json`; `axil/design-system/gen_qss.py`; `axil/qt/colors.py`.
 - City surface: `arbora-city/src/css/engine.css` (`.city-engine` tokens); `arbora-city/kit/style/style.json`; row `CITY-ACCESS-R001`.
 - Theme vending: `templates/mkdocs-theme/`; `scripts/sync_mkdocs_theme.py`; `tests/test_sync_mkdocs_theme.py:23`.
-- Explorer model: `scripts/architecture_explorer/model.json` (`pipe.pages` node); `scripts/architecture_explorer/spec_families.py:29`; `pipelines_hooks/specs/family_scope.py:32`; rows `PIPE-GATES-R061`, `PIPE-GATES-R061.1`.
+- Explorer model: `scripts/architecture_explorer/model.json` (`pipe.pages` node); `pipelines_hooks/specs/part_line.py`.
 - Gate wiring: `pipelines_hooks/cli.py:14` (`GATES`), `pipelines_hooks/cli.py:102` (`run_gate` exit mapping); `specs/ecosystem-pages-parity/contracts/coverage-admission.md` (the fetch-and-compare precedent).
 - Own-words rule: `pipelines_hooks/specs/third_party_names.toml` (no design-product term is listed; the rule is enforced by the spec-standard third-party check).
 - Readiness timing: `specs/spec-readiness/requirements.md` (rows `PIPE-READINESS-R001` to `PIPE-READINESS-R003`; advisory until 2026-12-15, then blocking for touched directories).

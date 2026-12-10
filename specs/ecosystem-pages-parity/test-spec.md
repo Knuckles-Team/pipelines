@@ -376,13 +376,13 @@ This test is planned; this documentation change does not implement it.
 | T-PIPE-PAGES-R058.6 | PIPE-PAGES-R058.6 | Run `tests/test_canopy_research.py::test_research_badge_and_drawer_list_in_a_browser`. |
 | T-PIPE-PAGES-R059 | PIPE-PAGES-R059 | Run `tests/test_pages_self_publish.py::test_a_rerun_deploy_uploads_and_deploys_its_own_attempt_artifact`. Upload and deploy use the same per-attempt artifact name. |
 | T-PIPE-PAGES-R060 | PIPE-PAGES-R060 | Run `tests/test_pages_self_publish.py::test_the_deploy_retries_once_and_fails_only_when_the_retry_fails`. The first deploy tolerates failure, the retry runs only after it failed, and the environment URL reads either step. |
-| T-PIPE-PAGES-R061 | PIPE-PAGES-R061 | Run `tests/test_architecture_explorer.py::test_arbora_city_is_a_core_front_end_part`. The part, its four children, its three edges, the registry entry and the fixed-layout box all exist, and the part has no code paths. |
+| T-PIPE-PAGES-R061 | PIPE-PAGES-R061 | Run `tests/test_architecture_explorer.py::test_every_registered_repository_has_a_part`. The registry entry and the top-level part exist, and the part has no code paths. |
 | T-PIPE-PAGES-R062 | PIPE-PAGES-R062 | Run `tests/test_architecture_story_render.py::test_a_prerequisite_graph_over_its_budget_is_deferred_with_a_recorded_reason`. A 12-row chain has no graph and the reason names the budget; the 2-row fixture has a graph and no reason. |
 | T-PIPE-PAGES-R063.1 | PIPE-PAGES-R063.1 | Run `tests/test_part_line.py::test_part_line_parses_id_and_optional_label` (planned). Declaration: one `Part:` line in each spec header. |
 | T-PIPE-PAGES-R063.2 | PIPE-PAGES-R063.2 | Run `tests/test_part_line.py::test_each_part_finding_is_reported_with_its_code` (planned). Gate: a spec without a valid part fails in its own repository, at commit. |
 | T-PIPE-PAGES-R063.3 | PIPE-PAGES-R063.3 | Run `tests/test_architecture_explorer.py::test_child_parts_come_from_part_lines_and_model_has_no_fam`. Build: child parts and placement come from the declarations. |
 | T-PIPE-PAGES-R063.4 | PIPE-PAGES-R063.4 | Run `tests/test_architecture_explorer.py::test_undeclared_family_places_on_its_repo_part_and_the_build_exits_zero`. Canopy never refuses for placement. |
-| T-PIPE-PAGES-R063.5 | PIPE-PAGES-R063.5 | Run `tests/test_emit_part_lines.py::test_each_claimed_family_gets_its_node_id_and_label` (planned). Migration: the current family claims move into the repositories, then the model drops them. |
+| T-PIPE-PAGES-R063.5 | PIPE-PAGES-R063.5 | Run `tests/test_architecture_explorer.py::test_child_parts_come_from_part_lines_and_rows_place_on_them`. |
 | T-PIPE-PAGES-R063.6 | PIPE-PAGES-R063.6 | Run `tests/test_part_line.py::test_spec_template_and_standard_define_the_part_line` (planned). Guidance: spec creation always declares a part. |
 | T-PIPE-PAGES-R064 | PIPE-PAGES-R064 | Run `tests/test_architecture_explorer.py::test_header_and_llms_txt_list_each_harness_plugin`. Canopy's header links the harness plugins. |
 | T-PIPE-PAGES-R065 | PIPE-PAGES-R065 | `tests/test_architecture_explorer.py::test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges`. |

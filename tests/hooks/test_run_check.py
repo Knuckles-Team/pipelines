@@ -123,7 +123,6 @@ def test_the_bundled_declarations_cover_the_tree_only_checks() -> None:
         "spec-trailers",
         "secret-history",
         "commit-identity-range",
-        "spec-family-coverage",
     } & set(BUNDLED)
 
 

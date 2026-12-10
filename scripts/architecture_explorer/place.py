@@ -1,7 +1,6 @@
 """Place every spec row on the deepest architecture node it belongs to.
 
-Order of evidence: the ``Part:`` declaration of the row's family (PIPE-PAGES-R063), the
-transitional ``fam`` claims of the model (until the R063.5 migration wave cuts them over),
+Order of evidence: the ``Part:`` declaration of the row's family (PIPE-PAGES-R063), then
 explicit ID rules (any part of the row's repository), title keywords, cited code paths
 (longest prefix), the placement of the parent row, requirement-text keywords, title
 keywords across the whole repository (a row filed under a sibling family still names its
@@ -16,7 +15,6 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-from pipelines_hooks.specs.family_scope import family_claims
 from pipelines_hooks.specs.part_line import PART_RE
 
 PATH_RE = re.compile(
@@ -92,32 +90,6 @@ def _group_key(kind: str, title: str) -> str | None:
     return match.group(1) if match else None
 
 
-def add_dynamic_groups(tree: Tree, rows: list[dict]) -> None:
-    """Create one child per connector rollup for families declared with ``dyn``."""
-    by_id = {r["id"]: r for r in rows}
-    for nid in list(tree.order):
-        node = tree.nodes[nid]
-        if not node.get("dyn"):
-            continue
-        groups: dict[str, set[str]] = defaultdict(set)
-        for row in rows:
-            if row["repo"] == node["repo"] and row.get("family_key", row["family"]) in node.get("fam", []):
-                root_id = row["id"].split(".")[0]
-                key = _group_key(node["dyn"], by_id.get(root_id, {}).get("title", ""))
-                if key:
-                    groups[key].add(root_id)
-        for key in sorted(groups):
-            slug = re.sub(r"[^a-z0-9]+", "-", key.lower()).strip("-")
-            child = {
-                "id": f"{nid}.{slug}",
-                "label": key,
-                "role": f"{len(groups[key])} rollup(s)",
-                "desc": f"The {key} rows for this part. Acceptance tests prove each answer.",
-                "ids": [re.escape(x) + r"(\.|$)" for x in sorted(groups[key])],
-            }
-            tree.add_child(nid, child)
-
-
 def add_declared_parts(tree: Tree, rows: list[dict]) -> None:
     """Create each repository's child parts from the union of its specs' ``Part:`` ids.
 
@@ -169,7 +141,6 @@ class Placer:
 
     def __init__(self, tree: Tree) -> None:
         self.tree = tree
-        self.home: dict[tuple[str, str], str] = {}
         self.repo_nodes: dict[str, list[str]] = defaultdict(list)
         self.repo_top: dict[str, str] = {}
         for nid in tree.order:
@@ -180,10 +151,6 @@ class Placer:
                 self.repo_nodes[node["repo"]].append(nid)
                 if node["level"] == 1:
                     self.repo_top.setdefault(node["repo"], nid)
-        # Transitional until the R063.5 migration wave: the model's fam claims stay until every
-        # scanned repository declares its parts; a declared Part: line always wins over a claim.
-        for repo, fam, nid in family_claims(tree.root):
-            self.home[(repo, fam)] = nid
         self.external = {nid for nid in tree.order if tree.nodes[nid].get("external")}
         self.sub = {nid: tree.subtree(nid) - self.external for nid in tree.nodes}
         self.placed: dict[str, str] = {}
@@ -204,9 +171,7 @@ class Placer:
             # A declaration that is not this repository's own part places nowhere: the row goes to
             # the repository's top-level part and joins the Unplaced list with its gate code (R063.4).
             return None
-        # Transitional until the R063.5 migration wave cuts the claims over: the model's fam claims
-        # place a family whose spec declares no part; a declared part never falls back to a claim.
-        return self.home.get((row["repo"], row.get("family_key", row["family"]))) or self.home.get((row["repo"], "*"))
+        return None
 
     @staticmethod
     def unplaced_code(row: dict) -> str:
@@ -263,9 +228,10 @@ class Placer:
         nodes = self.tree.nodes
         home = self._home(row)
         if home is None:
-            # No declaration and no transitional claim: the repository's top-level part carries the
-            # row and lists it under Unplaced; the build never refuses for placement (R063.4).
-            return self.repo_top.get(row["repo"]) or "root", "unplaced"
+            # No declaration: the repository's top-level part (else its only node) carries the row and
+            # lists it under Unplaced; the build never refuses for placement (R063.4).
+            nodes_of = self.repo_nodes.get(row["repo"]) or []
+            return self.repo_top.get(row["repo"]) or (nodes_of[0] if nodes_of else "root"), "unplaced"
         repo = set(self.repo_nodes[row["repo"]]) - self.external
         glob = {x for x in self.repo_nodes[row["repo"]] if nodes[x].get("glob") and x not in self.sub[home]}
         scope = [x for x in self.sub[home] if x != home]

@@ -247,7 +247,7 @@ A dependency-update bot's commit needs no `Spec:` trailer when it changes only d
 
 ## Registries keyed on spec directories
 
-A page, explorer model, index or dashboard that maps by spec directory name changes in the same pull request that adds, renames or removes a spec directory. A new directory with no entry fails the page build after the merge and blocks later changes to that page. *Gate*: the explorer-spec-families check (`PIPE-GATES-R061`) fails when a spec directory has no node in the architecture model.
+A page, explorer model, index or dashboard that maps by spec directory name changes in the same pull request that adds, renames or removes a spec directory. A new directory with no entry fails the page build after the merge and blocks later changes to that page. *Gate*: the spec-standard `Part:` check (`PIPE-PAGES-R063.2`) fails when a spec declares no valid part.
 
 ## Rows
 

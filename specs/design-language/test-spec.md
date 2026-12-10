@@ -57,7 +57,6 @@ Governing spec: [spec.md](spec.md).
 ## Quality and release proof
 
 - Focused: `uv run --frozen python -m pytest -q tests/test_design_tokens.py tests/test_design_language_absorption.py tests/hooks/test_design_tokens.py`.
-- Registry: `python -m scripts.architecture_explorer.spec_families` (explorer-spec-families OK).
 - Spec gates: `pipelines-hook spec-standard`, `pipelines-hook spec-decomposition`, `pipelines-hook spec-status`, `pipelines-hook spec-trailers` on the changed files.
 - Full: `uvx pre-commit run --config .config/pre-commit.yaml --all-files --hook-stage pre-commit`; complexity, duplication and type gates green with no baseline entry.
 - Theme: `python scripts/sync_mkdocs_theme.py check` green after any theme edit.

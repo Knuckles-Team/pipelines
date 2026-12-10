@@ -46,7 +46,6 @@ from .place import (  # noqa: E402
     Placer,
     Tree,
     add_declared_parts,
-    add_dynamic_groups,
     unmapped_violations,
     validate_code,
 )
@@ -309,7 +308,6 @@ def fit_fleet(model: dict, scanned: list[dict]) -> None:
                         "label": name,
                         "role": "repository",
                         "repo": name,
-                        "fam": ["*"],
                         "code": [],
                         "layer": "source",
                         "desc": f"The {name} repository. Its spec rows are read from its default branch.",
@@ -408,7 +406,6 @@ def build_with_sources(
     tree = Tree(model)
     dropped = validate_code(tree, {s.repo: s.files for s in snaps})
     add_declared_parts(tree, rows)
-    add_dynamic_groups(tree, rows)
     placer = Placer(tree)
     direct = placer.run(rows)
     for nid, entries in placer.unplaced.items():

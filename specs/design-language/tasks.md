@@ -23,5 +23,5 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T016 [P] [US1] PIPE-DESIGN-R013 Land the Pages theme lane: material tiers, brand anchor and motion rules in `extra.css`; byte-identical sync and strict build stay green.
 - [ ] T017 [US1] PIPE-DESIGN-R012 Confirm the explorer reference equality and land the `PIPE-PAGES-R049/R050` `Depends:` wiring after this family is active on the default branch.
 - [ ] T018 PIPE-DESIGN-R014 Keep the arbora-city lane deferred; revisit when the owner lifts the deferral; no engine change before then.
-- [ ] T019 PIPE-DESIGN-R001 Register the family: `specs/README.md` index row and bullet, and the `pipe.design` node with `fam: ["design-language"]` in `scripts/architecture_explorer/model.json`; run `python -m scripts.architecture_explorer.spec_families`.
+- [ ] T019 PIPE-DESIGN-R001 Register the family: `specs/README.md` index row and bullet and declare its `Part:` line.
 - [ ] T020 PIPE-DESIGN-R001 Fill `checklists/requirements.md`, run the spec gates on every changed file, and land with `Spec:` trailers.

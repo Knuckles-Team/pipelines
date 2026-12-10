@@ -23,7 +23,7 @@ from pipelines_hooks.specs import (
     analysis,
     completeness,
     dependencies,
-    family_coverage,
+    explorer_registry,
     narrative,
     part_line,
     placement,
@@ -31,7 +31,7 @@ from pipelines_hooks.specs import (
     row_paths,
 )
 from pipelines_hooks.specs.bindings import test_bindings
-from pipelines_hooks.specs.family_coverage import ModelUnavailable, explorer_name, fetch_json
+from pipelines_hooks.specs.explorer_registry import RegistryUnavailable, explorer_name, fetch_json
 from pipelines_hooks.specs.repository_identity import repository_owner
 from pipelines_hooks.specs.analysis_rows import leaf_row_texts
 from pipelines_hooks.specs.requirements_doc import parse_rows
@@ -319,10 +319,10 @@ def check_placement(root: Path, touched: set[str]) -> list[str]:
 
 def _explorer_registry(root: Path) -> dict:
     """The explorer registry: the working tree when root is the pipelines checkout, else pipelines main."""
-    local = root / family_coverage.EXPLORER / "registry.json"
+    local = root / explorer_registry.EXPLORER / "registry.json"
     if local.is_file():
         return json.loads(local.read_text(encoding="utf-8"))
-    return fetch_json(family_coverage.REGISTRY_URL)
+    return fetch_json(explorer_registry.REGISTRY_URL)
 
 
 def check_part_lines(root: Path, dirs: list[Path], touched: set[str]) -> list[str]:
@@ -335,7 +335,7 @@ def check_part_lines(root: Path, dirs: list[Path], touched: set[str]) -> list[st
         return []
     try:
         registry = _explorer_registry(root)
-    except (ModelUnavailable, OSError, ValueError) as exc:
+    except (RegistryUnavailable, OSError, ValueError) as exc:
         if os.environ.get("GITHUB_ACTIONS"):
             return [
                 "spec-standard: the explorer registry cannot be read "

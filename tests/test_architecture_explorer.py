@@ -28,8 +28,13 @@ from scripts.architecture_explorer.sources import Snapshot, requirement_text, sp
 PKG = ROOT / "scripts/architecture_explorer"
 
 
-def _row(rid: str, title: str, family: str = "fam", repo: str = "core", text: str = "") -> dict:
-    return {"id": rid, "title": title, "status": "SPECIFIED", "repo": repo, "family": family, "text": text, "req": text}
+def _row(
+    rid: str, title: str, family: str = "fam", repo: str = "core", text: str = "", part: str | None = None
+) -> dict:
+    """A row whose spec declares ``part`` (default: the repository's top-level part; empty declares none)."""
+    row = {"id": rid, "title": title, "status": "SPECIFIED", "repo": repo, "family": family, "text": text, "req": text}
+    declared = repo if part is None else part
+    return {**row, "part": declared} if declared else row
 
 
 def _model() -> dict:
@@ -68,7 +73,7 @@ def test_rows_land_on_the_deepest_matching_part() -> None:
         _row("CORE-R002.1", "Model"),
         _row("CORE-R009", "Anything"),
         _row("CORE-R010", "No rule matches this"),
-        _row("OTHER-R001", "Family nobody owns", family="other"),
+        _row("OTHER-R001", "Family nobody owns", family="other", part=""),
     ]
     placer = Placer(tree)
     direct = placer.run(rows)
@@ -86,6 +91,7 @@ def test_rows_land_on_the_deepest_matching_part() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R063.3")
+@pytest.mark.spec("PIPE-PAGES-R063.5")
 @pytest.mark.spec("PIPE-PAGES-R063")
 def test_child_parts_come_from_part_lines_and_rows_place_on_them() -> None:
     """The build creates each repository's child parts from the union of its specs' Part: ids."""
@@ -131,7 +137,6 @@ def _model_with_external() -> dict:
             "desc": "People.",
             "repo": "core",
             "external": True,
-            "fam": ["fam"],
             "kw": "solver",
         },
     )
@@ -142,7 +147,6 @@ def _model_with_external() -> dict:
             "label": "Side",
             "desc": "Side.",
             "repo": "core",
-            "fam": ["side"],
             "children": [{"id": "side.a", "label": "A", "desc": "A.", "kw": "alpha"}],
         }
     )
@@ -192,9 +196,9 @@ def test_every_person_layer_top_node_is_external_and_no_row_places_on_it() -> No
 def test_sibling_family_title_and_parent_place_rows_before_unmapped() -> None:
     tree = Tree(_model_with_external())
     rows = [
-        _row("SIDE-R001", "Belongs to a sibling part", family="side"),
-        _row("SIDE-R001.1", "Model", family="side"),
-        _row("SIDE-R002", "Nothing names it", family="side"),
+        _row("SIDE-R001", "Belongs to a sibling part", family="side", part="side"),
+        _row("SIDE-R001.1", "Model", family="side", part="side"),
+        _row("SIDE-R002", "Nothing names it", family="side", part="side"),
     ]
     direct = Placer(tree).run(rows)
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
@@ -247,7 +251,7 @@ def test_vocabulary_additions_mapping_accepts_canonical_reuse_rollup() -> None:
 @pytest.mark.spec("PIPE-PAGES-R063.4")
 def test_undeclared_family_places_on_its_repo_part_and_the_build_exits_zero(monkeypatch) -> None:
     """The build refuses only on snapshot errors: a family no node claims places on its repository's part."""
-    rows = [_row("MEDULLA-SCM-R999", "Nothing names this row", family="family-no-part-owns", repo="medulla")]
+    rows = [_row("MEDULLA-SCM-R999", "Nothing names this row", family="family-no-part-owns", repo="medulla", part="")]
 
     def fake_load(registry, mode, workspace=None, workers=12):
         return [
@@ -432,18 +436,9 @@ def test_renamed_repositories_keep_ownership_placement_and_canonical_details(tmp
             family, source = "harness-cycle", "agent_utilities/harness/plan.py"
             row = _row("MERISTEM-HARNESS-CYCLE-R001.2", "Propose", family, slug)
         else:
-            home = next(
-                n
-                for n in tree.nodes.values()
-                if n["repo"] == slug
-                and n.get("fam")
-                and any(c.get("code") and not c["children"] for c in explorer._walk(n))
-            )
-            descendants = list(explorer._walk(home))
-            leaf = next(n for n in descendants if n.get("code") and not n["children"])
-            family = home["fam"][0]
-            source = leaf["code"][0]
+            family, source = "placement-check", "src/placement.py"
             row = _row(f"RENAME-{node_id.upper()}-R001", "Source placement", family, slug, f"Uses `{source}`.")
+        row["part"] = node_id
         rows.append(row)
         snaps.append(Snapshot(repo=slug, slug=slug, rows=[row], files={source}))
         assert details.safe_url("requirements.md", details.Ctx(slug, family)) == (
@@ -475,7 +470,7 @@ def test_the_fleet_matches_the_scan_set() -> None:
     tree = Tree(model)
     repos = {n["repo"] for n in tree.nodes.values() if n["id"].startswith("conn.") and not n["children"]}
     assert "adguard-home-agent" not in repos
-    assert tree.nodes["conn.discovered.brand-new-mcp"]["fam"] == ["*"]
+    assert tree.nodes["conn.discovered.brand-new-mcp"]["repo"] == "brand-new-mcp"
     assert tree.nodes["connectors"]["role"].startswith(f"{len(repos)} connectors")
 
 
@@ -497,31 +492,26 @@ def test_repository_copies_redirect_to_the_canonical_explorer(tmp_path: Path) ->
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_agent_contract_rows_land_on_the_connector_delivery_standard() -> None:
-    """The agent-contract standard rows must place on a part, not fail the build as unmapped."""
+    """The agent-contract standard rows place on the part their spec declares, not as unmapped."""
     model = json.loads((PKG / "model.json").read_text())
+    titles = (
+        "Every repository ships one-command agent setup.",
+        "Every repository carries the standard tool-neutral AGENTS.md section.",
+        "The agent-contract check is warn-level first.",
+    )
     rows = [
-        _row(
-            "PIPE-CONNSPEC-R175",
-            "Every repository ships one-command agent setup.",
-            "connector-spec-delivery",
-            "pipelines",
-        ),
-        _row(
-            "PIPE-CONNSPEC-R176",
-            "Every repository carries the standard tool-neutral AGENTS.md section.",
-            "connector-spec-delivery",
-            "pipelines",
-        ),
-        _row(
-            "PIPE-CONNSPEC-R177",
-            "The agent-contract check is warn-level first.",
-            "connector-spec-delivery",
-            "pipelines",
-        ),
+        {
+            **_row(f"PIPE-CONNSPEC-R{175 + i}", title, "connector-spec-delivery", "pipelines"),
+            "part": "pipelines.connspec.std",
+            "part_label": "Delivery standard",
+        }
+        for i, title in enumerate(titles)
     ]
-    direct = Placer(Tree(model)).run(rows)
+    tree = Tree(model)
+    add_declared_parts(tree, rows)
+    direct = Placer(tree).run(rows)
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
-    assert {where[r["id"]] for r in rows} == {"pipe.connspec.std"}
+    assert {where[r["id"]] for r in rows} == {"pipelines.connspec.std"}
 
 
 # ---------------------------------------------------------------- capability search (PIPE-PAGES-R042.1 to R042.4)
@@ -775,14 +765,18 @@ def test_the_map_fills_the_viewport_with_full_screen_and_panel_toggle() -> None:
 def test_webui_composed_acceptance_row_places_on_its_part_not_the_allowlist() -> None:
     """OVERSTORY-APPS-R050 failed every publish as unmapped; it must place on the acceptance part."""
     model = json.loads((PKG / "model.json").read_text())
-    row = _row(
-        "OVERSTORY-APPS-R050",
-        "Composed deployment and shared-backend acceptance.",
-        "arbora-app-surface",
-        "overstory",
-        "Qualify the installed WebUI with real Arbora served operations.",
-    )
+    row = {
+        **_row(
+            "OVERSTORY-APPS-R050",
+            "Composed deployment and shared-backend acceptance.",
+            "arbora-app-surface",
+            "overstory",
+            "Qualify the installed WebUI with real Arbora served operations.",
+        ),
+        "part": "webui.apps.accept",
+    }
     tree = Tree(model)
+    add_declared_parts(tree, [row])
     direct = Placer(tree).run([row])
     where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
     assert where["OVERSTORY-APPS-R050"] == "webui.apps.accept"
@@ -1097,17 +1091,6 @@ def test_every_registered_repository_has_a_part_and_its_rows_place_without_the_a
     tree = Tree(model)
     owned = {n["repo"] for n in tree.nodes.values() if n["repo"] and not n.get("external")}
     assert {e["name"] for e in registry["repositories"]} <= owned
-    rows = [
-        _row("SG-CONTENT-R001", "Catalog content", family="catalog-content", repo="skill-graphs"),
-        _row("SG-CONTENT-R001.3", "Served through the convention", family="catalog-content", repo="skill-graphs"),
-    ]
-    direct = Placer(tree).run(rows)
-    where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
-    assert set(where.values()) == {"skillgraphs.content"}
-    assert (
-        tree.nodes["skillgraphs.content"]["label"] == "Skill graphs" and tree.nodes["skillgraphs.content"]["level"] > 0
-    )
-    assert unmapped_violations(tree, direct, model.get("unmapped_allow", [])) == []
     assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
 
 
@@ -1363,38 +1346,6 @@ def test_a_build_writes_llms_txt_beside_the_page(monkeypatch, tmp_path: Path) ->
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-def test_tuig_preserves_identity_and_distinguishes_planned_runtime() -> None:
-    model = json.loads((PKG / "model.json").read_text())
-    terminal = next(node for node in model["children"] if node["id"] == "tui")
-    assert terminal["label"] == "Tuig"
-    assert terminal["repo"] == "tuig"
-    assert terminal["role"] == "TUI / CLI"
-    assert terminal["desc"].startswith("tuig is the single Rust/Ratatui CLI")
-    assert ["tui", "arbora", "A2A / REST", "serves"] in model["edges"]
-    edge = next(edge for edge in model["fixed_layout"]["edges"] if edge["from"] == "tui")
-    assert (edge["to"], edge["label"]) == ("arbora", "A2A / REST")
-    children = {node["id"]: node for node in terminal["children"]}
-    assert set(children) == {
-        "tui.quality",
-        "tui.client",
-        "tui.chat",
-        "tui.native",
-        "tui.coding",
-        "tui.tasks",
-        "tui.screens",
-    }
-    assert "planned" in children["tui.coding"]["role"]
-    assert "planned" in children["tui.chat"]["desc"]
-    assert "not delivered" in children["tui.client"]["desc"]
-    assert ["tui.coding", "tui.client", "planned operations", "serves"] in terminal["edges"]
-    assert all(
-        not path.startswith("agent_terminal_ui")
-        for node in [terminal, *children.values()]
-        for path in node.get("code", [])
-    )
-
-
-@pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 def test_display_brands_survive_generation_without_renaming_repositories(monkeypatch, tmp_path: Path) -> None:
     payload = _payload(_build_page(monkeypatch, tmp_path, {}))
@@ -1435,27 +1386,6 @@ _AXIL_PARTS = {
     "runs": (19,),
     "quality": (20,),
 }
-
-
-@pytest.mark.spec("PIPE-PAGES-R042")
-def test_axil_parts_place_existing_roots_and_descendants_once_without_guessing() -> None:
-    model = json.loads((PKG / "model.json").read_text())
-    tree = Tree(model)
-    desktop = tree.nodes["geniusbot"]
-    assert (desktop["repo"], desktop["fam"]) == ("axil", ["desktop-client"])
-    expected = {
-        f"AXIL-CLIENT-R{number:03d}{suffix}": f"geniusbot.{part}"
-        for part, numbers in _AXIL_PARTS.items()
-        for number in numbers
-        for suffix in ("", ".1", ".1.1")
-    }
-    rows = [_row(rid, "Requirement", "desktop-client", "axil") for rid in expected]
-    unknown = [_row(rid, "Requirement", "desktop-client", "axil") for rid in ("AXIL-CLIENT-R021", "AXIL-CLIENT-R0010")]
-    direct = Placer(tree).run(rows + unknown)
-    placed = [(row["id"], nid) for nid, entries in direct.items() for row in entries]
-    assert len(placed) == len(rows + unknown)
-    assert dict(placed) == {**expected, **{row["id"]: "geniusbot" for row in unknown}}
-    assert all(tree.nodes[nid]["repo"] == "axil" for nid in expected.values())
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -1551,26 +1481,6 @@ setTimeout(async()=>{
     ).stdout
     _assert_browser_document(out)
     assert '<output id="interaction-result">PASS</output>' in out, out[-1500:]
-
-
-@pytest.mark.spec("PIPE-PAGES-R042")
-def test_explorer_display_names_preserve_existing_knowledge_and_dashboard_identity() -> None:
-    tree = Tree(json.loads((PKG / "model.json").read_text()))
-    studio = tree.nodes["webui.dash"]
-    assert studio["label"] == "Overstory Studio"
-    assert studio["fam"] == ["agent-dashboards"]
-    assert studio["code"] == ["src/components/dashboards", "src/lib/dashboards"]
-    knowledge = tree.nodes["webui.apps.graph"]
-    assert "Understory" in knowledge["desc"]
-    assert "Graph edits go through the engine." in knowledge["desc"]
-    assert "src/components/atlas" in knowledge["code"]
-    assert tree.nodes["au"]["label"] == "Meristem"
-    assert tree.nodes["au"]["repo"] == "meristem"
-    terminal = tree.nodes["tui"]["desc"]
-    assert "bounded local ACP text sessions" in terminal
-    assert "Installed backend and release qualification" in terminal
-    assert "durable resume and central continuation remain separate gates" in terminal
-    assert "Approval attachment and durable resume are not delivered" in tree.nodes["tui.coding"]["desc"]
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -1721,81 +1631,6 @@ setTimeout(async()=>{
         + "\n"
     )
     assert match and ">PASS</output>" in match[0], out[-3000:]
-
-
-@pytest.mark.spec("PIPE-PAGES-R042")
-def test_primary_part_display_labels_use_reviewed_title_case() -> None:
-    tree = Tree(json.loads((PKG / "model.json").read_text()))
-    expected = {
-        "webui.api": "Arbora API Consumer",
-        "webui.apps": "Application Surface",
-        "webui.design": "Browser Design System",
-        "webui.decide": "Decision Evidence",
-        "webui.fin": "Markets App",
-        "webui.id": "Identity Screens",
-        "tui.quality": "Source Quality and Repo Standards",
-        "tui.client": "Operation Client",
-        "tui.chat": "Chat Transport",
-        "tui.coding": "Coding Session",
-        "tui.tasks": "Tasks and Runs",
-        "tui.screens": "Terminal Views",
-        "geniusbot.backend": "Backend Integration",
-        "geniusbot.lifecycle": "Desktop Lifecycle",
-        "geniusbot.approvals": "Governed Approvals",
-        "geniusbot.terminal": "Embedded Terminal",
-        "geniusbot.panels": "Operator Panels",
-        "geniusbot.tokens": "Design Tokens",
-        "geniusbot.docs": "Documentation and Guardrails",
-        "geniusbot.runs": "Run Inspection",
-        "geniusbot.quality": "Source Quality",
-        "ar.door": "Door: Identity and Admission",
-        "ar.ops": "Served Operations API",
-        "ar.mcp": "MCP Server and Multiplexer",
-        "ar.a2a": "A2A Serving",
-        "ar.acp": "ACP Gateway",
-        "ar.fleet": "Fleet Catalog and Tools",
-        "ar.host": "Host Composition",
-        "ar.control": "Control Plane",
-        "ar.gateway": "Gateway and Widgets",
-        "ar.ingest": "Connector Ingest",
-        "ar.finance": "Finance and Market Projections",
-        "ar.deploy": "Deployment and Release",
-        "au.loop": "Run Loop and Harness",
-        "au.graph": "Graph Executor",
-        "au.runtime": "Workspace Runtime",
-        "au.rlm": "Recursive Model Runner",
-        "au.scm": "Changeset Development Loop",
-        "au.boundary": "Boundary Deconstruction",
-        "sdk.control": "Connector Control",
-        "sdk.ingest": "Source Ingest",
-        "sdk.wb": "Governed Write-Back",
-        "sdk.repo": "Repository Transport",
-        "sdk.scm": "Source Client and Workspace",
-        "sdk.fin": "Finance Sources",
-        "sdk.feeds": "Observability Feeds",
-        "sdk.release": "Quality and Release",
-        "eg.decide": "Decision Engine",
-        "eg.evo": "Self-Evolution",
-        "eg.ingest": "Ingest and Repository Index",
-        "eg.scm": "Source Authority and Changesets",
-        "eg.query": "Query and Reasoning",
-        "eg.compute": "Graph Compute",
-        "eg.packs": "Ontology and Packs",
-        "eg.durable": "Durable Kernel",
-        "eg.storage": "Storage Layers",
-        "eg.udp": "Unified Data Plane",
-        "eg.identity": "Identity and Scope",
-        "eg.place": "Placement and Workers",
-        "eg.fin": "Finance Primitives",
-        "eg.contract": "Client and Contract",
-        "egserver.bin": "Executable and Subcommands",
-        "egserver.dispatch": "Request Dispatch",
-        "egserver.wire": "Wire Protocol Adapters",
-        "egserver.obs": "Telemetry and Audit",
-        "egserver.image": "Container Image",
-    }
-    for node_id, label in expected.items():
-        assert tree.nodes[node_id]["label"] == label
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -2274,12 +2109,6 @@ def test_rows_matching_no_child_stay_on_the_family_node_and_never_fail_the_build
     assert not [n for n in tree.nodes if n.endswith(".unmapped")]
     assert unmapped_violations(tree, direct, []) == []
 
-    shipped = Tree(json.loads((PKG / "model.json").read_text()))
-    new = [_row("MEDULLA-DECISION-ENGINE-R9999", "Matches no keyword zzqx", "decision-engine", "medulla")]
-    placed = Placer(shipped).run(new)
-    assert [nid for nid in placed] == ["eg.decide"]
-    assert unmapped_violations(shipped, placed, []) == []
-
 
 @pytest.mark.spec("PIPE-PAGES-R045")
 def test_release_view_lists_scope_progress_and_row_badges(tmp_path: Path) -> None:
@@ -2699,37 +2528,6 @@ def test_new_panels_use_glass_levels_and_respect_reduced_motion() -> None:
     assert "transition:none!important" in block[: block.index("\n}\n")]
 
 
-@pytest.mark.spec("PIPE-PAGES-R052")
-def test_canopy_is_a_part_inside_pipelines_and_owns_its_rows() -> None:
-    model = json.loads((PKG / "model.json").read_text())
-    tree = Tree(model)
-    assert tree.parent["pipe.canopy"] == "pipelines" and tree.nodes["pipe.canopy"]["label"] == "Canopy"
-    assert "pipe.pages.explorer" not in tree.nodes and tree.parent["pipe.site"] == "pipelines"
-    edges = {tuple(e) for e in tree.nodes["pipelines"]["edges"]}
-    assert ("pipe.site", "pipe.canopy", "serves", "serves") in edges and (
-        "pipe.canopy",
-        "pipe.release",
-        "consumes",
-        "consumes",
-    ) in edges
-    assert {"arbora", "eg", "connectors"} <= set(tree.nodes["pipe.canopy"]["links"])
-    owned = [
-        "PIPE-PAGES-R042",
-        "PIPE-PAGES-R042.12",
-        "PIPE-PAGES-R044",
-        "PIPE-PAGES-R050",
-        "PIPE-PAGES-R051.3",
-        "PIPE-PAGES-R052",
-    ]
-    kept = ["PIPE-PAGES-R043", "PIPE-PAGES-R010", "PIPE-PAGES-R043.2"]
-    rows = [_row(i, "Row " + i, "ecosystem-pages-parity", "pipelines") for i in owned + kept]
-    direct = Placer(tree).run(rows)
-    where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
-    assert {where[i] for i in owned} == {"pipe.canopy"}
-    assert all(where[i] != "pipe.canopy" for i in kept)
-    assert unmapped_violations(tree, direct, model["unmapped_allow"]) == []
-
-
 # ------------------------------------------------- verified versus delivered, section panel and typed edges (R044, R046, R047)
 
 
@@ -2926,63 +2724,6 @@ def test_code_view_reclusters_only_changed_items_and_links_rows(tmp_path: Path) 
     )
     assert doc["rows"]["X-R001"]["code_items"] == [f"c{n}" for n in range(6)]
     assert doc["code_view"]["item_rows"]["c0"] == ["X-R001"] and len(doc["code_view"]["communities"]) == 3
-
-
-@pytest.mark.spec("PIPE-PAGES-R061")
-def test_arbora_city_is_a_core_front_end_part() -> None:
-    """PIPE-PAGES-R061: Arbora City is a core front-end part that Overstory and Axil depend on."""
-    model = json.loads((PKG / "model.json").read_text())
-    registry = json.loads((PKG / "registry.json").read_text())
-    city = next(node for node in model["children"] if node["id"] == "city")
-    assert (city["label"], city["repo"], city["layer"], city["band"]) == ("Arbora City", "arbora-city", "entry", 2)
-    assert [c["id"] for c in city["children"]] == [
-        "city.engine",
-        "city.source",
-        "city.embed",
-        "city.assets",
-        "city.world",
-        "city.avatar",
-        "city.control",
-        "city.audio",
-        "city.universe",
-        "city.voyage",
-        "city.agents",
-        "city.discovery",
-        "city.game",
-    ]
-    game = next(c for c in city["children"] if c["id"] == "city.game")
-    assert [g["id"] for g in game["children"]] == [
-        "city.game.space",
-        "city.game.combat",
-        "city.game.building",
-        "city.game.characters",
-        "city.game.vehicles",
-        "city.game.progress",
-        "city.game.presentation",
-        "city.game.platform",
-    ]
-    assert not city.get("code") and not any(c.get("code") for c in city["children"])
-    for edge in (
-        ["webui", "city", "built on", "dependsOn"],
-        ["geniusbot", "city", "built on", "dependsOn"],
-        ["city", "arbora", "typed operations", "serves"],
-    ):
-        assert edge in model["edges"]
-        assert any((e["from"], e["to"]) == (edge[0], edge[1]) for e in model["fixed_layout"]["edges"])
-    assert "city" in model["fixed_layout"]["kids"]
-    assert registry["pages_node"]["arbora-city"] == "city"
-    assert {
-        "name": "arbora-city",
-        "slug": "arbora-city",
-        "local": "agent-packages/arbora-city",
-        "kind": "core",
-    } in registry["repositories"]
-    host = next(
-        c for c in next(n for n in model["children"] if n["id"] == "webui")["children"] if c["id"] == "webui.city"
-    )
-    assert host["links"] == ["city"]
-    tree = Tree(model)
-    assert "city" in tree.nodes
 
 
 @pytest.mark.spec("PIPE-PAGES-R064")

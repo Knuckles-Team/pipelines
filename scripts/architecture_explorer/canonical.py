@@ -24,8 +24,8 @@ def merged_aliases(snaps) -> dict[str, str]:
 
 
 def canonical_model(node: dict, aliases: dict[str, str]) -> None:
-    """Rewrite ``fam`` and ``ids`` keys of the model tree (in place) to canonical prefixes."""
-    for key in ("fam", "ids"):
+    """Rewrite ``ids`` keys of the model tree (in place) to canonical prefixes."""
+    for key in ("ids",):
         if key in node:
             node[key] = [canonical_id(v, aliases) for v in node[key]]
     for child in node.get("children", []):
