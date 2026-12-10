@@ -28,3 +28,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RULESET_AUDIT_TOKEN || github.token }}
         run: python3 scripts/audit_ruleset_conformance.py
+      - name: Audit spec Part declarations
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.RULESET_AUDIT_TOKEN || github.token }}
+        run: python3 scripts/audit_part_lines.py
