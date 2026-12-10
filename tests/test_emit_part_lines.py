@@ -50,8 +50,11 @@ def test_the_line_lands_beside_component_and_never_rewrites_a_declaration(tmp_pa
     assert lines[lines.index("Component: Thing") + 1] == "Part: demo.thing — Thing"
     # A spec that already declares a part is never rewritten.
     assert insert_part_line(updated, "demo.other", "Other") is None
-    # A spec without a declaration block cannot take the line.
-    assert insert_part_line("# DEMO — Demo\n\n## User Scenarios\n", "demo.thing", "Thing") is None
+    # A spec without a declaration block takes the line under its title.
+    assert insert_part_line("# DEMO — Demo\n\n## User Scenarios\n", "demo.thing", "Thing") == (
+        "# DEMO — Demo\n\nPart: demo.thing — Thing\n\n## User Scenarios\n"
+    )
+    assert insert_part_line("no title here\n", "demo.thing", "Thing") is None
     # The repository walk writes one line per claimed family and leaves the rest alone.
     claims = {("demo", "alpha"): ("demo.alpha", "Alpha"), ("demo", "beta"): ("demo.beta", "")}
     for name in ("alpha", "beta", "gamma"):
@@ -62,3 +65,11 @@ def test_the_line_lands_beside_component_and_never_rewrites_a_declaration(tmp_pa
     assert written == ["alpha", "beta"]
     assert "Part: demo.alpha — Alpha" in (spec.parent.parent / "alpha" / "spec.md").read_text(encoding="utf-8")
     assert "Part:" not in (spec.parent.parent / "gamma" / "spec.md").read_text(encoding="utf-8")
+
+
+def test_the_first_segment_is_the_registry_top_level_part() -> None:
+    from scripts.architecture_explorer.emit_part_lines import under_top
+
+    assert under_top("pipe.gates.identity", "pipelines") == "pipelines.gates.identity"
+    assert under_top("pipe", "pipelines") == "pipelines"
+    assert under_top("demo.alpha", None) == "demo.alpha"

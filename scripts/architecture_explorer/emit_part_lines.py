@@ -71,8 +71,8 @@ def part_line(part: str, label: str) -> str:
 def insert_part_line(text: str, part: str, label: str) -> str | None:
     """The spec.md text with the ``Part:`` line inserted beside ``Component:``.
 
-    None when the spec already declares a part (the migration never rewrites one) or when the
-    declaration block is absent (no ``Component:`` line and no ``## Delivery mapping`` heading).
+    None when the spec already declares a part (the migration never rewrites one) or has no title.
+    The line goes beside ``Component:``, else under the title.
     """
     if part_declarations(text):
         return None
@@ -90,12 +90,26 @@ def insert_part_line(text: str, part: str, label: str) -> str | None:
                 at = index
                 break
     if at is None:
-        return None
+        # No declaration block: the line goes under the title, as its own paragraph.
+        title = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
+        if title is None:
+            return None
+        lines[title + 1 : title + 1] = ["", part_line(part, label)]
+        return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
     lines.insert(at + 1, part_line(part, label))
     return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
 
 
-def emit_repository(repo_dir: Path, claims: dict[tuple[str, str], tuple[str, str]], repo: str) -> list[str]:
+def under_top(part: str, top: str | None) -> str:
+    """``part`` with its first segment replaced by the repository's registry top-level part ``top``."""
+    if not top:
+        return part
+    return ".".join([top, *part.split(".")[1:]])
+
+
+def emit_repository(
+    repo_dir: Path, claims: dict[tuple[str, str], tuple[str, str]], repo: str, top: str | None = None
+) -> list[str]:
     """Write the ``Part:`` line into every claimed family's spec.md of one repository; return the families written."""
     specs = repo_dir / "specs"
     if not specs.is_dir():
@@ -107,7 +121,7 @@ def emit_repository(repo_dir: Path, claims: dict[tuple[str, str], tuple[str, str
         if claim is None or not spec.is_file():
             continue
         text = spec.read_text(encoding="utf-8")
-        updated = insert_part_line(text, *claim)
+        updated = insert_part_line(text, under_top(claim[0], top), claim[1])
         if updated is not None and updated != text:
             spec.write_text(updated, encoding="utf-8")
             written.append(family_dir.name)
@@ -152,7 +166,9 @@ def main(argv: list[str] | None = None) -> int:
         if not repo_dir.is_dir():
             print(f"skip {entry['name']}: {repo_dir} is absent", file=sys.stderr)
             continue
-        written = emit_repository(repo_dir, claims, entry["name"])
+        written = emit_repository(
+            repo_dir, claims, entry["name"], (registry.get("pages_node") or {}).get(entry["name"])
+        )
         if not written:
             continue
         changed += 1
