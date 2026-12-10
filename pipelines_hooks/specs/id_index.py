@@ -4,13 +4,16 @@ The index is JSON ``{"repos": {"<repo>": ["<row ID>", ...]}}``: every row ID tha
 ``specs/*/requirements.md`` of each organization repository defines on its default branch. It is read
 from the GitHub API (``GITHUB_TOKEN`` raises the rate limit) and is the same data the architecture
 explorer reads. Refresh it by re-running ``pipelines-hook spec-id-index --out <path>``; CI does this
-before the spec gates whenever a plan changes.
+before the spec gates whenever a plan changes. A 5xx answer and a rate-limit answer are transient:
+every request retries them with bounded exponential backoff. The build also records each finished
+repository in ``<out>.checkpoint``, so a rerun skips them and a finished build removes the file.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -21,15 +24,39 @@ from pipelines_hooks.specs.ids import ROW_RE
 
 OWNER = "Knuckles-Team"
 API = "https://api.github.com"
-REQUIREMENTS = "specs/{}/requirements.md"
+CHECKPOINT_SUFFIX = ".checkpoint"
+#: The attempts per request are bounded, and the delay doubles after every failed attempt.
+ATTEMPTS = 4
+BASE_DELAY = 1.0
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504})
+
+
+def _pause(seconds: float) -> None:
+    """The wait between two attempts of one request; a test injects a recorder instead of sleeping."""
+    time.sleep(seconds)
+
+
+def _retryable(exc: urllib.error.HTTPError) -> bool:
+    """A 5xx answer, a 429 and a rate-limited 403 are transient; every other status is final."""
+    if exc.code in RETRY_STATUSES:
+        return True
+    return exc.code == 403 and exc.headers.get("X-RateLimit-Remaining") == "0"
 
 
 def _get(url: str, token: str, accept: str = "application/vnd.github+json") -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": "spec-id-index", "Accept": accept})  # noqa: S310 - fixed https host
-    if token:
-        req.add_header("Authorization", f"Bearer {token}")
-    with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
-        return resp.read()
+    attempt = 0
+    while True:
+        attempt += 1
+        req = urllib.request.Request(url, headers={"User-Agent": "spec-id-index", "Accept": accept})  # noqa: S310 - fixed https host
+        if token:
+            req.add_header("Authorization", f"Bearer {token}")
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if attempt >= ATTEMPTS or not _retryable(exc):
+                raise
+            _pause(BASE_DELAY * 2 ** (attempt - 1))
 
 
 def _repos(token: str) -> dict[str, str]:
@@ -70,11 +97,36 @@ def _repo_ids(name: str, branch: str, token: str) -> list[str]:
     return sorted(ids)
 
 
-def build_index(token: str) -> dict[str, list[str]]:
-    """Every repository's row IDs; repositories without specs are left out."""
+def _load_checkpoint(checkpoint: Path | None) -> dict[str, list[str]]:
+    """The repositories a previous run of this build finished; empty when no checkpoint exists."""
+    if checkpoint is None or not checkpoint.exists():
+        return {}
+    return json.loads(checkpoint.read_text(encoding="utf-8"))["repos"]
+
+
+def _save_checkpoint(checkpoint: Path | None, done: dict[str, list[str]]) -> None:
+    if checkpoint is not None:
+        checkpoint.write_text(json.dumps({"repos": done}, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def build_index(token: str, *, checkpoint: Path | None = None) -> dict[str, list[str]]:
+    """Every repository's row IDs; repositories without specs are left out.
+
+    ``checkpoint`` records each finished repository, so a rerun skips the repositories it holds and a
+    finished build removes it. A repository the organization no longer lists is not carried over.
+    """
+    out: dict[str, list[str]] = {}
     try:
+        done = _load_checkpoint(checkpoint)
         repos = _repos(token)
-        out = {name: _repo_ids(name, branch, token) for name, branch in sorted(repos.items())}
+        out = {name: ids for name, ids in done.items() if name in repos}
+        for name, branch in sorted(repos.items()):
+            if name in out:
+                continue
+            out[name] = _repo_ids(name, branch, token)
+            _save_checkpoint(checkpoint, out)
+        if checkpoint is not None:
+            checkpoint.unlink(missing_ok=True)
     except (OSError, ValueError, KeyError) as exc:
         raise CannotRun(f"cannot read the organization's specs from GitHub: {exc}") from exc
     return {name: ids for name, ids in out.items() if ids}
@@ -84,7 +136,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="spec-id-index", description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    index = build_index(setting("GITHUB_TOKEN"))
+    index = build_index(setting("GITHUB_TOKEN"), checkpoint=args.out.with_name(args.out.name + CHECKPOINT_SUFFIX))
     args.out.write_text(json.dumps({"repos": index}, sort_keys=True, indent=1) + "\n", encoding="utf-8")
     print(f"spec-id-index: wrote {sum(map(len, index.values()))} IDs of {len(index)} repositories to {args.out}")
     return 0

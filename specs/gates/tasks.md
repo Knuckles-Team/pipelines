@@ -340,3 +340,5 @@
 - [x] T345 PIPE-GATES-R117 The connector workflow publishes docs/ by default, as the connector standard and the scaffold agree.
 - [x] T346 PIPE-GATES-R118 The nightly audit reports every spec without a Part: line across the organization.
 - [x] T347 PIPE-GATES-R119 The nightly audit reports every workflow that runs a hook id its repository does not select.
+- [ ] T348 [US1] PIPE-GATES-R046.1.1 Retry transient index reads with bounded exponential backoff and bind the fake-HTTP tests.
+- [ ] T349 [US1] PIPE-GATES-R046.1.2 Add the per-repository resume checkpoint beside the index and bind the rerun test.
