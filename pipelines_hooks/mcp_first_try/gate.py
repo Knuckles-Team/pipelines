@@ -25,7 +25,7 @@ import sys
 import tomllib
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
@@ -40,6 +40,7 @@ CONFIG_FILE = ".config/mcp-first-try.toml"
 #: The declared keys, and no other (PIPE-GATES-R107.1).
 CONFIG_KEYS = ("profile", "threshold", "min_tasks")
 #: The published console script that re-scores a recorded transcript directory.
+PAGE_SIZE = 100
 REPLAY_COMMAND = ("arbora-evals", "replay")
 API = "https://api.github.com"
 TIMEOUT_SECONDS = 30
@@ -187,18 +188,29 @@ def _api_get(url: str, accept: str = "application/vnd.github+json") -> bytes:
         return response.read()
 
 
+def _releases(repo: str, fetch: Fetch) -> Iterator[dict]:
+    """Every release of ``repo``, newest first, read one page at a time until a page is empty."""
+    page = 1
+    while True:
+        try:
+            batch = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page={PAGE_SIZE}&page={page}").decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            raise CannotRun(f"the release API cannot read {repo}: HTTP {exc.code}") from exc
+        except (OSError, urllib.error.URLError, ValueError) as exc:
+            raise CannotRun(f"the release API cannot read {repo}: {exc}") from exc
+        if not isinstance(batch, list):
+            raise CannotRun(f"the release API returned no release list for {repo}")
+        if not batch:
+            return
+        yield from sorted(batch, key=lambda r: str(r.get("created_at") or ""), reverse=True)
+        if len(batch) < PAGE_SIZE:
+            return
+        page += 1
+
+
 def previous_report(repo: str, *, fetch: Fetch = _api_get) -> PreviousRelease | None:
     """The latest release of ``repo`` that carries the report asset; None when no release carries one."""
-    try:
-        releases = json.loads(fetch(f"{API}/repos/{repo}/releases?per_page=30").decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        raise CannotRun(f"the release API cannot read {repo}: HTTP {exc.code}") from exc
-    except (OSError, urllib.error.URLError, ValueError) as exc:
-        raise CannotRun(f"the release API cannot read {repo}: {exc}") from exc
-    if not isinstance(releases, list):
-        raise CannotRun(f"the release API returned no release list for {repo}")
-    releases.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
-    for release in releases:
+    for release in _releases(repo, fetch):
         for asset in release.get("assets") or []:
             if not isinstance(asset, dict) or asset.get("name") != REPORT_ASSET:
                 continue

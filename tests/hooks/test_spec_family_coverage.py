@@ -65,8 +65,8 @@ def test_an_unmapped_family_fails_with_the_exact_message(repo: Repo, capsys: pyt
     _repo(repo, "alpha", {"gadgets": ROW, "fresh-family": ROW})
     assert _run(repo) == 1
     assert (
-        "SPEC_FAMILY_UNMAPPED alpha:fresh-family — add fam to a node in pipelines "
-        "scripts/architecture_explorer/model.json" in capsys.readouterr().out
+        "SPEC_FAMILY_UNMAPPED alpha:fresh-family — add a Part: line to specs/fresh-family/spec.md (PIPE-PAGES-R063.1)"
+        in capsys.readouterr().out
     )
 
 
@@ -149,3 +149,23 @@ def test_the_pipelines_working_tree_model_is_used_without_the_network() -> None:
 
     root = Path(__file__).resolve().parents[2]
     assert family_coverage.main(["--root", str(root)], fetch=_down) == 0
+
+
+PART_REGISTRY = {**REGISTRY, "pages_node": {"alpha": "al"}}
+
+
+def _with_part(repo: Repo, part: str) -> None:
+    _repo(repo, "alpha", {"fresh-family": ROW})
+    repo.commit({"specs/fresh-family/spec.md": f"# Fresh\n\nPart: {part} — Fresh things\n"})
+
+
+@pytest.mark.spec("PIPE-GATES-R061.3")
+def test_a_family_with_a_part_line_needs_no_node_claim(repo: Repo) -> None:
+    _with_part(repo, "al.fresh")
+    assert _run(repo, lambda url: MODEL if url == family_coverage.MODEL_URL else PART_REGISTRY) == 0
+
+
+@pytest.mark.spec("PIPE-GATES-R061.3")
+def test_a_part_line_outside_the_repository_part_does_not_place_the_family(repo: Repo) -> None:
+    _with_part(repo, "other.fresh")
+    assert _run(repo, lambda url: MODEL if url == family_coverage.MODEL_URL else PART_REGISTRY) == 1

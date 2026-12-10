@@ -24,6 +24,7 @@ from pathlib import Path
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.specs.aliases import load_aliases
+from pipelines_hooks.specs.part_line import PART_RE, part_declaration
 from pipelines_hooks.specs.family_scope import canonical_family, family_dirs, is_owned, owned_families
 from pipelines_hooks.specs.repository_identity import repository_owner
 
@@ -64,14 +65,31 @@ def explorer_name(slug: str, registry: dict) -> str:
     return slug
 
 
-def unmapped_findings(root: Path, repository: str, model: dict) -> list[str]:
-    """One ``SPEC_FAMILY_UNMAPPED`` line per spec directory with rows that no node of ``repository`` owns."""
+def declares_part(root: Path, name: str, top_level: str | None) -> bool:
+    """True when ``specs/<name>/spec.md`` holds one well-formed ``Part:`` line inside the repository's top-level part.
+
+    The declaration is the placement (PIPE-PAGES-R063); the model needs no ``fam`` entry for it.
+    """
+    try:
+        declaration = part_declaration((root / "specs" / name / "spec.md").read_text(encoding="utf-8"))
+    except (OSError, UnicodeError):
+        return False
+    return bool(
+        declaration
+        and PART_RE.match(declaration.part)
+        and (top_level is None or declaration.part.split(".")[0] == top_level)
+    )
+
+
+def unmapped_findings(root: Path, repository: str, model: dict, registry: dict | None = None) -> list[str]:
+    """One ``SPEC_FAMILY_UNMAPPED`` line per spec directory with rows that neither a ``Part:`` line nor a node owns."""
     aliases = load_aliases(root)
     owned = owned_families(model, repository, aliases)
+    top_level = ((registry or {}).get("pages_node") or {}).get(repository)
     return [
-        f"SPEC_FAMILY_UNMAPPED {repository}:{name} — add fam to a node in pipelines {EXPLORER}/model.json"
+        f"SPEC_FAMILY_UNMAPPED {repository}:{name} — add a Part: line to specs/{name}/spec.md (PIPE-PAGES-R063.1)"
         for name in family_dirs(root / "specs", require_rows=True)
-        if not is_owned(owned, canonical_family(name, aliases))
+        if not is_owned(owned, canonical_family(name, aliases)) and not declares_part(root, name, top_level)
     ]
 
 
@@ -104,7 +122,7 @@ def main(argv: list[str], fetch=fetch_json) -> int:
     if not slug:
         print("spec-family-coverage: FAILED: this repository's name cannot be resolved (no git remote or declaration).")
         return 1
-    findings = unmapped_findings(root, explorer_name(slug, registry), model)
+    findings = unmapped_findings(root, explorer_name(slug, registry), model, registry)
     for finding in findings:
         print(finding)
     if not findings:

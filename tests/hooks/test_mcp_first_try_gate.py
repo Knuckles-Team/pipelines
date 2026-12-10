@@ -161,3 +161,24 @@ def test_the_hook_refuses_a_missing_report_and_a_tampered_one(repo: Repo, monkey
     assert repo.run("mcp-first-try", "--repo", "example/fixture", "--digest-out", str(digest_out)) == 0
     recorded = json.loads(digest_out.read_text(encoding="utf-8"))
     assert recorded["passed"] is True and len(recorded["transcripts_digest"]) == 64
+
+
+def test_the_previous_report_is_found_beyond_the_first_page_of_releases() -> None:
+    report = {"overall": {"rate": 1.0}}
+    pages = {
+        1: [
+            {"tag_name": f"v1.{n}", "created_at": f"2026-12-{n % 28 + 1:02d}", "assets": []}
+            for n in range(gate.PAGE_SIZE)
+        ],
+        2: [{"tag_name": "v0.9", "created_at": "2026-01-01", "assets": [{"name": gate.REPORT_ASSET, "url": "asset"}]}],
+        3: [],
+    }
+
+    def fetch(url: str, accept: str = "") -> bytes:
+        if url == "asset":
+            return json.dumps(report).encode()
+        page = int(url.rsplit("page=", 1)[1])
+        return json.dumps(pages[page]).encode()
+
+    found = gate.previous_report("example/fixture", fetch=fetch)
+    assert found is not None and found.tag == "v0.9" and found.report == report

@@ -298,12 +298,14 @@
 - [ ] T273 PIPE-GATES-R106 One shared `complexity` hook reads `[tool.complexity]`; the two old ids are retired.
 - [ ] T274 PIPE-GATES-R061.1 Fail an unmapped spec family in the repository that adds it, with one matcher shared with the explorer build.
 - [ ] T275 PIPE-GATES-R061.2 Fail closed in CI and warn once locally when the architecture model cannot be fetched.
+- [ ] T333 PIPE-GATES-R061.3 A spec that declares its Part: needs no node claim.
 - [ ] T292 PIPE-GATES-R107 A release of arbora requires a measured first-try pass rate on the reference model profile (rollup).
 - [ ] T293 PIPE-GATES-R107.1 The gate reads a declared threshold and profile.
 - [ ] T294 PIPE-GATES-R107.2 No regression versus the last release.
 - [ ] T295 PIPE-GATES-R107.3 The report is a release artifact.
 - [ ] T296 PIPE-GATES-R107.4 The eval run is an explicit state machine with typed refusals.
 - [ ] T297 PIPE-GATES-R107.5 CI replays the recorded transcript and needs no model.
+- [ ] T332 PIPE-GATES-R107.6 The release delivers the report it gated on.
 - [x] T298 PIPE-GATES-R108 The constitution states the system design defaults.
 - [ ] T299 PIPE-GATES-R109 One version per dependency, always the newest, declared once in scion-sdk (rollup).
 - [ ] T300 PIPE-GATES-R109.1 Model: the extras table.

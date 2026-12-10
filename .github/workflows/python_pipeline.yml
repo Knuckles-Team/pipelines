@@ -223,8 +223,16 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
 
+      # The replay step runs the product's own `arbora-evals`, so the product is installed first.
+      - name: Install the product that publishes arbora-evals
+        run: |
+          set -euo pipefail
+          uv sync --frozen
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
       - name: Run mcp-first-try
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
           PIPELINES_SHA: ${{ job.workflow_sha }}
         run: |
@@ -353,6 +361,14 @@ jobs:
           set -euo pipefail
           python3 -m pip install --quiet uv
           uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector generate --root .
+
+      # The release attaches the report the first-try job produced for this commit (PIPE-GATES-R107.6).
+      - name: Download the first-try report
+        if: steps.version.outputs.published != 'true' && inputs.first-try-gate
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: mcp-first-try
+          path: .
 
       - name: Download the candidate digests
         if: steps.version.outputs.published != 'true' && inputs.candidate-sandbox

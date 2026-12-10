@@ -70,3 +70,19 @@ def test_the_release_workflow_gates_and_uploads_the_first_try_report() -> None:
     assert "first-try" in jobs["publish-pypi"]["needs"]
     publisher = next(step for step in jobs["publish-pypi"]["steps"] if step.get("name") == "Build, publish and release")
     assert publisher["with"]["release-assets"] == "${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}"
+
+
+# spec: PIPE-GATES-R107.6
+def test_the_first_try_job_installs_the_product_and_the_release_downloads_the_report() -> None:
+    jobs = yaml.safe_load((WORKFLOW_DIR / "python_pipeline.yml").read_text(encoding="utf-8"))["jobs"]
+    first = {step.get("name"): step for step in jobs["first-try"]["steps"]}
+    names = [step.get("name") for step in jobs["first-try"]["steps"]]
+    assert "uv sync --frozen" in first["Install the product that publishes arbora-evals"]["run"]
+    assert names.index("Install the product that publishes arbora-evals") < names.index("Run mcp-first-try")
+    assert first["Run mcp-first-try"]["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
+    publish = [step.get("name") for step in jobs["publish-pypi"]["steps"]]
+    download = next(
+        step for step in jobs["publish-pypi"]["steps"] if step.get("name") == "Download the first-try report"
+    )
+    assert download["with"] == {"name": "mcp-first-try", "path": "."}
+    assert publish.index("Download the first-try report") < publish.index("Build, publish and release")
