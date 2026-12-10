@@ -75,6 +75,7 @@ Every repository gives a cold agent the same setup and the same orientation (PIP
 
 ## Pre-commit hook environments
 
+- A job that saves the hook cache runs `pre-commit gc` before the save, so environments of an older shared-gate commit are dropped and the cache holds only the current set. A pull request runs the hooks and the tests as parallel jobs, so neither carries the other's time; the audit lists any workflow that runs a hook id its repository's config does not select (`scripts/audit_hook_refs.py`).
 - Every CI job that runs `pre-commit run` restores, installs and saves the hook environments in `~/.cache/pre-commit` the way `gates_pipeline.yml` does: resolve the shared hook revision (pipelines `main` sha, `git ls-remote`), `actions/cache/restore` with key `pre-commit-<os>-<arch>-<hash of the configs>-<pipelines main sha>` and restore-keys `<key>-partial-` then `pre-commit-<os>-<arch>-<hash of the configs>-`, drop the stale shared-hook rows from `db.db` when the matched key is from an older sha, then `pre-commit install-hooks` per config as its own step (`id: hook-install`), then `actions/cache/save` on success when `cache-hit != 'true'` and a `-partial-<run_id>-<run_attempt>` save when the install failed or was cancelled.
 - A repository whose shared hooks are pinned by SHA in CI omits the revision and stale-drop steps.
 - The job that runs on `main` must save the cache, so pull requests restore it; two jobs that run the same config use the identical key.
