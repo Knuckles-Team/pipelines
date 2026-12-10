@@ -329,3 +329,14 @@ def test_persistent_runner_prunes_its_cache_root_and_keeps_scanners_under_it() -
     source = by_name["Fetch the scanner recipes"]
     assert 'root="$CI_CACHE_ROOT/scanners/$key"' in source["run"]
     assert by_name["Restore the scanner toolchain"]["if"].startswith("steps.persist.outputs.enabled != 'true'")
+
+
+@pytest.mark.spec("PIPE-RELEASE-R007.2")
+def test_no_workflow_that_runs_on_main_cancels_a_run_on_push() -> None:
+    """A bare cancel-in-progress true is allowed only in a workflow that runs on pull requests alone."""
+    for path in sorted([*WORKFLOWS.glob("*.yml"), *SKIP_TEMPLATE.parent.glob("*.yml")]):
+        lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if not ln.lstrip().startswith("#")]
+        if "cancel-in-progress: true" not in "\n".join(lines):
+            continue
+        triggers = set(_on(path) or {})
+        assert triggers <= {"pull_request", "pull_request_target"}, f"{path.name} cancels runs on a push to main"
