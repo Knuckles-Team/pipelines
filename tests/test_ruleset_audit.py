@@ -123,3 +123,26 @@ def test_an_unreadable_runner_group_is_one_finding() -> None:
 def test_the_apply_script_admits_the_repository_before_the_green_run_gate() -> None:
     text = (ROOT / "scripts" / "apply_repo_ci_settings.sh").read_text(encoding="utf-8")
     assert text.index("runner-groups/$GROUP/repositories") < text.index("refusing: the latest push run")
+
+
+@pytest.mark.spec("PIPE-GATES-R116")
+def test_a_connector_without_a_pages_site_is_a_finding() -> None:
+    import urllib.error
+
+    def api(path: str) -> object:
+        if "/on-mcp/" in path:
+            return {"build_type": "workflow"}
+        if path.endswith("/old-mcp"):
+            return {"archived": True}
+        if path.endswith("/off-mcp"):
+            return {"archived": False}
+        raise urllib.error.HTTPError("u", 404, "nf", None, None)  # type: ignore[arg-type]
+
+    found = audit.pages_findings(api, "org", ["on-mcp", "off-mcp", "old-mcp"])
+    assert len(found) == 1 and found[0].startswith("off-mcp: Pages is not enabled")
+
+
+@pytest.mark.spec("PIPE-GATES-R116")
+def test_the_apply_script_enables_pages_before_the_green_run_gate() -> None:
+    text = (ROOT / "scripts" / "apply_repo_ci_settings.sh").read_text(encoding="utf-8")
+    assert text.index("build_type=workflow") < text.index("refusing: the latest push run")

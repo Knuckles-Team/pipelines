@@ -137,6 +137,27 @@ def runner_group_findings(api: Api, owner: str, names: list[str], group: int = R
     ]
 
 
+def pages_findings(api: Api, owner: str, names: list[str]) -> list[str]:
+    """One finding per connector repository whose Pages site is not enabled for workflow builds (PIPE-GATES-R116)."""
+    found: list[str] = []
+    for name in names:
+        try:
+            site = api(f"repos/{owner}/{name}/pages")
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                found.append(f"{name}: cannot read the Pages site (HTTP {exc.code})")
+                continue
+            if api(f"repos/{owner}/{name}").get("archived"):  # type: ignore[union-attr]
+                continue
+            site = None
+        if not site or site.get("build_type") != "workflow":  # type: ignore[union-attr]
+            found.append(
+                f"{name}: Pages is not enabled for workflow builds; its first release's pages deploy would fail "
+                f"(scripts/apply_repo_ci_settings.sh enables it)"
+            )
+    return found
+
+
 def main(argv: list[str] | None = None, api: Api | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", action="append", default=[], help="audit only these repository names")
@@ -154,6 +175,7 @@ def main(argv: list[str] | None = None, api: Api | None = None) -> int:
     findings = audit(api, owner, names)
     connectors = [n for n in connector_repos() if n in names and n not in EXCLUDE]
     findings.extend(runner_group_findings(api, owner, connectors))
+    findings.extend(pages_findings(api, owner, connectors))
     for line in findings:
         print(f"DRIFT {line}")
     print(f"ruleset audit: {len(findings)} drift finding(s) across {len(names)} repositories")

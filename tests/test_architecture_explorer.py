@@ -2763,3 +2763,8 @@ def test_fixed_layout_keeps_the_front_end_column_aligned() -> None:
     left, right = min(b[0] for b in front), max(b[0] + b[2] for b in front)
     for name in ("arbora", "eg"):
         assert (boxes[name][0], boxes[name][0] + boxes[name][2]) == (left, right), name
+    drawn = {(e["from"], e["to"]) for e in fixed["edges"]}
+    for name in ("webui", "geniusbot", "tui", "messaging", "understory"):
+        assert ("people", name) in drawn, f"people has no drawn arrow to {name}"
+    modelled = {(e[0], e[1]) for e in model["edges"]}
+    assert {("people", n) for n in ("webui", "geniusbot", "tui", "messaging", "understory")} <= modelled

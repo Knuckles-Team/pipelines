@@ -96,6 +96,8 @@ uvx pre-commit run --config .config/pre-commit.yaml --all-files --hook-stage pre
 uvx pre-commit run --config .config/pre-commit.yaml --all-files --hook-stage pre-push
 ```
 
+The suite stops at start-up with one message when the interpreter lacks a required module (for example `tree_sitter_rust`): run `scripts/bootstrap.sh` once and run pytest through `uv run --frozen`, never the system Python.
+
 The blocking checks are the [gate standard](reference/gate-standard.md).
 CI (`.github/workflows/ci.yml`) calls `gates_pipeline.yml` on pull requests
 and `main_pipeline.yml` on main and release tags. `advisory.yml` runs the

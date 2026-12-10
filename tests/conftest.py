@@ -2,9 +2,25 @@
 
 from __future__ import annotations
 
+import importlib.util
+
 import pytest
 
 from tests.git_fixture_environment import ROUTING
+
+# Modules the suite imports that a bare interpreter lacks. A missing one used to surface as
+# dozens of unrelated collection errors and failures.
+REQUIRED_MODULES = ("tree_sitter", "tree_sitter_rust", "yaml")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Refuse to run in an interpreter that lacks a required dependency, with the one fix."""
+    missing = [name for name in REQUIRED_MODULES if importlib.util.find_spec(name) is None]
+    if missing:
+        raise pytest.UsageError(
+            f"missing required modules: {', '.join(missing)}. This is not the locked environment. "
+            "Run `scripts/bootstrap.sh` once, then `uv run --frozen python -m pytest -q`."
+        )
 
 
 @pytest.fixture(autouse=True)

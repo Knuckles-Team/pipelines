@@ -28,6 +28,12 @@ else
   gh api -X PUT "orgs/${repo%%/*}/actions/runner-groups/$GROUP/repositories/$(gh api "repos/$repo" --jq .id)" >/dev/null
   echo "runner group $GROUP: admits $repo"
 fi
+# The pages deploy of the first release fails with "Get Pages site failed" until Pages builds from workflows.
+if [[ "$dry" -eq 1 ]]; then echo "pages: would enable workflow builds for $repo"
+else
+  gh api "repos/$repo/pages" >/dev/null 2>&1 || gh api -X POST "repos/$repo/pages" -f build_type=workflow >/dev/null
+  echo "pages: workflow builds enabled for $repo"
+fi
 # Only a push run on the default branch counts: PR-run check runs on commits that
 # a merge commit later brought into main must not satisfy this (they did, 2026-10-29,
 # while tuig main itself was red). The latest main-push run that has a "CI required"
