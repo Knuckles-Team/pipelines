@@ -388,3 +388,13 @@ This test is planned; this documentation change does not implement it.
 | T-PIPE-PAGES-R065 | PIPE-PAGES-R065 | `tests/test_architecture_explorer.py::test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges`. |
 | T-PIPE-PAGES-R066 | PIPE-PAGES-R066 | `tests/test_architecture_story_build.py::test_a_transient_failure_is_retried_with_backoff_and_then_passes`, `::test_transient_failures_beyond_the_retries_refuse_with_category_and_attempts`, `::test_client_errors_refuse_at_once`, `::test_retry_after_and_rate_limit_reset_are_honoured_and_capped`, `::test_the_request_budget_counts_every_attempt`. |
 | T-PIPE-PAGES-R067 | PIPE-PAGES-R067 | Run `tests/test_architecture_explorer.py::test_fixed_layout_keeps_the_front_end_column_aligned`. | The layout has a box per child, no overlap per band, and one shared left and right edge for the front ends, arbora and eg. |
+
+## Row test entries
+
+- `PIPE-PAGES-R042.14`: `tests/test_architecture_explorer.py::test_an_archived_registry_entry_never_joins_the_scan_set` observes an archived entry staying out of the scan set in both modes; `::test_the_shipped_fleet_excludes_the_archived_connectors` observes the shipped registry's archived entries absent from the fitted fleet and the fleet role counting the remaining connectors.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-PAGES-R042.14` | n/a: the filter tests one optional key; an entry without it stays live | n/a: the filter selects repositories and reads nothing else | n/a: the build filters the registry once before any parallel read | n/a: the filter is a pure list comprehension over the registry | n/a: filtering the same registry twice yields the same set | n/a: no I/O and no bound to hit | n/a: the scan set decides which repositories are read; no credential is involved | n/a: an entry without the key behaves as before; rollback reverts the filter and the two keys |

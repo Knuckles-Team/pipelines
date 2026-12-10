@@ -408,3 +408,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T490 PIPE-PAGES-R065 Skill graphs has its own repository box. Bind the node, its builder and ontology edges and the page mapping to its test.
 - [ ] T491 PIPE-PAGES-R066 Source capture retries a transient failure, then refuses. Bind the retry, backoff, immediate-refusal and per-attempt budget cases to their tests.
 - [ ] T492 PIPE-PAGES-R067 The fixed layout keeps the front-end row, arbora and the engine in one column.
+- [ ] T493 [US1] PIPE-PAGES-R042.14 Mark the retired connectors archived in the registry, filter archived entries out of the scan set and bind the two tests.

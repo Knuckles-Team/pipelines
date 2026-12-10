@@ -474,6 +474,32 @@ def test_the_fleet_matches_the_scan_set() -> None:
     assert tree.nodes["connectors"]["role"].startswith(f"{len(repos)} connectors")
 
 
+@pytest.mark.spec("PIPE-PAGES-R042.14")
+def test_an_archived_registry_entry_never_joins_the_scan_set() -> None:
+    registry = [
+        {"name": "arbora", "slug": "arbora", "local": "x", "kind": "core"},
+        {"name": "old-mcp", "slug": "old-mcp", "local": "y", "kind": "connector", "archived": True},
+    ]
+    assert sources.scan_set(registry, "local", "token") == [registry[0]]
+    assert sources.scan_set(registry, "github", None) == [registry[0]]
+
+
+@pytest.mark.spec("PIPE-PAGES-R042.14")
+def test_the_shipped_fleet_excludes_the_archived_connectors() -> None:
+    """The registry marks the retired connectors archived; the fleet built from it leaves them out."""
+    registry = json.loads((PKG / "registry.json").read_text())["repositories"]
+    archived = {e["name"] for e in registry if e.get("archived")}
+    assert archived, "the retired connectors need their archived marks to leave the fleet"
+    live = sources.scan_set(registry, "local", None)
+    model = json.loads((PKG / "model.json").read_text())
+    explorer.fit_fleet(model, live)
+    tree = Tree(model)
+    repos = {n["repo"] for n in tree.nodes.values() if n["id"].startswith("conn.") and not n["children"]}
+    assert archived.isdisjoint(repos)
+    assert len(repos) == sum(1 for e in registry if e["kind"] == "connector" and not e.get("archived"))
+    assert tree.nodes["connectors"]["role"].startswith(f"{len(repos)} connectors")
+
+
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_page_carries_a_freshness_stamp() -> None:
     html = (PKG / "template.html").read_text()
