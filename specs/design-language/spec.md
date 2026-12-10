@@ -5,6 +5,7 @@ Owner: pipelines. Cross-repo IDs: `TUIG-RUNTIME-R008`, `AXIL-CLIENT-R013`, `OVER
 ## Delivery mapping
 
 Component: design-language
+Part: pipelines.design — Design language
 
 References: [Ecosystem Pages parity](../ecosystem-pages-parity/spec.md)
 

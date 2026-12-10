@@ -1,5 +1,7 @@
 # PIPE-PAGES — Ecosystem Pages parity and release receipt
 
+Part: pipelines.pages — Ecosystem pages
+
 ## Purpose and user stories
 
 An external contributor can inspect a public receipt and see which ecosystem sites use the shared Pages contract and which exact revisions were checked. A release operator can refuse theme or switcher promotion when a declared consumer differs from promoted assets. A site maintainer can contribute without a private workspace, cluster, or live browser session.

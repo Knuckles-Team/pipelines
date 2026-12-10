@@ -6,6 +6,7 @@ Public provenance: the [spec standard](../../reference/spec-standard.md) and the
 ## Delivery mapping
 
 Component: Commit identity
+Part: pipelines.gates.identity — Commit identity
 
 Depends-on: PIPE-GATES-R016.116.2
 
