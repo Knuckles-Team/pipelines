@@ -89,6 +89,94 @@ A connector repository uses its repository name as the area, in upper case, afte
 
 A directory that predates this standard keeps its name until its spec is next extended. The ID and title rules apply now.
 
+## How to add a requirement
+
+Never write a spec header, row or rollup by hand. `pipelines-hook spec new` and `pipelines-hook spec add-row` write them, and every place that needs your words holds a `[NEEDS CLARIFICATION: ...]` marker. The clarification check fails until you replace each marker. Then one command checks the family:
+
+```bash
+PIPELINES_READINESS_BLOCKING=1 pipelines-hook spec
+```
+
+Run both from the repository root. First decide where the requirement belongs (Extend first, Ownership boundaries). Most requirements extend an existing family.
+
+### Path A: append a row to an existing family
+
+1. Choose the parent. It is the row whose behaviour the new row is one verifiable part of. For a new top-level capability of the family, the parent is the spec ID itself (`PIPE-WIDGETS`), and the command adds the next `Rnnn`.
+2. Run `pipelines-hook spec add-row <family> <parent>`, for example `pipelines-hook spec add-row widget-cache R001`. It numbers the next child (`R001.2` after `R001.1`), so never pick a number yourself.
+3. The command writes the child row after the parent's last descendant, its test entry, its failure-mode matrix line and its task line. A parent that already lists its children in `Depends:` gains the new child there. A leaf parent becomes a rollup: its prerequisites move to the new child and the parent lists the child. A parent still holding the generated skeleton loses its own test, matrix and task lines. A written leaf parent keeps them: the command prints a note, and you delete them unless the parent keeps behaviour of its own.
+4. Replace every marker. `Trigger:` starts with When, While or If. `Outcome:` is one observable result. `Refuses:` names codes the code really emits, or `none`. The acceptance cell is the bound test as `path::name`, and the test carries the row ID (`# spec: <row ID>`).
+5. Run the check command. Never write a state: the rollup parent's state is computed from its children (`pipelines-hook spec-status --write` shows it in the gitignored `status.json`).
+
+The row it adds, under the parent `PIPE-WIDGETS-R001`:
+
+<!-- scaffold: add-row requirements.md -->
+```markdown
+| `PIPE-WIDGETS-R001.2` | **[NEEDS CLARIFICATION: short name]** [NEEDS CLARIFICATION: the actor and the behaviour it must show] Trigger: When [NEEDS CLARIFICATION: the event that starts the behaviour]. Outcome: [NEEDS CLARIFICATION: one observable outcome]. Refuses: none. Caller chain: [NEEDS CLARIFICATION: entry point to the new code]. Shape: [NEEDS CLARIFICATION: files, types and the existing helper to reuse]. Depends: none. | `[NEEDS CLARIFICATION: path::name of the test that proves the row]` |
+```
+
+The parent then lists both children:
+
+<!-- scaffold: add-row parent -->
+```markdown
+| `PIPE-WIDGETS-R001` | **[NEEDS CLARIFICATION: short name]** [NEEDS CLARIFICATION: what the children deliver together] Depends: PIPE-WIDGETS-R001.1, PIPE-WIDGETS-R001.2. | Rolls up its child rows. |
+```
+
+The test entry, the matrix line and the task line it adds:
+
+<!-- scaffold: add-row test entry -->
+```markdown
+- `PIPE-WIDGETS-R001.2`: [NEEDS CLARIFICATION: path::name of the bound test and what it observes]
+```
+
+<!-- scaffold: add-row matrix line -->
+```markdown
+| `PIPE-WIDGETS-R001.2` | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] | [NEEDS CLARIFICATION: a covering row ID, or n/a: the reason] |
+```
+
+<!-- scaffold: add-row tasks.md -->
+```markdown
+- [ ] T002 [US1] PIPE-WIDGETS-R001.2 [NEEDS CLARIFICATION: the task that delivers the row]
+```
+
+### Path B: create a new family
+
+1. Pick the ID and the directory name (Names): an upper-case spec ID with the repository prefix and a lower-case kebab-case directory.
+2. Pick the part. Run `pipelines-hook spec new <family> --id <ID> --title <title> --component <component>` with no `--part`: it exits 2 and lists the part ids this repository's specs already declare. Reuse one when the family belongs to it. Otherwise name a new child of the repository's top-level part, which `scripts/architecture_explorer/registry.json` maps under `pages_node`, and pass `--label` with its human name.
+3. Run it again with `--part`, for example:
+
+```bash
+pipelines-hook spec new widget-cache --id PIPE-WIDGETS --title "Widget cache" --component Gates --part pipelines.widgets --label Widgets
+```
+
+4. It writes `spec.md`, `requirements.md`, `test-spec.md`, `plan.md`, `tasks.md`, `research.md` and `checklists/requirements.md`, and lists the family in `specs/README.md`. `spec.md` holds exactly one `Component:` line and one `Part:` line. `requirements.md` holds the rollup row `R001` and its first child `R001.1`; add more children with Path A.
+5. Replace every marker, check each `checklists/requirements.md` item, and have a reviewer who is not the author fill `## Review` in `research.md` (Spec readiness). Then run the check command.
+
+The header it writes in `spec.md`:
+
+<!-- scaffold: new spec.md -->
+```markdown
+# PIPE-WIDGETS — Widget cache
+
+Owner: pipelines. Cross-repo IDs: none.
+
+## Delivery mapping
+
+Component: Gates
+Part: pipelines.widgets — Widgets
+```
+
+The rollup row and its first child in `requirements.md`:
+
+<!-- scaffold: new requirements.md -->
+```markdown
+| ID | Requirement | Acceptance |
+|---|---|---|
+| `PIPE-WIDGETS-R001` | **[NEEDS CLARIFICATION: short name]** [NEEDS CLARIFICATION: what the children deliver together] Depends: PIPE-WIDGETS-R001.1. | Rolls up its child rows. |
+| `PIPE-WIDGETS-R001.1` | **[NEEDS CLARIFICATION: short name]** [NEEDS CLARIFICATION: the actor and the behaviour it must show] Trigger: When [NEEDS CLARIFICATION: the event that starts the behaviour]. Outcome: [NEEDS CLARIFICATION: one observable outcome]. Refuses: none. Caller chain: [NEEDS CLARIFICATION: entry point to the new code]. Shape: [NEEDS CLARIFICATION: files, types and the existing helper to reuse]. Depends: none. | `[NEEDS CLARIFICATION: path::name of the test that proves the row]` |
+```
+
+`tests/test_spec_scaffold.py` proves that each block above is the generator's output and that the family passes the spec gates once its markers are filled, so this section cannot drift from the gates.
+
 ## Files
 
 The standard adopts the file layout of the [upstream spec-driven toolkit](https://github.com/github/spec-kit) and adds the requirement register. Each spec directory holds these required files:

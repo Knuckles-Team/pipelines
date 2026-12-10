@@ -24,6 +24,7 @@ from pipelines_hooks.specs import (
     completeness,
     dependencies,
     explorer_registry,
+    howto,
     narrative,
     part_line,
     placement,
@@ -427,7 +428,7 @@ def main(argv: list[str]) -> int:
         found += named
         findings += named
     for finding in found:
-        print(finding if finding in findings else f"ADV {finding}")
+        print(howto.with_fix(finding) if finding in findings else f"ADV {finding}")
     if dirs:
         print(readiness_summary(root, dirs, found))
     if findings:

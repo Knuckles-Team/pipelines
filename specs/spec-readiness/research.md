@@ -16,6 +16,12 @@
 - Existing rows: `PIPE-GATES-R044` (optional artifacts), `PIPE-GATES-R045` (complete rows), `PIPE-GATES-R005` (third-party names).
 - Cross-repo rows: `US-SPECREADY-R001` in universal-skills owns the authoring and review skills; this spec needs none of its rows.
 - Store: none; `pipelines_hooks/specs/readiness.py:1` reads files and writes nothing.
+- Generator entry: `pipelines_hooks/cli.py:253` dispatches `pipelines-hook spec new`, `spec add-row` and `spec parts` to `pipelines_hooks/specs/scaffold.py`.
+- New family: `pipelines_hooks/specs/scaffold.py:521` (`main_new`), `pipelines_hooks/specs/scaffold.py:318` (`choose_part`) and `pipelines_hooks/specs/scaffold.py:288` (`new_family`).
+- New row: `pipelines_hooks/specs/scaffold.py:410` (`add_row`) numbers the child and rewrites the parent's `Depends:` clause.
+- Part rule: `pipelines_hooks/specs/part_line.py:89` reports `PART_MISSING`; the generator writes the line that rule reads.
+- Fix text: `pipelines_hooks/specs/standard.py:431` prints each failing finding through `pipelines_hooks/specs/howto.py:36` (`with_fix`).
+- Standard section: `reference/spec-standard.md:92` ("How to add a requirement") holds the skeleton blocks the test compares.
 
 ## Assumptions
 
@@ -64,6 +70,10 @@
 - D-5: The gate fails open when git cannot name the touched paths (an untouched directory is advisory); this is the existing behaviour of every touched-scope gate and the full CI run on the default branch is the backstop. Not changed here.
 - D-7: Owner decision D23 (2026-12-10) sets the blocking scope at row level. A change must make ready every row it adds or edits, every research item those rows cite and every research item it edits. A new `requirements.md` makes its whole directory ready. Every other finding is debt: it prints with `ADV`, is counted on every run and is shown on the delivery dashboard. There is no baseline file. D23 names no exemption, so an edit to a row's `Depends:` clause reaches the row like any other edit (R-9); only a line that moved unchanged does not.
 - D-8: Reach is what D23 names and nothing wider or narrower. A change that edits only `test-spec.md` (a matrix or test entry), deletes a research item, or edits a `research.md` line that is no `A-n`/`C-n`/`D-n`/`R-n` item reaches no row: the row is neither added nor edited, so its findings stay debt, and a regression shows as a higher debt count. A `requirements.md` the base does not hold at that path is new and reaches its whole directory: that covers a renamed spec directory (no move detection, as for `added_row_ids`) and a run with no base, where `upstream_base` returns `None` and the whole history is unpublished. A first `research.md` makes every item in it edited. Each of these blocks more, never less.
+- D-9: The generator writes a `[NEEDS CLARIFICATION: ...]` marker wherever only the author can write. The clarification check fails until each marker is replaced, so a generated family can never land unwritten. The skeletons in the standard are the generator's output for one example, and `PIPE-READINESS-R006.4` keeps them equal.
+- D-10: The retired `SPEC_FAMILY_UNMAPPED` refusal has no successor code. `PART_MISSING` covers a family with no place, and its fix names `pipelines-hook spec parts`.
+- D-11: Only failing findings carry the fix text. Advisory debt lines stay unchanged, so the printed debt keeps its size.
+- D-12: A rollup that says `Depends: none` and holds children keeps `none`; `spec add-row` extends only a clause that already lists children. The standard allows `none`, and rewriting an author's choice would hide the edit.
 - D-6: Independence of the reviewer is attested by the `Reviewer:` line, not proven; the gate checks it is present, not `pending` and different from the author, and judgement stays with the reviewer. A `D-n` named in a closure is not looked up; a follow-up row to verify it would need a decisions section format shared with every spec, so it is not added here.
 
 ## Review
@@ -85,3 +95,9 @@
 - R-13: the summary and dashboard called research-item findings "spec-level" without saying so. Closed by: PIPE-READINESS-R004
 - R-14: the workflow step was checked: the same step already imports `pipelines_hooks`, `python -c '...' --readiness-debt F` hands `--readiness-debt F` to `sys.argv[1:]`, and `--root` defaults to the checkout. `create_snapshot` reading the file had no test; one is added, and no test mutates the process environment. Closed by: PIPE-READINESS-R005
 - R-15: Grounding cited `narrative.py:203` for `edited_readiness` and `readiness.py:317` for `subject`, which had drifted. Closed by: PIPE-READINESS-R002
+- R-16: (reviewer: adversarial reviewer for the how-to change) `add_row` skipped the `Depends:` update for a rollup that lists children in relative form (`.1`), and placed the child by list order, not file position. Closed by: PIPE-READINESS-R006.2
+- R-17: a rollup that says `Depends: none` with children keeps `none`, which the standard allows ("lists its children or `none`"). Closed by: decided D-12
+- R-18: `PIPE-READINESS-R006.4` claimed the gates pass for the filled example, but its test only compares blocks, and the comparison accepted a shortened line. The outcome now names line equality and the test compares whole lines. Closed by: PIPE-READINESS-R006.4
+- R-19: the `PIPE-READINESS-R006.1` Partial failure reason cited the exists check, which does not cover a write error midway. Closed by: PIPE-READINESS-R006.1
+- R-20: the standard did not say that a written leaf parent keeps its test, matrix and task lines, or that `spec new` without `--part` exits 2. Closed by: PIPE-READINESS-R006.4
+- R-21: fix texts checked against the real findings (`PART_*`, `has no bound test`, `lacks a test as path::name`, `READY-TEST-ENTRY`, `READY-FM-MISSING`, `has no task line`, marker, unchecked item). Each phrase matches and each fix is correct. Closed by: PIPE-READINESS-R006.3

@@ -45,6 +45,7 @@ A maintainer wants every repository to print its readiness debt, and wants every
 - **FR-003**: Rollout is staged and then blocking for the rows and research items a change reaches, with no baseline. A row cites only research items that exist. Rows: `PIPE-READINESS-R002`, `PIPE-READINESS-R001.13`.
 - **FR-004**: The skeleton for `research.md` is published. Rows: `PIPE-READINESS-R003`.
 - **FR-005**: Every run prints the readiness debt, and the delivery dashboard shows it. Rows: `PIPE-READINESS-R004`, `PIPE-READINESS-R005`.
+- **FR-006**: One generator writes spec headers, rows and rollups, and a failing finding names its fix. Rows: `PIPE-READINESS-R006`.
 
 ## Success Criteria
 

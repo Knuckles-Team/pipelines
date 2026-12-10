@@ -156,6 +156,9 @@ GROUPS: dict[str, tuple[str, ...]] = {
 #: commit stage the unpublished range is not yet defined.
 RANGE_MEMBERS = frozenset({"secret-history", "commit-identity-range", "spec-trailers"})
 
+#: ``pipelines-hook spec new``, ``spec add-row`` and ``spec parts`` write or list spec structure; they are no gate.
+SCAFFOLD_COMMANDS = frozenset({"new", "add-row", "parts"})
+
 #: Standard names that are another name for one existing gate.
 ALIASES: dict[str, str] = {"tests-fast": "fast-tests"}
 
@@ -247,6 +250,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments == ["--version"]:
         return _version()
     name, rest = ALIASES.get(arguments[0], arguments[0]), arguments[1:]
+    if name == "spec" and rest and rest[0] in SCAFFOLD_COMMANDS:
+        from pipelines_hooks.specs import scaffold
+
+        return scaffold.main(rest)
     if name in GROUPS:
         return run_group(name, rest)
     if name not in GATES:
