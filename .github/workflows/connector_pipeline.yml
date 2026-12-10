@@ -386,7 +386,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [pr, org-site, main, auto-tag, release-gate, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
+    needs: [pr, org-site, main, scanner-cache, auto-tag, release-gate, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
