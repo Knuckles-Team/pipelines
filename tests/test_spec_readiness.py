@@ -176,12 +176,21 @@ def test_row_without_test_spec_entry_fails(tmp_path: Path) -> None:
         ("Outcome: the answer is returned.", "Outcome: it returns; and it logs.", "READY-ROW-OUTCOME"),
         ("Outcome: the answer is returned.", "Outcome: it returns. It also logs.", "READY-ROW-OUTCOME"),
         ("Refuses: BAD_INPUT.", "Refuses: bad.", "READY-ROW-REFUSES"),
+        ("Refuses: BAD_INPUT.", "Refuses: Unavailable.", "READY-ROW-REFUSES"),
     ],
 )
 def test_row_shape_fails(tmp_path: Path, old: str, new: str, hook: str) -> None:
     # spec: PIPE-READINESS-R001.10
     spec = _spec(tmp_path, **{"requirements.md": FILES["requirements.md"].replace(old, new)})
     assert _ids(spec) == [hook]
+
+
+def test_a_one_word_refusal_code_passes(tmp_path: Path) -> None:
+    # spec: PIPE-READINESS-R001.10
+    one_word = FILES["requirements.md"].replace("Refuses: BAD_INPUT.", "Refuses: UNAVAILABLE.")
+    mixed = FILES["requirements.md"].replace("Refuses: BAD_INPUT.", "Refuses: BAD_INPUT, UNAVAILABLE.")
+    assert _ids(_spec(tmp_path / "one", **{"requirements.md": one_word})) == []
+    assert _ids(_spec(tmp_path / "mixed", **{"requirements.md": mixed})) == []
 
 
 def test_lifecycle_without_state_machine_fails(tmp_path: Path) -> None:
