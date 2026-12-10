@@ -6,6 +6,7 @@ Public provenance: the [spec standard](../../reference/spec-standard.md) section
 ## Delivery mapping
 
 Component: Spec standard
+Part: pipelines.gates.valid — Shared validation
 
 Code: ../../pipelines_hooks/specs/readiness.py ../../pipelines_hooks/specs/standard.py
 

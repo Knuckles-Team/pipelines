@@ -1,5 +1,7 @@
 # PIPE-CONNSPEC — Connector spec-delivery rollout
 
+Part: pipelines.connspec — Connector spec delivery
+
 ## Purpose and user stories
 
 A maintainer of any connector or agent package sees the same spec-delivery method and the same published status page as the five core repositories. The core implementation in this repository is the single reference, so every connector is checked the same way.
