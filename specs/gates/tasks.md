@@ -340,3 +340,4 @@
 - [x] T345 PIPE-GATES-R117 The connector workflow publishes docs/ by default, as the connector standard and the scaffold agree.
 - [x] T346 PIPE-GATES-R118 The nightly audit reports every spec without a Part: line across the organization.
 - [x] T347 PIPE-GATES-R119 The nightly audit reports every workflow that runs a hook id its repository does not select.
+- [ ] T348 [US1] PIPE-GATES-R014.17 The static declaration reader follows the package's aggregator imports, refuses cycles, star imports, unresolvable names, missing modules and dynamic construction at their module and line, and the bound tests prove the single-file, aggregator, stray-module and refusal behaviour.
