@@ -12,6 +12,7 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
+from pipelines_hooks.specs.part_line import part_declaration  # noqa: E402
 from scripts.architecture_explorer import build as explorer  # noqa: E402
 from scripts.architecture_explorer import details, sources  # noqa: E402
 from scripts.architecture_explorer.geometry import count_crossings, crossings_in  # noqa: E402
@@ -125,6 +126,49 @@ def test_child_parts_come_from_part_lines_and_rows_place_on_them() -> None:
         {"id": "CORE-R004", "family": "fam", "code": "PART_OUTSIDE_REPO"},
         {"id": "CORE-R005", "family": "fam", "code": "PART_MALFORMED"},
     ]
+
+
+@pytest.mark.spec("PIPE-PAGES-R052")
+def test_canopy_rows_place_inside_the_pipelines_box() -> None:
+    """The pages spec declares Part: pipelines.pages; every family row places inside the pipelines box."""
+    model = json.loads((PKG / "model.json").read_text())
+    declaration = part_declaration((ROOT / "specs/ecosystem-pages-parity/spec.md").read_text())
+    assert declaration is not None and declaration.part == "pipelines.pages"
+    rows_text = (ROOT / "specs/ecosystem-pages-parity/requirements.md").read_text()
+    ids = re.findall(r"^\| `(PIPE-PAGES-R\d+(?:\.\d+)*)` \|", rows_text, re.M)
+    assert ids
+    rows = [
+        _row(rid, rid, "ecosystem-pages-parity", "pipelines", part=declaration.part) | {"part_label": declaration.label}
+        for rid in ids
+    ]
+    tree = Tree(model)
+    add_declared_parts(tree, rows)
+    assert tree.nodes["pipelines.pages"]["label"] == declaration.label
+    direct = Placer(tree).run(rows)
+    where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
+    # Every row of the family places inside the pipelines box, on the declared part.
+    assert set(where.values()) <= tree.subtree("pipelines")
+    assert set(where.values()) == {"pipelines.pages"}
+    named = {
+        "PIPE-PAGES-R042",
+        "PIPE-PAGES-R044",
+        "PIPE-PAGES-R045",
+        "PIPE-PAGES-R046",
+        "PIPE-PAGES-R047",
+        "PIPE-PAGES-R048",
+        "PIPE-PAGES-R049",
+        "PIPE-PAGES-R050",
+        "PIPE-PAGES-R051",
+    }
+    assert named <= set(where)
+
+    # The model holds no family claim: child parts and placement come from Part: lines only.
+    def _nodes(node: dict):
+        yield node
+        for child in node.get("children", []):
+            yield from _nodes(child)
+
+    assert not any("fam" in node or "canopy" in node["id"] for node in _nodes(model))
 
 
 def _model_with_external() -> dict:
@@ -1092,6 +1136,57 @@ def test_every_registered_repository_has_a_part_and_its_rows_place_without_the_a
     owned = {n["repo"] for n in tree.nodes.values() if n["repo"] and not n.get("external")}
     assert {e["name"] for e in registry["repositories"]} <= owned
     assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
+
+
+@pytest.mark.spec("PIPE-PAGES-R061")
+def test_arbora_city_appears_as_a_core_part() -> None:
+    """The model holds the city front end, its three edges, its band and its registry mapping."""
+    model = json.loads((PKG / "model.json").read_text())
+    registry = json.loads((PKG / "registry.json").read_text())
+    tops = {c["id"]: c for c in model["children"]}
+    city = tops["city"]
+    # One top-level front-end part named for its repository, carrying no code path.
+    assert city["label"] == "Arbora City"
+    assert city["repo"] == "arbora-city"
+    assert city["layer"] == "entry"
+    assert city["children"] == []
+    assert "code" not in city
+    # Three edges with existing verbs: Overstory and Axil build on it, it serves Arbora.
+    touching = sorted(tuple(e) for e in model["edges"] if "city" in (e[0], e[1]))
+    assert touching == sorted(
+        [
+            ("webui", "city", "built on", "dependsOn"),
+            ("geniusbot", "city", "built on", "dependsOn"),
+            ("city", "arbora", "typed operations", "serves"),
+        ]
+    )
+    verbs = {e[2] for e in model["edges"]}
+    assert {"built on", "typed operations"} <= verbs
+    assert sum(1 for e in model["edges"] if e[2] == "built on") == 3
+    assert sum(1 for e in model["edges"] if e[2] == "typed operations") == 2
+    # The registry lists arbora-city as a core repository; the part maps to it.
+    entry = next(r for r in registry["repositories"] if r["name"] == "arbora-city")
+    assert entry["kind"] == "core"
+    assert Tree(model).nodes["city"]["repo"] == "arbora-city"
+    # The overview: the front ends in order on one row, the city in its own band under them.
+    assert model["bands"][tops["webui"]["band"]] == "Front ends"
+    assert model["bands"][city["band"]] == "Embedded city"
+    kids = model["fixed_layout"]["kids"]
+    fronts = ["webui", "geniusbot", "tui", "messaging"]
+    xs = [kids[f][0] for f in fronts]
+    assert xs == sorted(xs)
+    assert all(kids[f][1] == kids["webui"][1] for f in [*fronts, "understory"])
+    assert all(kids[f][2] == 320 for f in fronts)
+    # The front-end row spans the Arbora box edge to edge (Understory closes the right edge).
+    assert kids["webui"][0] == kids["arbora"][0]
+    assert kids["understory"][0] + kids["understory"][2] == kids["arbora"][0] + kids["arbora"][2]
+    # The city box sits under the first two columns and drops straight into Arbora.
+    city_box = kids["city"]
+    assert city_box[0] == kids["webui"][0]
+    assert city_box[1] > kids["webui"][1]
+    for f in ("webui", "geniusbot"):
+        assert city_box[0] <= kids[f][0] and kids[f][0] + kids[f][2] <= city_box[0] + city_box[2]
+    assert kids["arbora"][0] <= city_box[0] and city_box[0] + city_box[2] <= kids["arbora"][0] + kids["arbora"][2]
 
 
 @pytest.mark.spec("PIPE-PAGES-R065")
