@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from pipelines_hooks import cli
 from pipelines_hooks.connector import served_tools, standard, surface
-from pipelines_hooks.core.errors import Unavailable
+from pipelines_hooks.core.errors import CannotRun, Unavailable
 from pipelines_hooks.hygiene import connector_surface as audit
 
 pytestmark = pytest.mark.spec("PIPE-GATES-R014")
@@ -294,6 +295,144 @@ def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> No
     plain = audit.audit_connector(_connector(tmp_path / "d" / "demo-mcp"))
     assert "geospatial" not in plain
     assert "geospatial" not in plain["missing"]
+
+
+AGGREGATOR = """from .contracts_01 import CONTRACTS as _CONTRACTS_01
+from .contracts_02 import LINKS as _LINKS_02
+from .contracts_03 import LOCATIONS as _LOCATIONS_03, ROLES as _ROLES_03
+
+CONTRACTS = _CONTRACTS_01
+LINKS = (*_LINKS_02,)
+LOCATIONS = _LOCATIONS_03 + ()
+ROLES = _ROLES_03
+"""
+
+CONTRACTS_01 = """from scion_sdk.surface_contracts import Refusal, ToolStep, ToolUseContract
+
+CONTRACTS = (
+    ToolUseContract(
+        task="close-incident",
+        steps=(
+            ToolStep("demo_list_incidents", params=("status",), result=("id", "title")),
+            ToolStep(tool="demo_close_incident", params=["incident_id"], result=["id", "state"],
+                     refusals=[Refusal("NOT_FOUND", "no incident has the id")]),
+        ),
+    ),
+)
+"""
+
+LINKS_02 = """from scion_sdk.surface_contracts import SurfaceLink
+
+LINKS = (
+    SurfaceLink("close-incident", tools=("demo_list_incidents", "demo_close_incident"),
+                prompts=("demo-operator", "demo-dispatcher"), skills=("demo-read",)),
+)
+"""
+
+LOCATIONS_ROLES_03 = """from scion_sdk.surface_contracts import BusinessRole, DataLocation
+
+LOCATIONS = (DataLocation("incidents", ("Incident",), "DEMO_URL", "demo_list_incidents", federation_key="id"),)
+ROLES = (BusinessRole("dispatcher", tasks=("close-incident",)),)
+"""
+
+SPLIT_MODULES = {"contracts_01.py": CONTRACTS_01, "contracts_02.py": LINKS_02, "contracts_03.py": LOCATIONS_ROLES_03}
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_a_single_file_and_an_aggregator_report_the_same_findings(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    single = audit.audit_connector(_connector(tmp_path / "single" / "demo-mcp", contracts=CONTRACTS), parents)
+    split = audit.audit_connector(
+        _connector(tmp_path / "split" / "demo-mcp", contracts=AGGREGATOR, **SPLIT_MODULES), parents
+    )
+    assert single["gaps"] == split["gaps"] == []
+    assert single["missing"] == split["missing"] and split["complete"]
+    for key in ("contracts", "links", "locations", "roles"):
+        assert single["declarations"][key] == split["declarations"][key] == 1
+    assert single["declarations"]["sources"] == ["connector_contracts.py"]
+    assert split["declarations"]["sources"] == [
+        "connector_contracts.py",
+        "contracts_01.py",
+        "contracts_02.py",
+        "contracts_03.py",
+    ]
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_a_declaration_in_an_unreachable_module_is_not_read(tmp_path: Path) -> None:
+    stray = """from scion_sdk.surface_contracts import ToolUseContract
+
+CONTRACTS = (ToolUseContract(task="orphan", steps=()),)
+"""
+    root = _connector(tmp_path / "demo-mcp", contracts=CONTRACTS, **{"stray_declarations.py": stray})
+    record = audit.audit_connector(root, _parents(tmp_path))
+    assert record["gaps"] == []
+    assert record["declarations"]["contracts"] == 1
+    assert "stray_declarations.py" not in record["declarations"]["sources"]
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_a_star_import_cannot_run(tmp_path: Path) -> None:
+    root = _connector(
+        tmp_path / "demo-mcp", contracts="from .contracts_01 import *\n", **{"contracts_01.py": CONTRACTS_01}
+    )
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:1: star import"):
+        audit.audit_connector(root, _parents(tmp_path))
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_an_import_cycle_cannot_run(tmp_path: Path) -> None:
+    cycle = CONTRACTS_01 + "\nfrom .connector_contracts import CONTRACTS as _BACK\n"
+    root = _connector(
+        tmp_path / "demo-mcp",
+        contracts=AGGREGATOR,
+        **{"contracts_01.py": cycle, "contracts_02.py": LINKS_02, "contracts_03.py": LOCATIONS_ROLES_03},
+    )
+    with pytest.raises(CannotRun, match=r"contracts_01\.py:\d+: import cycle"):
+        audit.audit_connector(root, _parents(tmp_path))
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_an_unresolvable_name_cannot_run(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    root = _connector(
+        tmp_path / "demo-mcp",
+        contracts="from .contracts_01 import CONTRACTS, GHOST\n",
+        **{"contracts_01.py": CONTRACTS_01},
+    )
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:1: GHOST is not defined by contracts_01\.py"):
+        audit.audit_connector(root, parents)
+    absent = _connector(tmp_path / "other" / "demo-mcp", contracts="from .contracts_99 import CONTRACTS\n")
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:1: contracts_99 does not exist inside the package"):
+        audit.audit_connector(absent, parents)
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_a_dynamically_constructed_tuple_cannot_run(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    dynamic = """from scion_sdk.surface_contracts import SurfaceLink
+
+
+def build():
+    return ()
+
+
+LINKS = build()
+"""
+    root = _connector(tmp_path / "demo-mcp", contracts=dynamic)
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:\d+: LINKS is constructed dynamically"):
+        audit.audit_connector(root, parents)
+    accumulating = _connector(tmp_path / "two" / "demo-mcp", contracts=CONTRACTS + "\nCONTRACTS += ()\n")
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:\d+: CONTRACTS is augmented in place"):
+        audit.audit_connector(accumulating, parents)
+    assert cli.invoke_gate("connector-surface-audit", ["--root", str(root)]) == (2, True)
+
+
+@pytest.mark.spec("PIPE-GATES-R014.17")
+def test_a_module_that_does_not_parse_cannot_run(tmp_path: Path) -> None:
+    root = _connector(tmp_path / "demo-mcp", contracts="CONTRACTS = (\n")
+    with pytest.raises(CannotRun, match=r"connector_contracts\.py:\d+: the module does not parse"):
+        audit.audit_connector(root, _parents(tmp_path))
 
 
 @pytest.mark.spec("PIPE-GATES-R014.5")
