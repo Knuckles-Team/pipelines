@@ -72,3 +72,15 @@ These rows have no bound test yet. Each names the test that will prove it.
 PIPE-CONNSPEC-R017 binds tests/hooks/test_spec_landing_attribution.py: a proved attribution lands and verifies the row; each refusal (non-hex, unreachable, no marker added, docs-only, marker removed, reverted) names the row and leaves it SPECIFIED; a trailer landing is kept beside an attribution.
 PIPE-CONNSPEC-R018 binds tests/hooks/test_repository_identity.py: a `CITY-` row and a `Spec: CITY-` trailer resolve to `arbora-city`.
 PIPE-CONNSPEC-R001.3 binds tests/hooks/test_spec_trailers_imported.py: imported commits with unknown IDs are excluded and counted; a bad local commit after the merge and the merge itself still fail; an unknown merge or parent sha, a non-parent, a non-merge, a first parent, a related parent and a wildcard entry are each refused with their code.
+
+## Row test entries
+
+- `PIPE-CONNSPEC-R191`: `tests/hooks/test_connector_use_cases.py::test_a_connector_spec_without_the_section_is_refused` refuses a connector spec without the section; `::test_three_complete_questions_pass` passes a spec whose section holds three complete competency questions.
+- `PIPE-CONNSPEC-R192`: `tests/test_connector_standard_reference.py::test_the_standard_names_both_rules` reads the connector standard and confirms both rule sections are present.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-CONNSPEC-R191` | n/a: the check reads a fixed section shape and reports each missing element | n/a: the check imports no repository code beyond the standard library | n/a: the check is a pure read of the spec text | n/a: each spec directory reports its own findings in one run | n/a: a repeated run reports the same findings | n/a: the check reads one file per spec directory | n/a: the gate runs on the checkout only and writes no file | n/a: the check adds one module and one call; an untouched fleet spec stays advisory |
+| `PIPE-CONNSPEC-R192` | n/a: the check reads the reference file and searches for the two rule sections | n/a: no dependency beyond the standard library | n/a: the check is a pure read | n/a: one run reports both missing sections together | n/a: a repeated run reports the same findings | n/a: the check reads one file | n/a: the check writes nothing | n/a: the change adds two sections to the existing reference file |
