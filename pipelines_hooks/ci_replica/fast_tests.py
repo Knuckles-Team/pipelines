@@ -3,18 +3,22 @@
 Wraps ``pr-test-scope`` (CI-STANDARD pre-push): the base is the hook's
 ``PRE_COMMIT_FROM_REF`` (set by ``pre-commit --from-ref``) unless ``--base-ref``
 is given. ``NONE`` and ``FULL`` run nothing locally -- the full suite belongs to
-main CI -- and say so. A selected subset, minus tests marked ``browser``, runs under ``--timeout`` seconds
-(default 120); exceeding it fails the hook (exit 1) rather than hanging a push.
+main CI -- and say so. A selected subset runs under the repository's declared
+marker expression plus ``not browser``, under ``--timeout`` seconds (default
+120); exceeding it fails the hook (exit 1) rather than hanging a push.
 """
 
 from __future__ import annotations
 
 import argparse
+import configparser
 import shutil
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
+import tomllib
 import xml.etree.ElementTree as ET  # noqa: S405 - the file is written by our own pytest run
 from pathlib import Path
 
@@ -41,6 +45,90 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
 DESELECT_MARKER = "not browser"
 
 
+def _ini_parser(path: Path) -> configparser.ConfigParser:
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.read(path, encoding="utf-8")
+    return parser
+
+
+def _ini_addopts(path: Path, section: str) -> str | None:
+    """The raw ``addopts`` value of one INI-style pytest section; None when the file has no such section."""
+    parser = _ini_parser(path)
+    if not parser.has_section(section):
+        return None
+    return parser.get(section, "addopts", fallback="")
+
+
+def _pyproject_ini_options(path: Path) -> dict[str, object] | None:
+    """The ``[tool.pytest.ini_options]`` table of a ``pyproject.toml``; None when the file has no such table."""
+    with path.open("rb") as handle:
+        table = tomllib.load(handle)
+    options = table.get("tool", {}).get("pytest", {}).get("ini_options")
+    return options if isinstance(options, dict) else None
+
+
+def _addopts_tokens(value: object) -> list[str]:
+    """The addopts value as command tokens: a list stands, a string is shell-split."""
+    if isinstance(value, list):
+        return [str(item) for item in value]
+    return shlex.split(str(value)) if value else []
+
+
+def _marker_of(tokens: list[str]) -> str | None:
+    """The ``-m`` expression among the addopts tokens; a later declaration wins, as on the command line."""
+    marker: str | None = None
+    index = 0
+    while index < len(tokens):
+        token = tokens[index]
+        if token.startswith("-m") and len(token) > 2:
+            marker = token[2:]
+        elif token == "-m":
+            marker = tokens[index + 1] if index + 1 < len(tokens) else None
+            index += 1
+        index += 1
+    return marker
+
+
+def declared_marker(root: Path) -> str | None:
+    """The ``-m`` expression a repository declares in its pytest addopts, or None.
+
+    pytest reads the first configuration file that exists and carries its
+    section, in this order: ``pytest.ini`` (``[pytest]``; the dedicated file
+    counts even without the section), ``pyproject.toml``
+    (``[tool.pytest.ini_options]``), ``tox.ini`` (``[pytest]``) and
+    ``setup.cfg`` (``[tool:pytest]``). The first file that qualifies declares
+    the addopts of the run; the files after it do not count, exactly as in
+    pytest.
+    """
+    ini = root / "pytest.ini"
+    if ini.is_file():
+        return _marker_of(_addopts_tokens(_ini_addopts(ini, "pytest") or ""))
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        options = _pyproject_ini_options(pyproject)
+        if options is not None:
+            return _marker_of(_addopts_tokens(options.get("addopts", "")))
+    for name, section in (("tox.ini", "pytest"), ("setup.cfg", "tool:pytest")):
+        path = root / name
+        if path.is_file():
+            addopts = _ini_addopts(path, section)
+            if addopts is not None:
+                return _marker_of(_addopts_tokens(addopts))
+    return None
+
+
+def marker_expression(root: Path) -> str:
+    """The ``-m`` expression the hook passes: the repository's declared selection plus ``not browser``.
+
+    A command-line ``-m`` replaces the addopts ``-m`` expression, so the hook
+    composes the repository's declared expression into its own instead of
+    dropping it: ``(<declared>) and not browser``. With no declared expression
+    it passes ``not browser`` alone.
+    """
+    declared = declared_marker(root)
+    return f"({declared}) and {DESELECT_MARKER}" if declared else DESELECT_MARKER
+
+
 WORKER_CAP = 8
 
 
@@ -53,8 +141,8 @@ def _parallel(root: Path) -> list[str]:
     return ["-n", str(max(1, min(os.cpu_count() or 1, WORKER_CAP)))]
 
 
-def _pytest_command(root: Path, tests: list[str]) -> list[str]:
-    selection = ["-q", "-x", *_parallel(root), "-m", DESELECT_MARKER, *tests]
+def _pytest_command(root: Path, tests: list[str], marker: str) -> list[str]:
+    selection = ["-q", "-x", *_parallel(root), "-m", marker, *tests]
     if (root / "uv.lock").is_file() and shutil.which("uv"):
         return ["uv", "run", "--frozen", "pytest", *selection]
     return [sys.executable, "-m", "pytest", *selection]
@@ -70,9 +158,9 @@ def _suites_run(report: Path) -> int | None:
     return sum(int(suite.get("tests", "0")) for suite in suites)
 
 
-def _only_browser_tests(command: list[str], root: Path) -> bool:
+def _only_browser_tests(command: list[str], root: Path, marker: str) -> bool:
     """True when the selection holds browser tests and nothing else (the ``-m`` deselection emptied it)."""
-    at = command.index(DESELECT_MARKER)  # the value of the ``-m`` option; the ``-m`` before it is the selector
+    at = command.index(marker)  # the value of the ``-m`` option; the ``-m`` before it is the selector
     probe = [*command[: at - 1], "--collect-only", "-q", "-m", "browser", *command[at + 1 :]]
     return subprocess.run(probe, cwd=root, capture_output=True, check=False).returncode == 0
 
@@ -99,14 +187,15 @@ def main(argv: list[str]) -> int:
     if scope == [FULL]:
         print("fast-tests: shared test infrastructure changed; the full suite runs in main CI")
         return 0
-    command = _pytest_command(root, scope)
+    marker = marker_expression(root)
+    command = _pytest_command(root, scope, marker)
     try:
         with tempfile.TemporaryDirectory(prefix="fast-tests-") as tmp:
             report = Path(tmp) / "junit.xml"
             code = subprocess.run(
                 [*command, f"--junitxml={report}"], cwd=root, timeout=args.timeout, check=False
             ).returncode
-            if code == 5 and _only_browser_tests(command, root):
+            if code == 5 and _only_browser_tests(command, root, marker):
                 print("fast-tests: only browser tests are affected; the repository's browser workflow proves them")
                 return 0
             return require_suites(command, code, _suites_run(report))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.hooks.conftest import Repo
@@ -127,3 +129,93 @@ def test_fast_tests_passes_when_only_browser_tests_are_affected(repo: Repo, caps
     repo.commit({"pkg/mod_c.py": "VALUE = 2\n"}, "change")
     assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg") == 0
     assert "only browser tests are affected" in capsys.readouterr().out
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_the_marker_is_not_browser_alone_without_a_declared_expression(repo: Repo) -> None:
+    from pipelines_hooks.ci_replica.fast_tests import marker_expression
+
+    assert marker_expression(repo.root) == "not browser"
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_fast_tests_honors_a_marker_declared_in_pytest_ini(repo: Repo) -> None:
+    base = repo.commit(
+        {
+            "pytest.ini": '[pytest]\naddopts = -m "not integration"\n',
+            "pkg/mod_i.py": "VALUE = 1\n",
+            "tests/test_i.py": (
+                "import pytest\nfrom pkg import mod_i\n\n\n"
+                "@pytest.mark.integration\ndef test_ci_only() -> None:\n    raise AssertionError('declared CI-only')\n\n\n"
+                "def test_plain() -> None:\n    assert mod_i.VALUE >= 1\n"
+            ),
+        },
+        "declare",
+    )
+    repo.commit({"pkg/mod_i.py": "VALUE = 2\n"}, "change")
+    assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg") == 0
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_fast_tests_honors_a_marker_declared_in_pyproject(repo: Repo) -> None:
+    base = repo.commit(
+        {
+            "pyproject.toml": (
+                '[project]\nname = "fixture"\nversion = "0"\n\n'
+                '[tool.pipelines_hooks]\npackages = ["pkg"]\n\n'
+                '[tool.pytest.ini_options]\naddopts = ["-m", "not integration"]\n'
+            ),
+            "pkg/mod_p.py": "VALUE = 1\n",
+            "tests/test_p.py": (
+                "import pytest\nfrom pkg import mod_p\n\n\n"
+                "@pytest.mark.integration\ndef test_ci_only() -> None:\n    raise AssertionError('declared CI-only')\n\n\n"
+                "def test_plain() -> None:\n    assert mod_p.VALUE >= 1\n"
+            ),
+        },
+        "declare",
+    )
+    repo.commit({"pkg/mod_p.py": "VALUE = 2\n"}, "change")
+    assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg") == 0
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_fast_tests_parenthesizes_a_declared_or_expression(repo: Repo) -> None:
+    base = repo.commit(
+        {
+            "pytest.ini": '[pytest]\naddopts = -m "not integration or not cargo_gate"\n',
+            "pkg/mod_o.py": "VALUE = 1\n",
+            "tests/test_o.py": (
+                "import pytest\nfrom pkg import mod_o\n\n\n"
+                "@pytest.mark.browser\ndef test_browser_only() -> None:\n    raise AssertionError('browser tests never run here')\n\n\n"
+                "def test_plain() -> None:\n    assert mod_o.VALUE >= 1\n"
+            ),
+        },
+        "declare",
+    )
+    repo.commit({"pkg/mod_o.py": "VALUE = 2\n"}, "change")
+    assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg") == 0
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_the_declared_marker_follows_pytest_file_precedence(tmp_path: Path) -> None:
+    from pipelines_hooks.ci_replica.fast_tests import declared_marker
+
+    (tmp_path / "pytest.ini").write_text('[pytest]\naddopts = -m "ini_m"\n')
+    (tmp_path / "pyproject.toml").write_text('[tool.pytest.ini_options]\naddopts = ["-m", "pyproject_m"]\n')
+    (tmp_path / "tox.ini").write_text("[pytest]\naddopts = -m 'tox_m'\n")
+    (tmp_path / "setup.cfg").write_text("[tool:pytest]\naddopts = -m 'cfg_m'\n")
+    assert declared_marker(tmp_path) == "ini_m"
+    (tmp_path / "pytest.ini").unlink()
+    assert declared_marker(tmp_path) == "pyproject_m"
+    (tmp_path / "pyproject.toml").unlink()
+    assert declared_marker(tmp_path) == "tox_m"
+    (tmp_path / "tox.ini").unlink()
+    assert declared_marker(tmp_path) == "cfg_m"
+
+
+# spec: PIPE-RELEASE-R007.18
+def test_the_composed_marker_parenthesizes_the_declared_expression(tmp_path: Path) -> None:
+    from pipelines_hooks.ci_replica.fast_tests import marker_expression
+
+    (tmp_path / "pytest.ini").write_text('[pytest]\naddopts = -m "not integration or not slow"\n')
+    assert marker_expression(tmp_path) == "(not integration or not slow) and not browser"
