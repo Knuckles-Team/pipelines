@@ -85,6 +85,13 @@
   files: ^specs/[^/]+/plan\.md$
   pass_filenames: false
   stages: [pre-commit, manual]
+- id: design-tokens
+  name: Design tokens - the canonical design source feeds every surface artifact; drift fails the check
+  entry: pipelines-hook design-tokens
+  language: python
+  files: ^(templates/design-language/|templates/mkdocs-theme/extra\.css|scripts/architecture_explorer/template\.html)
+  pass_filenames: false
+  stages: [pre-commit, manual]
 - id: spec-glossary
   name: Spec glossary - specs use the repository glossary, its ontology classes and the typed row fields
   entry: pipelines-hook spec-glossary

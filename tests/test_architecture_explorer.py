@@ -1242,6 +1242,7 @@ def _style_without_opaque_blocks() -> tuple[str, list[str]]:
 
 
 @pytest.mark.spec("PIPE-PAGES-R049")
+@pytest.mark.spec("PIPE-DESIGN-R012")
 def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
     import re
 

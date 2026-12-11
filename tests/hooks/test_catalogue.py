@@ -68,6 +68,7 @@ KEPT = {
     "spec-artifacts",
     "capability-coverage",
     "spec-templates",
+    "design-tokens",
     "no-legacy-concepts",
     "release-standard",
     "dependency-readiness",
