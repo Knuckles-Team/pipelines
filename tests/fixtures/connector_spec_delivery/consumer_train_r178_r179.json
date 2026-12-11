@@ -1,0 +1,404 @@
+{
+  "schema": 1,
+  "collection_start_utc": "2026-12-11T22:46:44Z",
+  "collection_end_utc": "2026-12-11T22:46:44Z",
+  "observed_utc": "2026-12-11T22:46:44Z",
+  "provider": {
+    "repo": "Knuckles-Team/pipelines",
+    "sha": "0572717f9986e1980c271cea396acdb58f6e22b9",
+    "canonical_template": {
+      "source": "templates/connector/pre-commit-config.yaml",
+      "rev": "main",
+      "sha256": "da6755bb6dba1eec0b5d10a2873d527a559d34110c297932226b8db9653c749c",
+      "hooks": [
+        "connector-standard",
+        "dependency-readiness",
+        "ruff-check",
+        "ruff-format",
+        "secrets",
+        "spec",
+        "tests-fast"
+      ]
+    },
+    "spec_group": {
+      "members": [
+        "spec-standard",
+        "ingest-worker-policy",
+        "plan-conformance",
+        "contract-coverage",
+        "spec-decomposition",
+        "spec-status",
+        "spec-trailers"
+      ],
+      "required_members": [
+        "spec-decomposition",
+        "spec-status",
+        "spec-trailers"
+      ]
+    }
+  },
+  "purpose": "Bounded collector receipt: the .1/.2/.4 adoption leaves qualify at the pinned default-branch commit; the .3 Pages rows stay explicitly HELD (see each hold block).",
+  "scope": [
+    "PIPE-CONNSPEC-R178.1",
+    "PIPE-CONNSPEC-R178.2",
+    "PIPE-CONNSPEC-R178.4",
+    "PIPE-CONNSPEC-R179.1",
+    "PIPE-CONNSPEC-R179.2",
+    "PIPE-CONNSPEC-R179.4"
+  ],
+  "recorded_pages_failures": [
+    {
+      "connector": "launches-mcp",
+      "run_id": "48523605162",
+      "job_id": "149936721232",
+      "job_name": "pipeline / publish-pages / deploy",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Knuckles-Team/launches-mcp/actions/runs/48523605162/job/149936721232",
+      "sanitized": "the runner home path in the recorded log line uses the reserved stand-in user",
+      "error_line": "2026-12-11T11:17:10.5242417Z ERROR   -  Config value 'docs_dir': The path '/home/user/work/launches-mcp/launches-mcp/docs' isn't an existing directory."
+    },
+    {
+      "connector": "seismic-events-mcp",
+      "run_id": "48523655001",
+      "job_id": "149090710190",
+      "job_name": "pipeline / publish-pages / deploy",
+      "conclusion": "failure",
+      "html_url": "https://github.com/Knuckles-Team/seismic-events-mcp/actions/runs/48523655001/job/149090710190",
+      "sanitized": "the runner home path in the recorded log line uses the reserved stand-in user",
+      "error_line": "2026-12-10T11:06:07.4308130Z ERROR   -  Config value 'docs_dir': The path '/home/user/work/seismic-events-mcp/seismic-events-mcp/docs' isn't an existing directory."
+    }
+  ],
+  "repos": {
+    "seismic-events-mcp": {
+      "row": "PIPE-CONNSPEC-R178",
+      "sha": "81babd79c83def1c7fd4820d75363c3909cfbd55",
+      "strict_leaves": {
+        "PIPE-CONNSPEC-R178.1": true,
+        "PIPE-CONNSPEC-R178.2": true,
+        "PIPE-CONNSPEC-R178.3": false,
+        "PIPE-CONNSPEC-R178.4": true
+      },
+      "specs_tree": [
+        "specs/README.md",
+        "specs/seismic-events-mcp/checklists/requirements.md",
+        "specs/seismic-events-mcp/contracts/geospatial-event-mapping.md",
+        "specs/seismic-events-mcp/contracts/geospatial-live-feed.md",
+        "specs/seismic-events-mcp/plan.md",
+        "specs/seismic-events-mcp/quickstart.md",
+        "specs/seismic-events-mcp/requirements.md",
+        "specs/seismic-events-mcp/research.md",
+        "specs/seismic-events-mcp/spec.md",
+        "specs/seismic-events-mcp/tasks.md",
+        "specs/seismic-events-mcp/test-spec.md"
+      ],
+      "tracked_status_files": [],
+      "status_docs": {
+        "specs/seismic-events-mcp/status.json": {
+          "schema_version": 2,
+          "spec_id": "CONN-SEISMIC-EVENTS-MCP",
+          "owner_repo": "seismic-events-mcp",
+          "delivery_state": "VERIFIED",
+          "requirement_ids": [
+            "CONN-SEISMIC-EVENTS-MCP-R001",
+            "CONN-SEISMIC-EVENTS-MCP-R002",
+            "CONN-SEISMIC-EVENTS-MCP-R003",
+            "CONN-SEISMIC-EVENTS-MCP-R004",
+            "CONN-SEISMIC-EVENTS-MCP-R005"
+          ],
+          "requirements": [
+            {
+              "id": "CONN-SEISMIC-EVENTS-MCP-R001",
+              "title": "One tool per feed operation",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "b720ebf8699d",
+                "fe2fd09d5580"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:28",
+                "tests/test_api_client.py:29",
+                "tests/test_api_client.py:39",
+                "tests/test_api_client.py:40"
+              ]
+            },
+            {
+              "id": "CONN-SEISMIC-EVENTS-MCP-R002",
+              "title": "The seismic stream maps onto :EarthquakeEvent",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "9bb23e39eecd",
+                "fe2fd09d5580"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:60",
+                "tests/test_api_client.py:61"
+              ]
+            },
+            {
+              "id": "CONN-SEISMIC-EVENTS-MCP-R003",
+              "title": "The ontology is lifecycle bookkeeping only",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "fe2fd09d5580"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:74",
+                "tests/test_api_client.py:75"
+              ]
+            },
+            {
+              "id": "CONN-SEISMIC-EVENTS-MCP-R004",
+              "title": "Ethics: events, never people",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "fe2fd09d5580"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:91",
+                "tests/test_api_client.py:92"
+              ]
+            },
+            {
+              "id": "CONN-SEISMIC-EVENTS-MCP-R005",
+              "title": "The connector serves the scion-sdk 0.16 line",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "81babd79c83d"
+              ],
+              "verified_by": [
+                "tests/test_scion_0_16.py:25",
+                "tests/test_scion_0_16.py:26"
+              ]
+            }
+          ]
+        }
+      },
+      "tag": {
+        "name": "v0.1.0",
+        "commit": "4306c7235a3f02dba779dc2ab0707303802ac629",
+        "top_level_tree": [
+          ".github",
+          ".gitignore",
+          ".pre-commit-config.yaml",
+          ".specify",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "LICENSE",
+          "README.md",
+          "images",
+          "onboarding",
+          "pages",
+          "pyproject.toml",
+          "pytest.ini",
+          "seismic_events_mcp",
+          "services",
+          "specs",
+          "tests",
+          "uv.lock"
+        ],
+        "docs_dir_present": false,
+        "pages_dir_present": true
+      },
+      "pages_api": {
+        "status": null,
+        "build_type": "workflow",
+        "html_url": "https://knuckles-team.github.io/seismic-events-mcp/",
+        "source": {
+          "branch": "main",
+          "path": "/"
+        },
+        "site_published": false
+      },
+      "source_files": {
+        ".pre-commit-config.yaml": {
+          "encoding": "base64",
+          "data": "ZGVmYXVsdF9pbnN0YWxsX2hvb2tfdHlwZXM6IFtwcmUtY29tbWl0LCBwcmUtcHVzaF0KZGVmYXVsdF9zdGFnZXM6IFtwcmUtY29tbWl0XQpyZXBvczoKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vcHJlLWNvbW1pdC9wcmUtY29tbWl0LWhvb2tzCiAgcmV2OiAzZThhODcwMzI2NGEyZjRhNjk0MjhhMGFhNGRjYjUxMjc5MGIyYzhjICMgdjYuMC4wCiAgaG9va3M6CiAgLSBpZDogdHJhaWxpbmctd2hpdGVzcGFjZQogIC0gaWQ6IGVuZC1vZi1maWxlLWZpeGVyCiAgLSBpZDogY2hlY2stbWVyZ2UtY29uZmxpY3QKICAtIGlkOiBjaGVjay15YW1sCiAgICBhcmdzOiBbLS11bnNhZmVdCiAgLSBpZDogY2hlY2stdG9tbAogIC0gaWQ6IGNoZWNrLWpzb24KICAtIGlkOiBkZXRlY3QtcHJpdmF0ZS1rZXkKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vYXN0cmFsLXNoL3J1ZmYtcHJlLWNvbW1pdAogIHJldjogY2I4YzUyM2ZkNDgzNWFiYTQyYWY3MGY0Y2FkNTU2OGRiNGRmMGI2YyAjIHYwLjE2LjAKICBob29rczoKICAtIGlkOiBydWZmLWNoZWNrCiAgLSBpZDogcnVmZi1mb3JtYXQKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vS251Y2tsZXMtVGVhbS9waXBlbGluZXMKICByZXY6IG1haW4KICBob29rczoKICAtIGlkOiBjb25uZWN0b3Itc3RhbmRhcmQKICAtIGlkOiBzZWNyZXRzCiAgLSBpZDogc3BlYwogICAgc3RhZ2VzOiBbcHJlLXB1c2hdCiAgLSBpZDogdGVzdHMtZmFzdAogICAgc3RhZ2VzOiBbcHJlLXB1c2hdCiAgLSBpZDogZGVwZW5kZW5jeS1yZWFkaW5lc3MK",
+          "bytes": 777,
+          "sha256": "d32741e8a8c6f39b6c605cfa2c9d9a1136bb647de68a206b3406486fd5d6dd5d"
+        },
+        ".github/workflows/connector.yml": {
+          "encoding": "base64",
+          "data": "bmFtZTogQ29ubmVjdG9yCgojIENvcHkgdG8gLmdpdGh1Yi93b3JrZmxvd3MvY29ubmVjdG9yLnltbCAocmVmZXJlbmNlL2NpLXN0YW5kYXJkLm1kLCAiQ29ubmVjdG9yIHBpcGVsaW5lIikuCiMgVGhlIE9ORSBjYWxsZXIgYSBjb25uZWN0b3IgY2FycmllczsgZXZlcnkgcGlwZWxpbmUgY2hhbmdlIGlzIG1hZGUgaW4gcGlwZWxpbmVzJwojIGNvbm5lY3Rvcl9waXBlbGluZS55bWwuIFJvdXRpbmcgYnkgZXZlbnQ6CiMgICBwdWxsX3JlcXVlc3QgICAgICAgIGdhdGVzLCBhZmZlY3RlZCB0ZXN0cywgaW1hZ2UgY2hlY2sKIyAgIHB1c2ggdG8gbWFpbiAgICAgICAgb3JnLXNpdGUgbm90aWZ5ICsgbWFpbiBjaGVja3M7IG5ldmVyIHB1Ymxpc2hlcwojICAgcHVzaCBvZiBhIHYqIHRhZyAgICBQeVBJLCB0aGVuIERvY2tlciwgYW5kIEdpdEh1YiBQYWdlcwojICAgc2NoZWR1bGUsIHJlcG9zaXRvcnlfZGlzcGF0Y2gsIHdvcmtmbG93X2Rpc3BhdGNoICAgU0RLIHJlYnVpbGQKIyBSZWxlYXNlcyBhcmUgY3V0IGJ5IHRoZSBvd25lciB3aXRoIGdoOiBzY3JpcHRzL3JlbGVhc2VfY29ubmVjdG9yLnNoIGluIHBpcGVsaW5lcyAodGhlIG93bmVyJ3MgdGFnIHB1c2ggcHVibGlzaGVzKS4KIyBQZXItY29ubmVjdG9yIGRpZmZlcmVuY2VzIGFyZSBgd2l0aDpgIGlucHV0cyBvZiB0aGUgam9iIGJlbG93IChhbGwgZGVmYXVsdGVkKS4KIyBUaGUgR2l0SHViIFBhZ2VzIGVudmlyb25tZW50IG5lZWRzIGEgYHYqYCB0YWcgZGVwbG95bWVudCBwb2xpY3kuCgpvbjoKICBwdWxsX3JlcXVlc3Q6CiAgICBicmFuY2hlczogW21haW5dCiAgcHVzaDoKICAgIGJyYW5jaGVzOiBbbWFpbl0KICAgIHRhZ3M6IFsndionXQogIHNjaGVkdWxlOgogICAgLSBjcm9uOiAnMTcgNSAqICogKicKICByZXBvc2l0b3J5X2Rpc3BhdGNoOgogICAgdHlwZXM6IFtzZGstcmVsZWFzZV0KICB3b3JrZmxvd19kaXNwYXRjaDoKICAgIGlucHV0czoKICAgICAgcmVsZWFzZV9yZXBhaXI6CiAgICAgICAgZGVzY3JpcHRpb246IFJlcHVibGlzaCB0aGUgYWxyZWFkeSBwdWJsaXNoZWQgY29udGFpbmVyIGFmdGVyIHRoZSByZXZpZXdlZCBwdWJsaWMtd2hlZWwgZ3VhcmQuCiAgICAgICAgcmVxdWlyZWQ6IGZhbHNlCiAgICAgICAgZGVmYXVsdDogZmFsc2UKICAgICAgICB0eXBlOiBib29sZWFuCiAgICAgIHJlbGVhc2Vfc291cmNlX3NoYToKICAgICAgICBkZXNjcmlwdGlvbjogRnVsbCBTSEEgb2YgdGhlIG9yaWdpbmFsIHBhY2thZ2Ugc291cmNlIHRoYXQgcHJvZHVjZWQgdGhlIHB1YmxpYyB3aGVlbC4KICAgICAgICByZXF1aXJlZDogZmFsc2UKICAgICAgICBkZWZhdWx0OiAnJwogICAgICAgIHR5cGU6IHN0cmluZwogICAgICByZWxlYXNlX3NvdXJjZV9lcG9jaDoKICAgICAgICBkZXNjcmlwdGlvbjogRXhhY3QgU09VUkNFX0RBVEVfRVBPQ0ggdXNlZCB0byBnZW5lcmF0ZSB0aGUgcHVibGljIGNvbm5lY3RvciBwYXlsb2FkLgogICAgICAgIHJlcXVpcmVkOiBmYWxzZQogICAgICAgIGRlZmF1bHQ6ICcnCiAgICAgICAgdHlwZTogc3RyaW5nCiAgICAgIGxlZ2FjeV9wcm9maWxlOgogICAgICAgIGRlc2NyaXB0aW9uOiBQcmVzZXJ2ZSB0aGUgcmV2aWV3ZWQgdHJhY2tlZCB3aGVlbC1vbmx5IHBhY2thZ2UgdHJlZSB3aXRob3V0IHJlbmRlcmVyIGdlbmVyYXRpb24uCiAgICAgICAgcmVxdWlyZWQ6IGZhbHNlCiAgICAgICAgZGVmYXVsdDogZmFsc2UKICAgICAgICB0eXBlOiBib29sZWFuCgojIFB1bGwgcmVxdWVzdHMgY2FuY2VsIHN1cGVyc2VkZWQgcnVuczsgZXZlcnkgb3RoZXIgZXZlbnQgcXVldWVzIHBlciBldmVudCBhbmQgcmVmIGFuZCBuZXZlciBjYW5jZWxzLgpjb25jdXJyZW5jeToKICBncm91cDogJHt7IGdpdGh1Yi5ldmVudF9uYW1lID09ICdwdWxsX3JlcXVlc3QnICYmIGZvcm1hdCgncHItezB9LXsxfScsIGdpdGh1Yi53b3JrZmxvdywgZ2l0aHViLmV2ZW50LnB1bGxfcmVxdWVzdC5udW1iZXIpIHx8IGZvcm1hdCgnY29ubmVjdG9yLXswfS17MX0nLCBnaXRodWIuZXZlbnRfbmFtZSwgZ2l0aHViLnJlZikgfX0KICBjYW5jZWwtaW4tcHJvZ3Jlc3M6ICR7eyBnaXRodWIuZXZlbnRfbmFtZSA9PSAncHVsbF9yZXF1ZXN0JyB9fQoKcGVybWlzc2lvbnM6IHt9Cgpqb2JzOgogIHBpcGVsaW5lOgogICAgcGVybWlzc2lvbnM6CiAgICAgIGNvbnRlbnRzOiB3cml0ZQogICAgICBwYWdlczogd3JpdGUKICAgICAgaWQtdG9rZW46IHdyaXRlCiAgICB1c2VzOiBLbnVja2xlcy1UZWFtL3BpcGVsaW5lcy8uZ2l0aHViL3dvcmtmbG93cy9jb25uZWN0b3JfcGlwZWxpbmUueW1sQG1haW4KICAgIHdpdGg6CiAgICAgIHJlbGVhc2VfcmVwYWlyOiAke3sgaW5wdXRzLnJlbGVhc2VfcmVwYWlyIHx8IGZhbHNlIH19CiAgICAgIHJlbGVhc2Vfc291cmNlX3NoYTogJHt7IGlucHV0cy5yZWxlYXNlX3NvdXJjZV9zaGEgfHwgJycgfX0KICAgICAgcmVsZWFzZV9zb3VyY2VfZXBvY2g6ICR7eyBpbnB1dHMucmVsZWFzZV9zb3VyY2VfZXBvY2ggfHwgJycgfX0KICAgICAgbGVnYWN5X3Byb2ZpbGU6ICR7eyBpbnB1dHMubGVnYWN5X3Byb2ZpbGUgfHwgZmFsc2UgfX0KICAgIHNlY3JldHM6CiAgICAgIFBZUElfQVBJX1RPS0VOOiAke3sgc2VjcmV0cy5QWVBJX0FQSV9UT0tFTiB9fQogICAgICBET0NLRVJfUkVHSVNUUlk6ICR7eyBzZWNyZXRzLkRPQ0tFUl9SRUdJU1RSWSB9fQogICAgICBET0NLRVJfVVNFUk5BTUU6ICR7eyBzZWNyZXRzLkRPQ0tFUl9VU0VSTkFNRSB9fQogICAgICBET0NLRVJfUEFTU1dPUkQ6ICR7eyBzZWNyZXRzLkRPQ0tFUl9QQVNTV09SRCB9fQogICAgICBET0NLRVJfUkVQT1NJVE9SWTogJHt7IHNlY3JldHMuRE9DS0VSX1JFUE9TSVRPUlkgfX0KICAgICAgb3JnX3NpdGVfYXBwX2lkOiAke3sgc2VjcmV0cy5vcmdfc2l0ZV9hcHBfaWQgfX0KICAgICAgb3JnX3NpdGVfYXBwX3ByaXZhdGVfa2V5OiAke3sgc2VjcmV0cy5vcmdfc2l0ZV9hcHBfcHJpdmF0ZV9rZXkgfX0KCiAgIyBUaGUgb25lIHJlcXVpcmVkIHN0YXR1cyBjaGVjayAocmVmZXJlbmNlL2NpLXN0YW5kYXJkLm1kKTogbmFtZWQgaW4gdGhlIGNhbGxlciBzbyB0aGUKICAjIHJ1bGVzZXQgY29udGV4dCBpcyBleGFjdGx5IGBDSSByZXF1aXJlZGAuIFNraXBwZWQgcm91dGVzIHBhc3M7IGZhaWxlZCBvciBjYW5jZWxsZWQgZmFpbC4KICBjaS1yZXF1aXJlZDoKICAgIG5hbWU6IENJIHJlcXVpcmVkCiAgICBpZjogYWx3YXlzKCkKICAgIG5lZWRzOiBbcGlwZWxpbmVdCiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICB0aW1lb3V0LW1pbnV0ZXM6IDUKICAgIHBlcm1pc3Npb25zOiB7fQogICAgc3RlcHM6CiAgICAgIC0gbmFtZTogRmFpbCBvbiBhIGZhaWxlZCBvciBjYW5jZWxsZWQgcGlwZWxpbmUgKHNraXBwZWQgaXMgZmluZSkKICAgICAgICBlbnY6CiAgICAgICAgICBSRVNVTFQ6ICR7eyBuZWVkcy5waXBlbGluZS5yZXN1bHQgfX0KICAgICAgICBydW46IHwKICAgICAgICAgIGVjaG8gInBpcGVsaW5lIHJlc3VsdDogJFJFU1VMVCIKICAgICAgICAgIGNhc2UgIiRSRVNVTFQiIGluIGZhaWx1cmV8Y2FuY2VsbGVkKSBlY2hvICI6OmVycm9yOjp0aGUgcGlwZWxpbmUgZW5kZWQgJFJFU1VMVCI7IGV4aXQgMTs7IGVzYWMK",
+          "bytes": 3594,
+          "sha256": "4109aa320345d0717f855fd9bd2479ae10ae8ad8f335fc3c83a983a087c8ee52"
+        },
+        "seismic_events_mcp/skills/seismic-events-mcp-development/SKILL.md": {
+          "encoding": "base64",
+          "data": "LS0tCm5hbWU6IHNlaXNtaWMtZXZlbnRzLW1jcC1kZXZlbG9wbWVudApza2lsbF90eXBlOiBza2lsbApkb21haW46IGRldmVsb3BtZW50CmRlc2NyaXB0aW9uOiA+LQogIERldmVsb3AsIHRlc3QsIGdhdGUsIGFuZCByZWxlYXNlIHRoZSBzZWlzbWljLWV2ZW50cy1tY3AgY29ubmVjdG9yLiBVc2Ugd2hlbiBjaGFuZ2luZwogIGl0cyBBUEkgbWFwcGluZ3MsIE1DUCB0b29scywgcGFja2FnaW5nLCBkb2N1bWVudGF0aW9uLCBvciByZXBvc2l0b3J5IGdhdGVzLgpsaWNlbnNlOiBNSVQKdGFnczogW3NlaXNtaWMtZXZlbnRzLW1jcCwgZGV2ZWxvcG1lbnQsIGNvbm5lY3RvciwgdGVzdCwgZ2F0ZXNdCnRpZXI6IHJlcG9zaXRvcnkKbWV0YWRhdGE6CiAgYXV0aG9yOiBSZXBvc2l0b3J5IE1haW50YWluZXJzCiAgdmVyc2lvbjogJzAuMS4wJwotLS0KCiMgc2Vpc21pYy1ldmVudHMtbWNwIGRldmVsb3BtZW50CgpUaGlzIHJlcG9zaXRvcnkgb3ducyB0aGUgU2Vpc21pYyBFdmVudHMgdHJhbnNwb3J0LCBtYXBwaW5ncywgTUNQIHRvb2xzIGFuZCBwYWNrYWdlCmNvbnRlbnQuIFNoYXJlZCBjb25uZWN0b3IgY29udHJhY3RzLCBhdXRoZW50aWNhdGlvbiBhbmQgdHJhbnNwb3J0cyBiZWxvbmcgdG8KYHNjaW9uLXNka2A7IGFkbWlzc2lvbiwgc2VydmluZyBhbmQgZHVyYWJsZSBncmFwaCBzdGF0ZSBiZWxvbmcgdG8KdGhlaXIgb3duaW5nIHJlcG9zaXRvcmllcy4gS2VlcCBwcm92aWRlciBjcmVkZW50aWFscywgZW5kcG9pbnRzIGFuZCByYXcgZGF0YQpvdXQgb2Ygc291cmNlLCBsb2dzIGFuZCBza2lsbCBjb250ZW50LgoKIyMgRGVsaXZlcnkgY29udHJhY3QKClNwZWNzIGFyZSBkZXNpZ25lZCBiZWZvcmUgaW1wbGVtZW50YXRpb24uIEEgcm93IGlzIGRlbGl2ZXJlZCB3aGVuIGl0cyBiZWhhdmlvdXIgaXMKZnVsbHkgaW1wbGVtZW50ZWQsIHdpcmVkIHRvIGl0cyBwcm9kdWN0aW9uIGVudHJ5IHBvaW50LCBwYXNzZXMgZXZlcnkgdGVzdCBsZXZlbAppdHMgdGVzdC1zcGVjIG5hbWVzLCBpcyBib3VuZCB0byBpdHMgdGVzdHMsIGFuZCBpcyB2ZXJpZmllZCBieSB0aGUgZ2F0ZXMuIFRoZXJlCmlzIG5vIHRpbWUgbGltaXQuIENpdGUgdGhlIG93bmluZyBzcGVjIHJvdyBpbiB0aGUgY29tbWl0IHRyYWlsZXIuCgotIEZpbmQgdGhlIG93bmluZyByb3cgZmlyc3Qgd2l0aCBgZ2l0IGdyZXAgLW4gIjx0ZXJtPiIgLS0gc3BlY3NgIGFuZCBleHRlbmQgdGhhdAogIHNwZWMgYmVmb3JlIGFkZGluZyBuZXcgcmVxdWlyZW1lbnQgdGV4dC4KLSBSZXVzZSBleGlzdGluZyBTREsgY2xpZW50cywgdHJhbnNwb3J0IHBvbGljaWVzIGFuZCB0b29sIGZhY3Rvcmllcy4gRG8gbm90CiAgY3JlYXRlIGEgc2Vjb25kIGltcGxlbWVudGF0aW9uIG9mIGEgY29ubmVjdG9yIGNhcGFiaWxpdHkuCi0gS2VlcCBjaGFuZ2VzIHNjb3BlZCB0byB0aGlzIGNvbm5lY3Rvci4gQSBjaGFuZ2Ugb3duZWQgYnkgdGhlIFNESywgQXJib3JhIG9yCiAgdGhlIGtub3dsZWRnZSBncmFwaCBiZWxvbmdzIGluIHRoYXQgcmVwb3NpdG9yeSBpbnN0ZWFkLgotIEV2ZXJ5IGRlbGl2ZXJlZCByZXF1aXJlbWVudCBuZWVkcyBhIGJvdW5kIHRlc3QuIFNwZWMgc3RhdHVzIGlzIGNvbXB1dGVkIGJ5CiAgYHBpcGVsaW5lcy1ob29rIHNwZWMtc3RhdHVzYCBhdCByZWFkIHRpbWU7IGBzdGF0dXMuanNvbmAgaXMgbmV2ZXIgY29tbWl0dGVkLgotIE9uZSBsb2dpY2FsIGNoYW5nZSBwZXIgY29tbWl0LCB3aXRoIGBTcGVjOiA8SUQ+YCBhbmQgdGhlIGFzc2lzdGluZyBhZ2VudAogIHRyYWlsZXIgYWRqYWNlbnQgaW4gdGhlIGZpbmFsIHBhcmFncmFwaC4KCiMjIFNldHVwIGFuZCBnYXRlcwoKT24gdGhlIGZpcnN0IGNoZWNrb3V0LCBjcmVhdGUgdGhlIGxvY2tmaWxlIGJlZm9yZSB1c2luZyBsb2NrZWQgY29tbWFuZHM6CgpgYGBiYXNoCnV2IGxvY2sKdXYgc3luYyAtLWxvY2tlZApgYGAKClJ1biB0aGUgcmVwb3NpdG9yeSBnYXRlIGZyb20gdGhlIGNoZWNrb3V0IHJvb3Q6CgpgYGBiYXNoCnV2eCBwcmUtY29tbWl0IHJ1biAtLWFsbC1maWxlcwpgYGAKCkZvciBmb2N1c2VkIGZlZWRiYWNrLCBydW4gdGhlIHJlbGV2YW50IHRlc3RzIHdpdGggdGhlIHJlcG9zaXRvcnkncyBwaW5uZWQKZW52aXJvbm1lbnQuIFRoZSBjYW5vbmljYWwgYC5wcmUtY29tbWl0LWNvbmZpZy55YW1sYCBkZWxlZ2F0ZXMKYGNvbm5lY3Rvci1zdGFuZGFyZGAsIGBzZWNyZXRzYCwgYHNwZWNgLCBgdGVzdHMtZmFzdGAgYW5kCmBkZXBlbmRlbmN5LXJlYWRpbmVzc2AgdG8gYEtudWNrbGVzLVRlYW0vcGlwZWxpbmVzYCBhdCBgcmV2OiBtYWluYDsgZG8gbm90CnJlcGxhY2UgdGhvc2Ugc2hhcmVkIGhvb2tzIHdpdGggbG9jYWwgY29waWVzIG9yIGJ5cGFzcyBhIGZhaWxpbmcgY2hlY2suClRoZSBnZW5lcmF0ZWQgc3RhcnRlciB0ZXN0IGlzIGB0ZXN0cy90ZXN0X2FwaV9jbGllbnQucHk6OnRlc3RfZWFjaF9vcGVyYXRpb25fY2FsbHNfaXRzX2VuZHBvaW50YDsKa2VlcCB0aGF0IHBhdGggYW5kIHRlc3QgbmFtZSBpbiBzeW5jIHdoZW4gY2hhbmdpbmcgdGhlIHN0YXJ0ZXIgb3BlcmF0aW9ucy4KCiMjIENvbm5lY3Rvci1zcGVjaWZpYyBjaGVja3MKCi0gS2VlcCB0aGUgTUNQIHN1cmZhY2UgYWxpZ25lZCB3aXRoIGBzY2lvbi1zZGtgLgotIFZhbGlkYXRlIGVudmlyb25tZW50IGFuZCBUTFMgc2V0dGluZ3MgYmVmb3JlIHByb3ZpZGVyIGNhbGxzLgotIE1vY2sgZXh0ZXJuYWwgcHJvdmlkZXIgY2FsbHMgaW4gdGVzdHM7IG5ldmVyIHVzZSBsaXZlIGNyZWRlbnRpYWxzIGluIGEgbG9jYWwgZ2F0ZS4KLSBLZWVwIGBzZWlzbWljX2V2ZW50c19tY3Avc2tpbGxzL2AgcGFja2FnZSBkYXRhIGludGFjdCB3aGVuIGFkZGluZyBza2lsbHMuCi0gRG9jdW1lbnRhdGlvbiBsaXZlcyB1bmRlciBgZG9jcy9gIGFuZCBpcyBwdWJsaXNoZWQgYnkgdGhlIHNoYXJlZCBQYWdlcwogIHdvcmtmbG93OyBzb3VyY2Ugc3RhdHVzIHJlY29yZHMgbGl2ZSB1bmRlciBgc3BlY3MvYC4KLSBUaGUgc2NhZmZvbGQgbGVhdmVzIGBzaGFyZWRfdGhlbWVfZW5hYmxlZDogZmFsc2VgIGJlY2F1c2UgdGhlIHNoYXJlZCBQYWdlcwogIHdvcmtmbG93IHJlcXVpcmVzIGNhbm9uaWNhbCB0aGVtZSBvdXRwdXRzIGluIHRoZSBjb250ZW50IHRyZWUuIElmIHRoaXMKICBjb25uZWN0b3IgYWRvcHRzIHRoZSBzaGFyZWQgdGhlbWUsIHVzZSB0aGUgcGlubmVkIHBpcGVsaW5lcyBjaGVja291dCBhbmQgaXRzCiAgYHNjcmlwdHMvc3luY19ta2RvY3NfdGhlbWUucHkgc3luY2AgY29tbWFuZCB0byBnZW5lcmF0ZSB0aGUgYXNzZXRzLCByZXZpZXcKICB0aGVtLCBjb21taXQgdGhlbSwgYW5kIG9ubHkgdGhlbiBlbmFibGUgdGhlIGNhbGxlciBmbGFnLiBOZXZlciBoYW5kLWNvcHkgb3IKICByZWltcGxlbWVudCB0aGUgcHJvdmlkZXIgYXNzZXRzLgoKIyMgRGVsaXZlcnkgZGlzY2lwbGluZQoKV29yayBpbiBhIHJlYWwgR2l0IHdvcmt0cmVlIGJhc2VkIG9uIGBvcmlnaW4vbWFpbmAuIEluc3BlY3QgdGhlIGNvbXBsZXRlIGRpZmYsCnN0YWdlIG9ubHkgcmV2aWV3ZWQgcGF0aHMgYW5kIHZlcmlmeSBgZ2l0IHN0YXR1cyAtLXNob3J0YCBhZnRlciBldmVyeSBnYXRlLiBEbwpub3QgdXNlIGBnaXQgc3Rhc2hgLCBgZ2l0IGFkZCAtQWAgb3IgYGdpdCBhZGQgLmA7IGRvIG5vdCBjbGFpbSBQYWdlcyBwdWJsaWNhdGlvbgp1bnRpbCBhIHN1Y2Nlc3NmdWwgZXhhY3Qtc291cmNlIHdvcmtmbG93IHJ1biBhbmQgdGhlIHB1YmxpYyBwYWdlIGFyZSBib3RoCm9ic2VydmVkLgo=",
+          "bytes": 3740,
+          "sha256": "743f54a4f798877be74c003edb30953a3671b864ae9c09862693a33286aabddf"
+        }
+      },
+      "skill_path": "seismic_events_mcp/skills/seismic-events-mcp-development/SKILL.md",
+      "hold": {
+        "dot_three": "HELD",
+        "hold_reason": "HELD: the connector's only v* tag (v0.1.0) predates any docs/ tree, the reusable chain's pages-content-source default 'docs' fails Build Docs on the tagged commit (recorded deploy failure; the tagged tree carries pages/ instead), the Pages API reports no published site (status null), and cutting a new consumer tag would publish a release - a consumer-repository action outside pipelines' scope."
+      }
+    },
+    "flight-sources-mcp": {
+      "row": "PIPE-CONNSPEC-R179",
+      "sha": "a2cba7394db28f986547fc146f274c4b2e02f895",
+      "strict_leaves": {
+        "PIPE-CONNSPEC-R179.1": true,
+        "PIPE-CONNSPEC-R179.2": true,
+        "PIPE-CONNSPEC-R179.3": false,
+        "PIPE-CONNSPEC-R179.4": true
+      },
+      "specs_tree": [
+        "specs/README.md",
+        "specs/flight-sources-mcp/checklists/requirements.md",
+        "specs/flight-sources-mcp/contracts/geospatial-mapping.md",
+        "specs/flight-sources-mcp/contracts/source-ingest-family.md",
+        "specs/flight-sources-mcp/plan.md",
+        "specs/flight-sources-mcp/quickstart.md",
+        "specs/flight-sources-mcp/requirements.md",
+        "specs/flight-sources-mcp/research.md",
+        "specs/flight-sources-mcp/spec.md",
+        "specs/flight-sources-mcp/tasks.md",
+        "specs/flight-sources-mcp/test-spec.md"
+      ],
+      "tracked_status_files": [],
+      "status_docs": {
+        "specs/flight-sources-mcp/status.json": {
+          "schema_version": 2,
+          "spec_id": "CONN-FLIGHT-SOURCES-MCP",
+          "owner_repo": "flight-sources-mcp",
+          "delivery_state": "VERIFIED",
+          "requirement_ids": [
+            "CONN-FLIGHT-SOURCES-MCP-R001",
+            "CONN-FLIGHT-SOURCES-MCP-R002",
+            "CONN-FLIGHT-SOURCES-MCP-R003",
+            "CONN-FLIGHT-SOURCES-MCP-R004",
+            "CONN-FLIGHT-SOURCES-MCP-R005"
+          ],
+          "requirements": [
+            {
+              "id": "CONN-FLIGHT-SOURCES-MCP-R001",
+              "title": "One tool per feed operation, with the box guard and the fix normalization",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "56c018a06809"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:117",
+                "tests/test_api_client.py:118",
+                "tests/test_api_client.py:48",
+                "tests/test_api_client.py:49",
+                "tests/test_api_client.py:61"
+              ]
+            },
+            {
+              "id": "CONN-FLIGHT-SOURCES-MCP-R002",
+              "title": "The flight stream maps onto :Fix",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "56c018a06809"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:131",
+                "tests/test_api_client.py:132"
+              ]
+            },
+            {
+              "id": "CONN-FLIGHT-SOURCES-MCP-R003",
+              "title": "The ontology is lifecycle bookkeeping only",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "56c018a06809"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:152",
+                "tests/test_api_client.py:153"
+              ]
+            },
+            {
+              "id": "CONN-FLIGHT-SOURCES-MCP-R004",
+              "title": "Ethics: aircraft positions, never people",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "56c018a06809"
+              ],
+              "verified_by": [
+                "tests/test_api_client.py:169",
+                "tests/test_api_client.py:170"
+              ]
+            },
+            {
+              "id": "CONN-FLIGHT-SOURCES-MCP-R005",
+              "title": "The connector serves the scion-sdk 0.16 line",
+              "delivery_state": "VERIFIED",
+              "landed_in": [
+                "a2cba7394db2"
+              ],
+              "verified_by": [
+                "tests/test_scion_0_16.py:25",
+                "tests/test_scion_0_16.py:26"
+              ]
+            }
+          ]
+        }
+      },
+      "tag": {
+        "name": "v0.1.0",
+        "commit": "12e281c73c172928246d034cea4da9b065329711",
+        "top_level_tree": [
+          ".github",
+          ".gitignore",
+          ".pre-commit-config.yaml",
+          ".specify",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "LICENSE",
+          "README.md",
+          "flight_sources_mcp",
+          "images",
+          "onboarding",
+          "pages",
+          "pyproject.toml",
+          "pytest.ini",
+          "services",
+          "specs",
+          "tests",
+          "uv.lock"
+        ],
+        "docs_dir_present": false,
+        "pages_dir_present": true
+      },
+      "pages_api": {
+        "status": null,
+        "build_type": "workflow",
+        "html_url": "https://knuckles-team.github.io/flight-sources-mcp/",
+        "source": {
+          "branch": "main",
+          "path": "/"
+        },
+        "site_published": false
+      },
+      "source_files": {
+        ".pre-commit-config.yaml": {
+          "encoding": "base64",
+          "data": "ZGVmYXVsdF9pbnN0YWxsX2hvb2tfdHlwZXM6IFtwcmUtY29tbWl0LCBwcmUtcHVzaF0KZGVmYXVsdF9zdGFnZXM6IFtwcmUtY29tbWl0XQpyZXBvczoKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vcHJlLWNvbW1pdC9wcmUtY29tbWl0LWhvb2tzCiAgcmV2OiAzZThhODcwMzI2NGEyZjRhNjk0MjhhMGFhNGRjYjUxMjc5MGIyYzhjICMgdjYuMC4wCiAgaG9va3M6CiAgLSBpZDogdHJhaWxpbmctd2hpdGVzcGFjZQogIC0gaWQ6IGVuZC1vZi1maWxlLWZpeGVyCiAgLSBpZDogY2hlY2stbWVyZ2UtY29uZmxpY3QKICAtIGlkOiBjaGVjay15YW1sCiAgICBhcmdzOiBbLS11bnNhZmVdCiAgLSBpZDogY2hlY2stdG9tbAogIC0gaWQ6IGNoZWNrLWpzb24KICAtIGlkOiBkZXRlY3QtcHJpdmF0ZS1rZXkKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vYXN0cmFsLXNoL3J1ZmYtcHJlLWNvbW1pdAogIHJldjogY2I4YzUyM2ZkNDgzNWFiYTQyYWY3MGY0Y2FkNTU2OGRiNGRmMGI2YyAjIHYwLjE2LjAKICBob29rczoKICAtIGlkOiBydWZmLWNoZWNrCiAgLSBpZDogcnVmZi1mb3JtYXQKLSByZXBvOiBodHRwczovL2dpdGh1Yi5jb20vS251Y2tsZXMtVGVhbS9waXBlbGluZXMKICByZXY6IG1haW4KICBob29rczoKICAtIGlkOiBjb25uZWN0b3Itc3RhbmRhcmQKICAtIGlkOiBzZWNyZXRzCiAgLSBpZDogc3BlYwogICAgc3RhZ2VzOiBbcHJlLXB1c2hdCiAgLSBpZDogdGVzdHMtZmFzdAogICAgc3RhZ2VzOiBbcHJlLXB1c2hdCiAgLSBpZDogZGVwZW5kZW5jeS1yZWFkaW5lc3MK",
+          "bytes": 777,
+          "sha256": "d32741e8a8c6f39b6c605cfa2c9d9a1136bb647de68a206b3406486fd5d6dd5d"
+        },
+        ".github/workflows/connector.yml": {
+          "encoding": "base64",
+          "data": "bmFtZTogQ29ubmVjdG9yCgojIENvcHkgdG8gLmdpdGh1Yi93b3JrZmxvd3MvY29ubmVjdG9yLnltbCAocmVmZXJlbmNlL2NpLXN0YW5kYXJkLm1kLCAiQ29ubmVjdG9yIHBpcGVsaW5lIikuCiMgVGhlIE9ORSBjYWxsZXIgYSBjb25uZWN0b3IgY2FycmllczsgZXZlcnkgcGlwZWxpbmUgY2hhbmdlIGlzIG1hZGUgaW4gcGlwZWxpbmVzJwojIGNvbm5lY3Rvcl9waXBlbGluZS55bWwuIFJvdXRpbmcgYnkgZXZlbnQ6CiMgICBwdWxsX3JlcXVlc3QgICAgICAgIGdhdGVzLCBhZmZlY3RlZCB0ZXN0cywgaW1hZ2UgY2hlY2sKIyAgIHB1c2ggdG8gbWFpbiAgICAgICAgb3JnLXNpdGUgbm90aWZ5ICsgbWFpbiBjaGVja3M7IG5ldmVyIHB1Ymxpc2hlcwojICAgcHVzaCBvZiBhIHYqIHRhZyAgICBQeVBJLCB0aGVuIERvY2tlciwgYW5kIEdpdEh1YiBQYWdlcwojICAgc2NoZWR1bGUsIHJlcG9zaXRvcnlfZGlzcGF0Y2gsIHdvcmtmbG93X2Rpc3BhdGNoICAgU0RLIHJlYnVpbGQKIyBSZWxlYXNlcyBhcmUgY3V0IGJ5IHRoZSBvd25lciB3aXRoIGdoOiBzY3JpcHRzL3JlbGVhc2VfY29ubmVjdG9yLnNoIGluIHBpcGVsaW5lcyAodGhlIG93bmVyJ3MgdGFnIHB1c2ggcHVibGlzaGVzKS4KIyBQZXItY29ubmVjdG9yIGRpZmZlcmVuY2VzIGFyZSBgd2l0aDpgIGlucHV0cyBvZiB0aGUgam9iIGJlbG93IChhbGwgZGVmYXVsdGVkKS4KIyBUaGUgR2l0SHViIFBhZ2VzIGVudmlyb25tZW50IG5lZWRzIGEgYHYqYCB0YWcgZGVwbG95bWVudCBwb2xpY3kuCgpvbjoKICBwdWxsX3JlcXVlc3Q6CiAgICBicmFuY2hlczogW21haW5dCiAgcHVzaDoKICAgIGJyYW5jaGVzOiBbbWFpbl0KICAgIHRhZ3M6IFsndionXQogIHNjaGVkdWxlOgogICAgLSBjcm9uOiAnMTcgNSAqICogKicKICByZXBvc2l0b3J5X2Rpc3BhdGNoOgogICAgdHlwZXM6IFtzZGstcmVsZWFzZV0KICB3b3JrZmxvd19kaXNwYXRjaDoKICAgIGlucHV0czoKICAgICAgcmVsZWFzZV9yZXBhaXI6CiAgICAgICAgZGVzY3JpcHRpb246IFJlcHVibGlzaCB0aGUgYWxyZWFkeSBwdWJsaXNoZWQgY29udGFpbmVyIGFmdGVyIHRoZSByZXZpZXdlZCBwdWJsaWMtd2hlZWwgZ3VhcmQuCiAgICAgICAgcmVxdWlyZWQ6IGZhbHNlCiAgICAgICAgZGVmYXVsdDogZmFsc2UKICAgICAgICB0eXBlOiBib29sZWFuCiAgICAgIHJlbGVhc2Vfc291cmNlX3NoYToKICAgICAgICBkZXNjcmlwdGlvbjogRnVsbCBTSEEgb2YgdGhlIG9yaWdpbmFsIHBhY2thZ2Ugc291cmNlIHRoYXQgcHJvZHVjZWQgdGhlIHB1YmxpYyB3aGVlbC4KICAgICAgICByZXF1aXJlZDogZmFsc2UKICAgICAgICBkZWZhdWx0OiAnJwogICAgICAgIHR5cGU6IHN0cmluZwogICAgICByZWxlYXNlX3NvdXJjZV9lcG9jaDoKICAgICAgICBkZXNjcmlwdGlvbjogRXhhY3QgU09VUkNFX0RBVEVfRVBPQ0ggdXNlZCB0byBnZW5lcmF0ZSB0aGUgcHVibGljIGNvbm5lY3RvciBwYXlsb2FkLgogICAgICAgIHJlcXVpcmVkOiBmYWxzZQogICAgICAgIGRlZmF1bHQ6ICcnCiAgICAgICAgdHlwZTogc3RyaW5nCiAgICAgIGxlZ2FjeV9wcm9maWxlOgogICAgICAgIGRlc2NyaXB0aW9uOiBQcmVzZXJ2ZSB0aGUgcmV2aWV3ZWQgdHJhY2tlZCB3aGVlbC1vbmx5IHBhY2thZ2UgdHJlZSB3aXRob3V0IHJlbmRlcmVyIGdlbmVyYXRpb24uCiAgICAgICAgcmVxdWlyZWQ6IGZhbHNlCiAgICAgICAgZGVmYXVsdDogZmFsc2UKICAgICAgICB0eXBlOiBib29sZWFuCgojIFB1bGwgcmVxdWVzdHMgY2FuY2VsIHN1cGVyc2VkZWQgcnVuczsgZXZlcnkgb3RoZXIgZXZlbnQgcXVldWVzIHBlciBldmVudCBhbmQgcmVmIGFuZCBuZXZlciBjYW5jZWxzLgpjb25jdXJyZW5jeToKICBncm91cDogJHt7IGdpdGh1Yi5ldmVudF9uYW1lID09ICdwdWxsX3JlcXVlc3QnICYmIGZvcm1hdCgncHItezB9LXsxfScsIGdpdGh1Yi53b3JrZmxvdywgZ2l0aHViLmV2ZW50LnB1bGxfcmVxdWVzdC5udW1iZXIpIHx8IGZvcm1hdCgnY29ubmVjdG9yLXswfS17MX0nLCBnaXRodWIuZXZlbnRfbmFtZSwgZ2l0aHViLnJlZikgfX0KICBjYW5jZWwtaW4tcHJvZ3Jlc3M6ICR7eyBnaXRodWIuZXZlbnRfbmFtZSA9PSAncHVsbF9yZXF1ZXN0JyB9fQoKcGVybWlzc2lvbnM6IHt9Cgpqb2JzOgogIHBpcGVsaW5lOgogICAgcGVybWlzc2lvbnM6CiAgICAgIGNvbnRlbnRzOiB3cml0ZQogICAgICBwYWdlczogd3JpdGUKICAgICAgaWQtdG9rZW46IHdyaXRlCiAgICB1c2VzOiBLbnVja2xlcy1UZWFtL3BpcGVsaW5lcy8uZ2l0aHViL3dvcmtmbG93cy9jb25uZWN0b3JfcGlwZWxpbmUueW1sQG1haW4KICAgIHdpdGg6CiAgICAgIHJlbGVhc2VfcmVwYWlyOiAke3sgaW5wdXRzLnJlbGVhc2VfcmVwYWlyIHx8IGZhbHNlIH19CiAgICAgIHJlbGVhc2Vfc291cmNlX3NoYTogJHt7IGlucHV0cy5yZWxlYXNlX3NvdXJjZV9zaGEgfHwgJycgfX0KICAgICAgcmVsZWFzZV9zb3VyY2VfZXBvY2g6ICR7eyBpbnB1dHMucmVsZWFzZV9zb3VyY2VfZXBvY2ggfHwgJycgfX0KICAgICAgbGVnYWN5X3Byb2ZpbGU6ICR7eyBpbnB1dHMubGVnYWN5X3Byb2ZpbGUgfHwgZmFsc2UgfX0KICAgIHNlY3JldHM6CiAgICAgIFBZUElfQVBJX1RPS0VOOiAke3sgc2VjcmV0cy5QWVBJX0FQSV9UT0tFTiB9fQogICAgICBET0NLRVJfUkVHSVNUUlk6ICR7eyBzZWNyZXRzLkRPQ0tFUl9SRUdJU1RSWSB9fQogICAgICBET0NLRVJfVVNFUk5BTUU6ICR7eyBzZWNyZXRzLkRPQ0tFUl9VU0VSTkFNRSB9fQogICAgICBET0NLRVJfUEFTU1dPUkQ6ICR7eyBzZWNyZXRzLkRPQ0tFUl9QQVNTV09SRCB9fQogICAgICBET0NLRVJfUkVQT1NJVE9SWTogJHt7IHNlY3JldHMuRE9DS0VSX1JFUE9TSVRPUlkgfX0KICAgICAgb3JnX3NpdGVfYXBwX2lkOiAke3sgc2VjcmV0cy5vcmdfc2l0ZV9hcHBfaWQgfX0KICAgICAgb3JnX3NpdGVfYXBwX3ByaXZhdGVfa2V5OiAke3sgc2VjcmV0cy5vcmdfc2l0ZV9hcHBfcHJpdmF0ZV9rZXkgfX0KCiAgIyBUaGUgb25lIHJlcXVpcmVkIHN0YXR1cyBjaGVjayAocmVmZXJlbmNlL2NpLXN0YW5kYXJkLm1kKTogbmFtZWQgaW4gdGhlIGNhbGxlciBzbyB0aGUKICAjIHJ1bGVzZXQgY29udGV4dCBpcyBleGFjdGx5IGBDSSByZXF1aXJlZGAuIFNraXBwZWQgcm91dGVzIHBhc3M7IGZhaWxlZCBvciBjYW5jZWxsZWQgZmFpbC4KICBjaS1yZXF1aXJlZDoKICAgIG5hbWU6IENJIHJlcXVpcmVkCiAgICBpZjogYWx3YXlzKCkKICAgIG5lZWRzOiBbcGlwZWxpbmVdCiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICB0aW1lb3V0LW1pbnV0ZXM6IDUKICAgIHBlcm1pc3Npb25zOiB7fQogICAgc3RlcHM6CiAgICAgIC0gbmFtZTogRmFpbCBvbiBhIGZhaWxlZCBvciBjYW5jZWxsZWQgcGlwZWxpbmUgKHNraXBwZWQgaXMgZmluZSkKICAgICAgICBlbnY6CiAgICAgICAgICBSRVNVTFQ6ICR7eyBuZWVkcy5waXBlbGluZS5yZXN1bHQgfX0KICAgICAgICBydW46IHwKICAgICAgICAgIGVjaG8gInBpcGVsaW5lIHJlc3VsdDogJFJFU1VMVCIKICAgICAgICAgIGNhc2UgIiRSRVNVTFQiIGluIGZhaWx1cmV8Y2FuY2VsbGVkKSBlY2hvICI6OmVycm9yOjp0aGUgcGlwZWxpbmUgZW5kZWQgJFJFU1VMVCI7IGV4aXQgMTs7IGVzYWMK",
+          "bytes": 3594,
+          "sha256": "4109aa320345d0717f855fd9bd2479ae10ae8ad8f335fc3c83a983a087c8ee52"
+        },
+        "flight_sources_mcp/skills/flight-sources-mcp-development/SKILL.md": {
+          "encoding": "base64",
+          "data": "LS0tCm5hbWU6IGZsaWdodC1zb3VyY2VzLW1jcC1kZXZlbG9wbWVudApza2lsbF90eXBlOiBza2lsbApkb21haW46IGRldmVsb3BtZW50CmRlc2NyaXB0aW9uOiA+LQogIERldmVsb3AsIHRlc3QsIGdhdGUsIGFuZCByZWxlYXNlIHRoZSBmbGlnaHQtc291cmNlcy1tY3AgY29ubmVjdG9yLiBVc2Ugd2hlbiBjaGFuZ2luZwogIGl0cyBBUEkgbWFwcGluZ3MsIE1DUCB0b29scywgcGFja2FnaW5nLCBkb2N1bWVudGF0aW9uLCBvciByZXBvc2l0b3J5IGdhdGVzLgpsaWNlbnNlOiBNSVQKdGFnczogW2ZsaWdodC1zb3VyY2VzLW1jcCwgZGV2ZWxvcG1lbnQsIGNvbm5lY3RvciwgdGVzdCwgZ2F0ZXNdCnRpZXI6IHJlcG9zaXRvcnkKbWV0YWRhdGE6CiAgYXV0aG9yOiBSZXBvc2l0b3J5IE1haW50YWluZXJzCiAgdmVyc2lvbjogJzAuMS4wJwotLS0KCiMgZmxpZ2h0LXNvdXJjZXMtbWNwIGRldmVsb3BtZW50CgpUaGlzIHJlcG9zaXRvcnkgb3ducyB0aGUgRmxpZ2h0IFNvdXJjZXMgdHJhbnNwb3J0LCBtYXBwaW5ncywgTUNQIHRvb2xzIGFuZCBwYWNrYWdlCmNvbnRlbnQuIFNoYXJlZCBjb25uZWN0b3IgY29udHJhY3RzLCBhdXRoZW50aWNhdGlvbiBhbmQgdHJhbnNwb3J0cyBiZWxvbmcgdG8KYHNjaW9uLXNka2A7IGFkbWlzc2lvbiwgc2VydmluZyBhbmQgZHVyYWJsZSBncmFwaCBzdGF0ZSBiZWxvbmcgdG8KdGhlaXIgb3duaW5nIHJlcG9zaXRvcmllcy4gS2VlcCBwcm92aWRlciBjcmVkZW50aWFscywgZW5kcG9pbnRzIGFuZCByYXcgZGF0YQpvdXQgb2Ygc291cmNlLCBsb2dzIGFuZCBza2lsbCBjb250ZW50LgoKIyMgRGVsaXZlcnkgY29udHJhY3QKClNwZWNzIGFyZSBkZXNpZ25lZCBiZWZvcmUgaW1wbGVtZW50YXRpb24uIEEgcm93IGlzIGRlbGl2ZXJlZCB3aGVuIGl0cyBiZWhhdmlvdXIgaXMKZnVsbHkgaW1wbGVtZW50ZWQsIHdpcmVkIHRvIGl0cyBwcm9kdWN0aW9uIGVudHJ5IHBvaW50LCBwYXNzZXMgZXZlcnkgdGVzdCBsZXZlbAppdHMgdGVzdC1zcGVjIG5hbWVzLCBpcyBib3VuZCB0byBpdHMgdGVzdHMsIGFuZCBpcyB2ZXJpZmllZCBieSB0aGUgZ2F0ZXMuIFRoZXJlCmlzIG5vIHRpbWUgbGltaXQuIENpdGUgdGhlIG93bmluZyBzcGVjIHJvdyBpbiB0aGUgY29tbWl0IHRyYWlsZXIuCgotIEZpbmQgdGhlIG93bmluZyByb3cgZmlyc3Qgd2l0aCBgZ2l0IGdyZXAgLW4gIjx0ZXJtPiIgLS0gc3BlY3NgIGFuZCBleHRlbmQgdGhhdAogIHNwZWMgYmVmb3JlIGFkZGluZyBuZXcgcmVxdWlyZW1lbnQgdGV4dC4KLSBSZXVzZSBleGlzdGluZyBTREsgY2xpZW50cywgdHJhbnNwb3J0IHBvbGljaWVzIGFuZCB0b29sIGZhY3Rvcmllcy4gRG8gbm90CiAgY3JlYXRlIGEgc2Vjb25kIGltcGxlbWVudGF0aW9uIG9mIGEgY29ubmVjdG9yIGNhcGFiaWxpdHkuCi0gS2VlcCBjaGFuZ2VzIHNjb3BlZCB0byB0aGlzIGNvbm5lY3Rvci4gQSBjaGFuZ2Ugb3duZWQgYnkgdGhlIFNESywgQXJib3JhIG9yCiAgdGhlIGtub3dsZWRnZSBncmFwaCBiZWxvbmdzIGluIHRoYXQgcmVwb3NpdG9yeSBpbnN0ZWFkLgotIEV2ZXJ5IGRlbGl2ZXJlZCByZXF1aXJlbWVudCBuZWVkcyBhIGJvdW5kIHRlc3QuIFNwZWMgc3RhdHVzIGlzIGNvbXB1dGVkIGJ5CiAgYHBpcGVsaW5lcy1ob29rIHNwZWMtc3RhdHVzYCBhdCByZWFkIHRpbWU7IGBzdGF0dXMuanNvbmAgaXMgbmV2ZXIgY29tbWl0dGVkLgotIE9uZSBsb2dpY2FsIGNoYW5nZSBwZXIgY29tbWl0LCB3aXRoIGBTcGVjOiA8SUQ+YCBhbmQgdGhlIGFzc2lzdGluZyBhZ2VudAogIHRyYWlsZXIgYWRqYWNlbnQgaW4gdGhlIGZpbmFsIHBhcmFncmFwaC4KCiMjIFNldHVwIGFuZCBnYXRlcwoKT24gdGhlIGZpcnN0IGNoZWNrb3V0LCBjcmVhdGUgdGhlIGxvY2tmaWxlIGJlZm9yZSB1c2luZyBsb2NrZWQgY29tbWFuZHM6CgpgYGBiYXNoCnV2IGxvY2sKdXYgc3luYyAtLWxvY2tlZApgYGAKClJ1biB0aGUgcmVwb3NpdG9yeSBnYXRlIGZyb20gdGhlIGNoZWNrb3V0IHJvb3Q6CgpgYGBiYXNoCnV2eCBwcmUtY29tbWl0IHJ1biAtLWFsbC1maWxlcwpgYGAKCkZvciBmb2N1c2VkIGZlZWRiYWNrLCBydW4gdGhlIHJlbGV2YW50IHRlc3RzIHdpdGggdGhlIHJlcG9zaXRvcnkncyBwaW5uZWQKZW52aXJvbm1lbnQuIFRoZSBjYW5vbmljYWwgYC5wcmUtY29tbWl0LWNvbmZpZy55YW1sYCBkZWxlZ2F0ZXMKYGNvbm5lY3Rvci1zdGFuZGFyZGAsIGBzZWNyZXRzYCwgYHNwZWNgLCBgdGVzdHMtZmFzdGAgYW5kCmBkZXBlbmRlbmN5LXJlYWRpbmVzc2AgdG8gYEtudWNrbGVzLVRlYW0vcGlwZWxpbmVzYCBhdCBgcmV2OiBtYWluYDsgZG8gbm90CnJlcGxhY2UgdGhvc2Ugc2hhcmVkIGhvb2tzIHdpdGggbG9jYWwgY29waWVzIG9yIGJ5cGFzcyBhIGZhaWxpbmcgY2hlY2suClRoZSBnZW5lcmF0ZWQgc3RhcnRlciB0ZXN0IGlzIGB0ZXN0cy90ZXN0X2FwaV9jbGllbnQucHk6OnRlc3RfZWFjaF9vcGVyYXRpb25fY2FsbHNfaXRzX2VuZHBvaW50YDsKa2VlcCB0aGF0IHBhdGggYW5kIHRlc3QgbmFtZSBpbiBzeW5jIHdoZW4gY2hhbmdpbmcgdGhlIHN0YXJ0ZXIgb3BlcmF0aW9ucy4KCiMjIENvbm5lY3Rvci1zcGVjaWZpYyBjaGVja3MKCi0gS2VlcCB0aGUgTUNQIHN1cmZhY2UgYWxpZ25lZCB3aXRoIGBzY2lvbi1zZGtgLgotIFZhbGlkYXRlIGVudmlyb25tZW50IGFuZCBUTFMgc2V0dGluZ3MgYmVmb3JlIHByb3ZpZGVyIGNhbGxzLgotIE1vY2sgZXh0ZXJuYWwgcHJvdmlkZXIgY2FsbHMgaW4gdGVzdHM7IG5ldmVyIHVzZSBsaXZlIGNyZWRlbnRpYWxzIGluIGEgbG9jYWwgZ2F0ZS4KLSBLZWVwIGBmbGlnaHRfc291cmNlc19tY3Avc2tpbGxzL2AgcGFja2FnZSBkYXRhIGludGFjdCB3aGVuIGFkZGluZyBza2lsbHMuCi0gRG9jdW1lbnRhdGlvbiBsaXZlcyB1bmRlciBgZG9jcy9gIGFuZCBpcyBwdWJsaXNoZWQgYnkgdGhlIHNoYXJlZCBQYWdlcwogIHdvcmtmbG93OyBzb3VyY2Ugc3RhdHVzIHJlY29yZHMgbGl2ZSB1bmRlciBgc3BlY3MvYC4KLSBUaGUgc2NhZmZvbGQgbGVhdmVzIGBzaGFyZWRfdGhlbWVfZW5hYmxlZDogZmFsc2VgIGJlY2F1c2UgdGhlIHNoYXJlZCBQYWdlcwogIHdvcmtmbG93IHJlcXVpcmVzIGNhbm9uaWNhbCB0aGVtZSBvdXRwdXRzIGluIHRoZSBjb250ZW50IHRyZWUuIElmIHRoaXMKICBjb25uZWN0b3IgYWRvcHRzIHRoZSBzaGFyZWQgdGhlbWUsIHVzZSB0aGUgcGlubmVkIHBpcGVsaW5lcyBjaGVja291dCBhbmQgaXRzCiAgYHNjcmlwdHMvc3luY19ta2RvY3NfdGhlbWUucHkgc3luY2AgY29tbWFuZCB0byBnZW5lcmF0ZSB0aGUgYXNzZXRzLCByZXZpZXcKICB0aGVtLCBjb21taXQgdGhlbSwgYW5kIG9ubHkgdGhlbiBlbmFibGUgdGhlIGNhbGxlciBmbGFnLiBOZXZlciBoYW5kLWNvcHkgb3IKICByZWltcGxlbWVudCB0aGUgcHJvdmlkZXIgYXNzZXRzLgoKIyMgRGVsaXZlcnkgZGlzY2lwbGluZQoKV29yayBpbiBhIHJlYWwgR2l0IHdvcmt0cmVlIGJhc2VkIG9uIGBvcmlnaW4vbWFpbmAuIEluc3BlY3QgdGhlIGNvbXBsZXRlIGRpZmYsCnN0YWdlIG9ubHkgcmV2aWV3ZWQgcGF0aHMgYW5kIHZlcmlmeSBgZ2l0IHN0YXR1cyAtLXNob3J0YCBhZnRlciBldmVyeSBnYXRlLiBEbwpub3QgdXNlIGBnaXQgc3Rhc2hgLCBgZ2l0IGFkZCAtQWAgb3IgYGdpdCBhZGQgLmA7IGRvIG5vdCBjbGFpbSBQYWdlcyBwdWJsaWNhdGlvbgp1bnRpbCBhIHN1Y2Nlc3NmdWwgZXhhY3Qtc291cmNlIHdvcmtmbG93IHJ1biBhbmQgdGhlIHB1YmxpYyBwYWdlIGFyZSBib3RoCm9ic2VydmVkLgo=",
+          "bytes": 3740,
+          "sha256": "eb506aecb6ed8ce2cd743210fd60f5de6ec6ced6a47251f35f85d8a7342f7cdc"
+        }
+      },
+      "skill_path": "flight_sources_mcp/skills/flight-sources-mcp-development/SKILL.md",
+      "hold": {
+        "dot_three": "HELD",
+        "hold_reason": "HELD: the connector's only v* tag (v0.1.0) predates any docs/ tree, the reusable chain's pages-content-source default 'docs' fails Build Docs on the tagged commit (recorded deploy failure; the tagged tree carries pages/ instead), the Pages API reports no published site (status null), and cutting a new consumer tag would publish a release - a consumer-repository action outside pipelines' scope."
+      }
+    }
+  }
+}
