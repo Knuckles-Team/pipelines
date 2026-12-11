@@ -98,6 +98,15 @@ on:
         required: false
         type: string
         default: .github/spec-dashboard.json
+      pages-video-enabled:
+        description: >-
+          Opt in to rendering the connector's committed narrated video
+          source during the Pages deploy, forwarded to pages_pipeline.yml as
+          repo_video_enabled. Off by default: a hosted render costs tens of
+          minutes of runner CPU per run.
+        required: false
+        type: boolean
+        default: false
       release_repair:
         description: Reviewed repair of an already published container (workflow_dispatch on main only).
         required: false
@@ -361,6 +370,7 @@ jobs:
       content_source: ${{ inputs.pages-content-source }}
       spec_dashboard_enabled: true
       spec_dashboard_config: ${{ inputs.pages-spec-dashboard-config }}
+      repo_video_enabled: ${{ inputs.pages-video-enabled }}
 
   sdk-rebuild:
     name: sdk-rebuild

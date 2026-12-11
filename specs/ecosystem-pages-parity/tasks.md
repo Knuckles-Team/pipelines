@@ -408,3 +408,7 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T490 PIPE-PAGES-R065 Skill graphs has its own repository box. Bind the node, its builder and ontology edges and the page mapping to its test.
 - [ ] T491 PIPE-PAGES-R066 Source capture retries a transient failure, then refuses. Bind the retry, backoff, immediate-refusal and per-attempt budget cases to their tests.
 - [ ] T492 PIPE-PAGES-R067 The fixed layout keeps the front-end row, arbora and the engine in one column.
+- [ ] T493 PIPE-PAGES-R068 A repository's Pages build can render its committed narrated video source (rollup).
+- [ ] T494 PIPE-PAGES-R068.1 The renderer validates the committed video source and refuses every defect it can name. Bind each refusal to its test.
+- [ ] T495 PIPE-PAGES-R068.2 Every beat is measured from the synthesized voice, and the scene paints as a pure function of time. Bind spans, the seeded bed and the template purity to their tests.
+- [ ] T496 PIPE-PAGES-R068.3 The Pages deploy renders the video only when the caller opts in, and the rendered video rides the Pages artifact. Bind the input, the gating and the caches to the contract tests.

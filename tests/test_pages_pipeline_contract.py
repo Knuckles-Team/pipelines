@@ -125,7 +125,7 @@ def test_readiness_is_explicit_opt_in_with_bounded_paths() -> None:
 def test_actions_are_immutable_and_permissions_are_least_privilege() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     refs = re.findall(r"uses:\s+[^\s@]+@([0-9a-f]{40})(?:\s|$|#)", text)
-    assert len(refs) == 8
+    assert len(refs) == 10
     assert "python-version: 3.14.7" in text
     assert "mkdocs-material==9.7.6" in text
     assert "mkdocs-awesome-pages-plugin==2.10.1" in text
@@ -182,6 +182,7 @@ def test_pipeline_checkout_includes_the_split_readiness_package() -> None:
     assert checkout["with"]["sparse-checkout"].splitlines() == [
         "scripts/__init__.py",
         "scripts/pages_readiness.py",
+        "scripts/render_repo_video.py",
         "scripts/spec_dashboard.py",
         "scripts/spec_dashboard_render.py",
         "scripts/spec_dashboard_sources.py",
@@ -214,6 +215,7 @@ def test_pipeline_checkout_includes_the_split_readiness_package() -> None:
         "pipelines_hooks/hygiene/config_inventory.py",
         "pipelines_hooks/hygiene/config_inventory_docs.py",
         "pipelines_hooks/hygiene/mermaid_rules.py",
+        "templates/video",
     ]
 
 
@@ -427,3 +429,44 @@ def test_explorer_imports_from_only_declared_sparse_python_files(
     else:
         assert result.returncode == 0, result.stderr
         assert "--mode" in result.stdout
+
+
+# Spec: PIPE-PAGES-R068.3 -- the narrated video renders only when the caller
+# opts in, with the voice model and the browser cached, and rides the Pages
+# artifact at /video/.
+# spec: PIPE-PAGES-R068.3
+def test_repo_video_is_an_explicit_opt_in_input() -> None:
+    inputs = _workflow()["on"]["workflow_call"]["inputs"]
+    video = inputs["repo_video_enabled"]
+    assert video["type"] == "boolean"
+    assert video["default"] is False
+    assert "cached offline voice model" in video["description"]
+
+
+def test_video_steps_are_gated_and_publish_into_the_site() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    document = _workflow()["document"]
+    steps = document["jobs"]["deploy"]["steps"]
+    named = {step.get("name"): step for step in steps}
+    render = named["Render repository video"]
+    publish = named["Publish video artifacts into the site"]
+    assert render["if"] == "inputs.repo_video_enabled"
+    assert publish["if"] == "inputs.repo_video_enabled"
+    assert "site/video/final.mp4" in publish["run"]
+    assert "site/video/poster.png" in publish["run"]
+    checkout = named["Checkout pipeline-owned scripts"]
+    assert "inputs.repo_video_enabled" in checkout["if"]
+    sparse = checkout["with"]["sparse-checkout"]
+    assert "scripts/render_repo_video.py" in sparse
+    assert "templates/video" in sparse
+    assert ".pipeline-contract/scripts/render_repo_video.py" in text
+
+
+def test_video_render_pins_and_caches_its_heavy_inputs() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "kokoro-onnx==0.6.1" in text
+    assert "playwright==1.65.3" in text
+    cache = text.count("actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9")
+    assert cache == 2  # the voice model and the Chromium build both cache
+    assert "~/.cache/oc-video-models" in text
+    assert "~/.cache/ms-playwright" in text
