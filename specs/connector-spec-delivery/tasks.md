@@ -450,11 +450,11 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T423 PIPE-CONNSPEC-R183.2 Verify `wildfire-firms-mcp` has the three spec hooks in its pre-commit config.
 - [ ] T424 PIPE-CONNSPEC-R183.3 Verify `wildfire-firms-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
 - [ ] T425 PIPE-CONNSPEC-R183.4 Verify `wildfire-firms-mcp` has the rapid-delivery section in its development skill.
-- [ ] T426 PIPE-CONNSPEC-R184 Deliver `air-quality-mcp` adopts the standard spec-delivery method and page.
-- [ ] T427 PIPE-CONNSPEC-R184.1 Verify `air-quality-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
-- [ ] T428 PIPE-CONNSPEC-R184.2 Verify `air-quality-mcp` has the three spec hooks in its pre-commit config.
-- [ ] T429 PIPE-CONNSPEC-R184.3 Verify `air-quality-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
-- [ ] T430 PIPE-CONNSPEC-R184.4 Verify `air-quality-mcp` has the rapid-delivery section in its development skill.
+- [ ] T426 PIPE-CONNSPEC-R184 Deliver `air-quality-connector` adopts the standard spec-delivery method and page.
+- [ ] T427 PIPE-CONNSPEC-R184.1 Verify `air-quality-connector` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
+- [ ] T428 PIPE-CONNSPEC-R184.2 Verify `air-quality-connector` has the three spec hooks in its pre-commit config.
+- [ ] T429 PIPE-CONNSPEC-R184.3 Verify `air-quality-connector` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
+- [ ] T430 PIPE-CONNSPEC-R184.4 Verify `air-quality-connector` has the rapid-delivery section in its development skill.
 - [ ] T431 PIPE-CONNSPEC-R185 Deliver `public-cameras-mcp` adopts the standard spec-delivery method and page.
 - [ ] T432 PIPE-CONNSPEC-R185.1 Verify `public-cameras-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
 - [ ] T433 PIPE-CONNSPEC-R185.2 Verify `public-cameras-mcp` has the three spec hooks in its pre-commit config.

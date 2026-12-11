@@ -936,14 +936,14 @@
        ]
       },
       {
-       "id": "conn.data.trino-mcp",
-       "label": "trino-mcp",
+       "id": "conn.data.trino-connector",
+       "label": "trino-connector",
        "role": "12 tools",
        "tools": 12,
-       "repo": "trino-mcp",
+       "repo": "trino-connector",
        "code": [],
        "layer": "source",
-       "desc": "The trino-mcp connector reaches one external system. It serves 12 operation tools through the multiplexer and ingests records through the SDK.",
+       "desc": "The trino-connector connector reaches one external system. It serves 12 operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
@@ -1620,13 +1620,13 @@
      "layer": "source",
      "children": [
       {
-       "id": "conn.world.air-quality-mcp",
-       "label": "air-quality-mcp",
+       "id": "conn.world.air-quality-connector",
+       "label": "air-quality-connector",
        "role": "connector",
-       "repo": "air-quality-mcp",
+       "repo": "air-quality-connector",
        "code": [],
        "layer": "source",
-       "desc": "The air-quality-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "desc": "The air-quality-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
