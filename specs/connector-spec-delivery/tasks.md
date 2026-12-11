@@ -485,3 +485,5 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T458 PIPE-CONNSPEC-R190.2 Verify `static-infra-content` has the three spec hooks in its pre-commit config.
 - [ ] T459 PIPE-CONNSPEC-R190.3 Verify `static-infra-content` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
 - [ ] T460 PIPE-CONNSPEC-R190.4 Verify `static-infra-content` has the rapid-delivery section in its development skill.
+- [ ] T461 [US1] PIPE-CONNSPEC-R191 Add the cross-connector use cases check to the spec-standard gate and bind its tests.
+- [ ] T462 [US1] PIPE-CONNSPEC-R192 Add the two rule sections to the connector standard reference and bind the standard test.

@@ -135,3 +135,20 @@ pipelines-hook connector-surface-audit --fleet DIR --ref origin/main --markdown 
 - `--markdown` prints totals, a per-part count and one fix checklist per failing connector.
 - The SDK self-check (`python -m scion_sdk.testing.surface_check <package>`) proves the same parts against the live server. It also checks that every named tool, prompt and skill is served.
 - The gate exits 0 when clean, 1 on a gap in strict mode, and 2 when it cannot run. It has no baseline and no suppression.
+
+## Cross-connector use cases
+
+A connector's classes are useful when they join with the classes other connectors serve. Every connector spec must carry a `## Cross-connector use cases` section in its `spec.md`. The section holds at least 3 competency questions. Each question joins this connector's classes with classes served by at least 2 other fleet connectors. It names the classes and the connectors. Each question states four parts:
+
+| Part | Content |
+|---|---|
+| Join keys | The shared identities that make the join reachable: a common catalog id, a vessel identity, coordinates plus a time window, a document id, a chemical identifier. |
+| OWL | The axioms and object properties that make the join reachable from the engine. Every range is a declared core class. |
+| SHACL | The shapes that constrain the joined data: cardinality, datatype, value ranges and units. |
+| UQL | The query sketch the engine runs over the joined data. |
+
+The `spec-standard` gate refuses a connector spec without the section (PIPE-CONNSPEC-R191). The connector-builder scaffold generates the section skeleton from the connector brief. The generated ontology test asserts every declared join property exists and its range is a declared core class.
+
+## Connector naming
+
+New connectors are named `<creative-name>-connector`: a creative, intent-describing name, not a generic one, plus the suffix `-connector`. The package is `<creative_name>_connector`. The scaffold refuses a name already taken on the public package index or as a repository in the organization. A name lookup that cannot complete refuses instead of guessing (PIPE-CONNSPEC-R192; the scaffold that enforces it lives in the universal-skills connector-builder skill).
