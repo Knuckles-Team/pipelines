@@ -544,9 +544,9 @@
    "kind": "connector"
   },
   {
-   "name": "trino-mcp",
-   "slug": "trino-mcp",
-   "local": "agent-packages/agents/trino-mcp",
+   "name": "trino-connector",
+   "slug": "trino-connector",
+   "local": "agent-packages/agents/trino-connector",
    "kind": "connector"
   },
   {
@@ -598,9 +598,9 @@
    "kind": "connector"
   },
   {
-   "name": "air-quality-mcp",
-   "slug": "air-quality-mcp",
-   "local": "arbora/connectors/air-quality-mcp",
+   "name": "air-quality-connector",
+   "slug": "air-quality-connector",
+   "local": "arbora/connectors/air-quality-connector",
    "kind": "connector"
   },
   {
