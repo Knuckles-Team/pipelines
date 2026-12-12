@@ -15,4 +15,4 @@
 - [x] T012 PIPE-VALIDATION-R001.12 API-to-MCP parity is a shared check.
 - [x] T014 PIPE-VALIDATION-R001.12.1 Count the tools the built server registers in API parity.
 - [x] T013 PIPE-VALIDATION-R002 Privacy identity provenance.
-- [ ] T016 PIPE-VALIDATION-R001.5 The advisory visibility test renders fail, unavailable and timeout at the validation entry itself — exit zero, the grouped advisory line, the remedy and the report — and proves the `validate` hook is wired to it in both the published and the self-run registration, without a pre-commit subprocess.
+- [x] T016 PIPE-VALIDATION-R001.5 The advisory visibility test renders fail, unavailable and timeout at the validation entry itself — exit zero, the grouped advisory line, the remedy and the report — and proves the `validate` hook is wired to it in both the published and the self-run registration, without a pre-commit subprocess.

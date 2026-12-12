@@ -4,15 +4,18 @@
 This is the explicit "establish the toolchain" path the ``formal-proofs``
 gate names as its remedy. It is a thin command line over the provisioning
 mechanism (:mod:`pipelines_hooks.formal.provision`): the pin is read and its
-digest verified, an absent pinned release is provisioned — elan installed
-under the data-dir elan home when no elan home carries one, then the pinned
-release — and the result is verified before anything builds. The install
-never widens the pin; it establishes exactly the declared release.
+digests verified, an absent pinned release is provisioned from the pin's
+per-platform archives — every archive is downloaded and its sha256 verified
+before anything is executed or extracted — and the result is verified before
+anything builds. The install never widens the pin; it establishes exactly the
+declared release.
 
 Refusals, by name:
 
-* ``FORMAL_TOOLCHAIN_MISMATCH`` — the pin file is absent, malformed, or its
-  declared digest does not match the declared release.
+* ``FORMAL_TOOLCHAIN_MISMATCH`` — the pin file is absent, malformed, a
+  declared digest does not match its declared content, a downloaded archive's
+  bytes do not match its pinned digest, or the installed toolchain is not the
+  pinned release.
 * ``FORMAL_PROVISION_FAILED`` — a provisioning step cannot complete.
 
 Exit status: 0 when the pinned toolchain is present and verified, 1 on any

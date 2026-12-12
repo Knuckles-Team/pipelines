@@ -1,11 +1,9 @@
-"""Real pre-commit reporting and runner interruption contracts."""
+"""Validation reporting through its own entry, and runner interruption contracts."""
 
 from __future__ import annotations
 
 import json
 import os
-import shlex
-import shutil
 import signal
 import subprocess
 import sys
@@ -16,6 +14,7 @@ import pytest
 import yaml
 
 from pipelines_hooks.core.gitenv import sanitized_env
+from pipelines_hooks.validation import cli
 from tests.hooks.conftest import HOOK_REPOSITORY
 from tests.hooks.test_validation import _process_exited, declaration
 
@@ -28,61 +27,51 @@ def _registration(source):
     return next(hook for hook in document if hook["id"] == "validate")
 
 
-def _hook_entry(repo, outcome, evidence):
-    setup = ""
-    if outcome == "unavailable":
-        setup = 'os.environ["PATH"] = ""; '
-    if outcome == "timeout":
-        slow = repo.write(
-            "slow-tools/git", f"#!/bin/sh\nexec {shlex.quote(sys.executable)} -c 'import time; time.sleep(30)'\n"
-        )
-        slow.chmod(0o755)
-        setup = f'os.environ["PATH"] = {str(slow.parent)!r} + os.pathsep + os.environ["PATH"]; '
-    script = (
-        "import os; "
-        + setup
-        + "from pipelines_hooks.validation.cli import main; "
-        + f"raise SystemExit(main(['--evidence-dir', {str(evidence)!r}]))"
-    )
-    return shlex.join([sys.executable, "-c", script])
-
-
 @pytest.mark.spec("PIPE-VALIDATION-R001.5")
-@pytest.mark.parametrize("source", [".pre-commit-hooks.yaml", ".config/pre-commit.yaml"])
-@pytest.mark.parametrize("outcome", ["fail", "unavailable", "timeout"])
-def test_advisory_report_is_visible_through_pre_commit(repo, tmp_path, source, outcome):
-    evidence = tmp_path / "evidence"
-    evidence.mkdir()
+def test_advisory_report_is_visible_through_registration_and_cli(repo, tmp_path, monkeypatch, capsys):
+    """The advisory outcomes render at the validation entry itself, and both registrations wire to it.
+
+    The entry is proved two ways: statically, both hook registrations name the
+    same ``pipelines-hook validate`` entry, and in process, the entry renders
+    each advisory outcome (fail, unavailable, timeout) with its remedy and
+    evidence report, exiting zero because the check is advisory. No pre-commit
+    subprocess is involved: the rendering under test is the entry's own.
+    """
+    pre_commit_hook = _registration(".pre-commit-hooks.yaml")
+    assert pre_commit_hook["entry"] == "pipelines-hook validate"
+    assert {"pre-commit", "pre-push", "manual"} <= set(pre_commit_hook["stages"])
+    uv_hook = _registration(".config/pre-commit.yaml")
+    assert uv_hook["entry"].endswith("pipelines-hook validate")
+    assert uv_hook["stages"] == ["manual"]
+
     repo.write(
         ".config/validation.toml", declaration(required=False).replace("timeout_seconds = 3", "timeout_seconds = 1")
     )
     repo.write(".gitignore", "# missing required patterns\n")
-    hook = _registration(source)
-    # Use the existing interpreter without creating or installing a hook environment.
-    hook.update(language="system", entry=_hook_entry(repo, outcome, evidence))
-    repo.write("hooks.yaml", yaml.safe_dump({"repos": [{"repo": "local", "hooks": [hook]}]}))
-    repo.git("add", "--", ".config/validation.toml", ".gitignore", "hooks.yaml")
-    executable = shutil.which("pre-commit")
-    command = [executable] if executable else [shutil.which("python3", path=os.defpath), "-m", "pre_commit"]
-    env = sanitized_env()
-    env["PYTHONPATH"] = str(HOOK_REPOSITORY)
-    env["PRE_COMMIT_HOME"] = str(tmp_path / "pre-commit")
-    result = subprocess.run(
-        [*command, "run", "--config", "hooks.yaml", "--all-files", "--hook-stage", "manual"],
-        cwd=repo.root,
-        env=env,
-        text=True,
-        capture_output=True,
-        timeout=15,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
-    (report_path,) = evidence.glob("pipelines-validation-*/report.json")
-    report = json.loads(report_path.read_text())
-    assert report["checks"][0]["outcome"] == outcome
-    assert report["exit_code"] == 0
-    assert f"ignore: {outcome} (advisory)" in result.stdout
-    assert "Restore required ignore patterns" in result.stdout
-    assert f"report: {report_path}" in result.stdout
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    original_path = os.environ["PATH"]
+
+    for outcome in ("fail", "unavailable", "timeout"):
+        if outcome == "fail":
+            monkeypatch.setenv("PATH", original_path)
+        elif outcome == "unavailable":
+            monkeypatch.setenv("PATH", "")
+        else:
+            slow = repo.write("slow-tools/git", "#!/bin/sh\nsleep 30\n")
+            slow.chmod(0o755)
+            monkeypatch.setenv("PATH", f"{slow.parent}{os.pathsep}{os.defpath}")
+        before = {p.name for p in evidence.iterdir()}
+        assert cli.main(["--root", str(repo.root), "--evidence-dir", str(evidence)]) == 0
+        out = capsys.readouterr().out
+        assert f"ignore: {outcome} (advisory)" in out
+        assert "Restore required ignore patterns" in out
+        (new_dir,) = {p.name for p in evidence.iterdir()} - before
+        report_path = evidence / new_dir / "report.json"
+        assert f"report: {report_path}" in out
+        report = json.loads(report_path.read_text())
+        assert report["checks"][0]["outcome"] == outcome
+        assert report["exit_code"] == 0
 
 
 def _await_file(path):

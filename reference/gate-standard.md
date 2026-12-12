@@ -47,9 +47,11 @@ group of existing gates, so each check is one hook id and one line of output.
   pinned prover toolchain (`formal/toolchain.toml`) before any build, re-checks
   exactly the spec-status models whose content changed, and records one verdict
   per model in `formal/proof-registry.json`. The gate never passes by absence:
-  an absent pinned toolchain is provisioned through the mechanism (elan under
-  the data-dir elan home, then the pinned release), and a provisioning that
-  cannot complete refuses with `FORMAL_PROVISION_FAILED`; `scripts/formal_setup.py`
+  an absent pinned toolchain is provisioned through the mechanism — every
+  archive it downloads and runs (the per-platform bootstrap installer and the
+  per-platform toolchain release) is verified against its pinned sha256 before
+  execution or extraction — and a provisioning that cannot complete refuses
+  with `FORMAL_PROVISION_FAILED`; `scripts/formal_setup.py`
   is the same establish-or-verify path as a command line.
 - `tests-fast`: the `fast-tests` gate. Pass `--src-root <package>` in `args`.
 

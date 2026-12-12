@@ -1,5 +1,5 @@
 # spec: PIPE-CONNSPEC-R191.2
-"""The reusable formal-proofs workflow: the pin gates the toolchain install and the gate never writes."""
+"""The reusable formal-proofs workflow: provisioning belongs to the verified gate; the gate never writes."""
 
 from __future__ import annotations
 
@@ -26,22 +26,18 @@ def test_the_workflow_is_reusable_and_read_only() -> None:
     assert document["permissions"] == {"contents": "read"}
 
 
-def test_the_job_installs_exactly_the_pinned_release() -> None:
+def test_the_workflow_runs_no_unpinned_installer() -> None:
     job = _job()
     assert job["timeout-minutes"] == 30
-    install = next(step for step in job["steps"] if step.get("name") == "Install the pinned prover toolchain")
-    script = install["run"]
-    # The release comes from the caller's pin file, never from a hardcoded version.
-    assert "formal/toolchain.toml" in script
-    assert "release = " in script
-    # An absent pin refuses by name before any download.
-    assert "FORMAL_TOOLCHAIN_MISMATCH" in script
-    # The pinned toolchain is installed through elan and shown for the log.
-    assert "elan-init.sh" in script
-    assert 'elan" toolchain install' in script
-    assert 'elan" show' in script
-    # No check tool's failure is masked: the step runs under set -euo pipefail.
-    assert script.startswith("set -euo pipefail")
+    # The workflow runs no installer of its own: every byte the mechanism
+    # downloads is pinned and verified by the gate, so no step may fetch or
+    # execute an unpinned installer script or binary.
+    runs = [step.get("run", "") for step in job["steps"]]
+    assert runs
+    for script in runs:
+        assert "elan-init" not in script
+        assert "curl" not in script
+        assert "wget" not in script
 
 
 def test_the_checkout_carries_no_credentials() -> None:
