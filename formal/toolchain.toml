@@ -1,0 +1,24 @@
+# The pinned prover toolchain and its library cache, declared as data.
+#
+# Every formal check reads this file before any build: a check verdict is a
+# function of the model content and this pin alone. An unpinned or drifted pin
+# refuses the run with FORMAL_TOOLCHAIN_MISMATCH; an absent toolchain refuses
+# with FORMAL_TOOLCHAIN_MISSING. The spec gate's formal rows and every
+# repository that reuses this mechanism read the same schema:
+#
+#   [toolchain]  release = "<provider>/<package>:<version>"
+#                digest  = sha256 of the trimmed release string
+#   [libraries]   entries = [] | [{ name, rev, digest }, ...]
+#                digest  = sha256 of the canonical JSON serialization of
+#                          `entries` (sort_keys, no whitespace)
+#
+# The models are core-only Lean: the proof library cache is empty, and the
+# cache digest is the sha256 of the canonical "[]".
+
+[toolchain]
+release = "leanprover/lean4:v4.37.0-rc2"
+digest = "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec"
+
+[libraries]
+entries = []
+digest = "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"

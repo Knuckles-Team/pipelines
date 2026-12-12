@@ -1,0 +1,60 @@
+name: Formal proofs
+
+# Reusable touched-proof gate for callers (PIPE-CONNSPEC-R191; the gate design
+# of MEDULLA-FORMAL-VERIFICATION-R001.1/R001.2, which every repository reuses).
+#
+# The caller checks out its repository; this workflow reads the caller's
+# formal/toolchain.toml pin, installs exactly the pinned prover toolchain
+# through elan, and runs the pipelines formal-proofs gate with --no-write: the
+# gate verifies the pin before any build (an unpinned or drifted toolchain
+# refuses with FORMAL_TOOLCHAIN_MISMATCH, an absent one with
+# FORMAL_TOOLCHAIN_MISSING), re-checks exactly the proofs whose model files or
+# bound code changed under the content-hash binding of the `Formal:` field, and
+# refuses a failed touched proof with FORMAL_CHECK_FAILED. A caller without a
+# formal/ pin skips the gate (the hook prints SKIPPED locally; CI fails closed).
+#
+# Caller contract:
+#
+#   jobs:
+#     formal-proofs:
+#       uses: Knuckles-Team/pipelines/.github/workflows/formal_proofs.yml@main
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formal-proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned prover toolchain
+        run: |
+          set -euo pipefail
+          release="$(sed -n 's/^release = "\([^"]*\)"/\1/p' formal/toolchain.toml | head -1)"
+          if [[ -z "$release" ]]; then
+            echo "FORMAL_TOOLCHAIN_MISMATCH: formal/toolchain.toml names no release" >&2
+            exit 1
+          fi
+          curl -sSfL https://elan.lean-lang.org/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none >/dev/null
+          "$HOME/.elan/bin/elan" toolchain install "$release"
+          "$HOME/.elan/bin/elan" show
+      - name: Install uv
+        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          enable-cache: false
+      - name: formal-proofs (reusable caller)
+        if: github.event_name == 'workflow_call'
+        env:
+          PIPELINES_SOURCE: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
+        run: uvx --from "$PIPELINES_SOURCE" pipelines-hook formal-proofs --no-write
+      - name: formal-proofs (this repository)
+        if: github.event_name != 'workflow_call'
+        run: uv run --frozen --quiet pipelines-hook formal-proofs --no-write
