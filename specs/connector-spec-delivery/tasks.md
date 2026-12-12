@@ -487,3 +487,4 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T460 PIPE-CONNSPEC-R190.4 Verify `static-infra-content` has the rapid-delivery section in its development skill.
 - [ ] T461 [US1] PIPE-CONNSPEC-R191 Add the cross-connector use cases check to the spec-standard gate and bind its tests.
 - [ ] T462 [US1] PIPE-CONNSPEC-R192 Add the two rule sections to the connector standard reference and bind the standard test.
+- [ ] T463 [US1] PIPE-CONNSPEC-R193 Add the overlap search section (fewest connectors wins) to the connector standard reference and bind the standard test.
