@@ -152,3 +152,7 @@ The `spec-standard` gate refuses a connector spec without the section (PIPE-CONN
 ## Connector naming
 
 New connectors are named `<creative-name>-connector`: a creative, intent-describing name, not a generic one, plus the suffix `-connector`. The package is `<creative_name>_connector`. The scaffold refuses a name already taken on the public package index or as a repository in the organization. A name lookup that cannot complete refuses instead of guessing (PIPE-CONNSPEC-R192; the scaffold that enforces it lives in the universal-skills connector-builder skill).
+
+## Overlap search: fewest connectors wins
+
+The fleet rule is fewest connectors: overlapping sources share one connector. Before scaffolding a new connector repository, the generator must search the workspace manifest (the repository-manager seed shape: connector repositories with their descriptions) and the core catalog for a connector that already covers the domain or the record classes of the brief. When one exists, the generator must refuse to scaffold, name the covering connector and offer the extension path: extend that connector instead of creating a new repository. A manifest that does not load refuses instead of guessing; a manifest without connectors declares no overlap. The universal-skills connector-builder scaffold enforces this from its brief step (`US-CONNECTOR-BUILDER-R020.9`; row PIPE-CONNSPEC-R193).
