@@ -9,7 +9,7 @@
     },
     "formal/models/spec-status-proof.lean": {
       "theorem": "st/verified_requires_current_proof",
-      "content_hash": "8da10dd7f6c6f031260e8043e635bc4a3ea79f5b7317f0d0d0c304122bd064c8",
+      "content_hash": "781b43b018404bedfa8d06c28d90b3bc7bd2def8c7505c34c03aa196bfaf5979",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     },

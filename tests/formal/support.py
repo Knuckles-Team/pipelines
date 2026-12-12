@@ -1,26 +1,24 @@
 """Shared support for the formal tests: the pinned toolchain and the model runner.
 
 Every model check here runs under the repository's pinned prover toolchain
-(``formal/toolchain.toml``, verified before any build). A test whose Lean half
-cannot run reports skipped by name; the Python halves run everywhere.
+(``formal/toolchain.toml``, verified before any build) through the formal
+mechanism's runners (:mod:`pipelines_hooks.formal.gate`) — the mechanism owns
+the toolchain call, so the tests add no second spawn path. A test whose Lean
+half cannot run reports skipped by name; the Python halves run everywhere.
 """
 
 from __future__ import annotations
 
-import os
-import subprocess
 import tempfile
 from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.formal.gate import build_library, run_lean
 from pipelines_hooks.formal.toolchain import PinError, find_toolchain, load_pin
 
 #: The repository the formal tests serve.
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-#: The Lean project: models, lakefile and pin live here.
-FORMAL_DIR = REPO_ROOT / "formal"
 
 _BUILT = False
 
@@ -45,26 +43,12 @@ def require_toolchain() -> Path:
     return toolchain
 
 
-def _env(toolchain: Path) -> dict[str, str]:
-    env = os.environ.copy()
-    env["PATH"] = f"{toolchain}{os.pathsep}{env.get('PATH', '')}"
-    return env
-
-
 def _ensure_library(toolchain: Path) -> None:
     """Build the SpecFormal library once per process, as the formal-proofs gate does."""
     global _BUILT
     if _BUILT:
         return
-    result = subprocess.run(
-        ["lake", "build", "SpecFormal"],
-        cwd=str(FORMAL_DIR),
-        env=_env(toolchain),
-        capture_output=True,
-        text=True,
-        timeout=900,
-        check=False,
-    )
+    result = build_library(REPO_ROOT, toolchain, 900)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise RuntimeError(f"the SpecFormal library build failed: {detail[-500:]}")
@@ -75,15 +59,7 @@ def run_model_file(model_rel: str, *, timeout: int = 900) -> str:
     """Run one model file of the project under the pinned toolchain; return its stdout."""
     toolchain = require_toolchain()
     _ensure_library(toolchain)
-    result = subprocess.run(
-        ["lake", "env", "lean", model_rel],
-        cwd=str(FORMAL_DIR),
-        env=_env(toolchain),
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        check=False,
-    )
+    result = run_lean(REPO_ROOT, toolchain, model_rel, timeout)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise RuntimeError(f"the model check failed: {detail[-500:]}")
@@ -97,15 +73,7 @@ def run_model_source(source: str, *, timeout: int = 900) -> str:
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "model.lean"
         path.write_text(source, encoding="utf-8")
-        result = subprocess.run(
-            ["lake", "env", "lean", str(path)],
-            cwd=str(FORMAL_DIR),
-            env=_env(toolchain),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False,
-        )
+        result = run_lean(REPO_ROOT, toolchain, str(path), timeout)
     if result.returncode != 0:
         detail = (result.stderr or result.stdout).strip()
         raise RuntimeError(f"the model check failed: {detail[-500:]}")

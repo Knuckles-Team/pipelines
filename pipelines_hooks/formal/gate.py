@@ -52,6 +52,29 @@ def _run(command: list[str], cwd: Path, env: dict[str, str], timeout: int) -> su
     return subprocess.run(command, cwd=str(cwd), env=env, capture_output=True, text=True, timeout=timeout, check=False)
 
 
+def toolchain_env(toolchain_bin: Path) -> dict[str, str]:
+    """The sanitized environment with the pinned toolchain's bin first on PATH.
+
+    The formal mechanism owns the toolchain call: the runners below are the
+    only places the package spawns the prover, so the gate, the setup
+    script's verification and the bound tests all run the checker through
+    one verified pin.
+    """
+    env = sanitized_env()
+    env["PATH"] = f"{toolchain_bin}{os.pathsep}{env.get('PATH', '')}"
+    return env
+
+
+def build_library(root: Path, toolchain_bin: Path, timeout: int) -> subprocess.CompletedProcess[str]:
+    """Build the project's Lean library under the pinned toolchain."""
+    return _run(["lake", "build", "SpecFormal"], root / "formal", toolchain_env(toolchain_bin), timeout)
+
+
+def run_lean(root: Path, toolchain_bin: Path, source: str, timeout: int) -> subprocess.CompletedProcess[str]:
+    """Run one Lean source under the pinned toolchain (``lake env lean``)."""
+    return _run(["lake", "env", "lean", source], root / "formal", toolchain_env(toolchain_bin), timeout)
+
+
 def _check(root: Path, unit: ProofUnit, toolchain_bin: Path, timeout: int) -> str | None:
     """Check one touched proof; ``None`` on success, a refusal reason on failure."""
     model = root / unit.model
@@ -68,10 +91,8 @@ def _check(root: Path, unit: ProofUnit, toolchain_bin: Path, timeout: int) -> st
         model_rel = model.relative_to(formal_dir)
     except ValueError:
         return f"{unit.model}: the model is outside the formal/ project"
-    env = sanitized_env()
-    env["PATH"] = f"{toolchain_bin}{os.pathsep}{env.get('PATH', '')}"
     try:
-        result = _run(["lake", "env", "lean", str(model_rel)], formal_dir, env, timeout)
+        result = run_lean(root, toolchain_bin, str(model_rel), timeout)
     except subprocess.TimeoutExpired:
         return f"{unit.model}: the check exceeded {timeout}s"
     except (OSError, subprocess.SubprocessError) as exc:
@@ -109,11 +130,8 @@ def main(argv: list[str]) -> int:
     if not touched:
         print(f"formal-proofs: OK — no proof touched ({len(PROOFS)} registered)")
         return 0
-    formal_dir = root / "formal"
-    env = sanitized_env()
-    env["PATH"] = f"{toolchain_bin}{os.pathsep}{env.get('PATH', '')}"
     try:
-        build = _run(["lake", "build", "SpecFormal"], formal_dir, env, arguments.timeout)
+        build = build_library(root, toolchain_bin, arguments.timeout)
     except (OSError, subprocess.SubprocessError, subprocess.TimeoutExpired) as exc:
         print(f"{_CHECK_FAILED}: the library build could not run ({exc})")
         return 1
