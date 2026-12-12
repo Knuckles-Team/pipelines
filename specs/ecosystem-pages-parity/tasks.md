@@ -408,3 +408,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T490 PIPE-PAGES-R065 Skill graphs has its own repository box. Bind the node, its builder and ontology edges and the page mapping to its test.
 - [ ] T491 PIPE-PAGES-R066 Source capture retries a transient failure, then refuses. Bind the retry, backoff, immediate-refusal and per-attempt budget cases to their tests.
 - [ ] T492 PIPE-PAGES-R067 The fixed layout keeps the front-end row, arbora and the engine in one column.
+- [ ] T493 PIPE-PAGES-R020.69 The browser check launches under a scrubbed allowlist environment on any host. Bind the scrub case to the bounded test in `tests/hooks/test_image_theme.py`.
