@@ -208,6 +208,7 @@ def test_pipeline_checkout_includes_the_split_readiness_package() -> None:
         "scripts/architecture_explorer",
         "pipelines_hooks/__init__.py",
         "pipelines_hooks/core",
+        "pipelines_hooks/formal",
         "pipelines_hooks/specs",
         "pipelines_hooks/docs",
         "pipelines_hooks/hygiene/__init__.py",
