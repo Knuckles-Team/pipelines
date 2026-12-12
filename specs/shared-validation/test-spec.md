@@ -32,3 +32,14 @@ decorated tools, prefixed tools, catalog dispatch, the baseline and the skip cas
 | T-002 | FR-002 | PIPE-VALIDATION-R001.6: all 16 Meristem ignore patterns stay required in disposable repositories. |
 | T-003 | FR-003 | PIPE-VALIDATION-R001.7 to R001.12: a committed copy of a central file is a finding, and the shared checks run as members of the connector standard. |
 | T-004 | FR-004 | PIPE-VALIDATION-R002: a display-name-only candidate passes outside attribution and fails inside it. |
+| T-005 | FR-005 | PIPE-VALIDATION-R003: the CI standard states the three modes, the tree-SHA-keyed store, the never-under-select escalation and the measured, shardable full suite. |
+
+## Row test entries
+
+- `PIPE-VALIDATION-R003`: `tests/test_validation_cycle_standard.py::test_ci_standard_states_the_validation_cycle_rule` reads the "Validation cycle" section of `reference/ci-standard.md` and asserts it states the three modes (`targeted`, `affected`, `full`), the tree-SHA-keyed results store, the archived-per-SHA test build, the reverse-dependency and recorded-map selection, the escalation of every unmappable change to full, and the measured, memory-sized, deterministically sharded full suite. `tests/test_validation_cycle_standard.py::test_the_row_binds_this_test` asserts the row's acceptance names that test.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-VALIDATION-R003` | n/a: the row states a written rule; its bound test reads one committed file and asserts its text, and a malformed or missing section fails the assertion. | n/a: the bound test reads one tracked reference file; it installs nothing and contacts no remote. | n/a: the bound test reads a static file in one process; no store, worker or process group is involved. | n/a: the assertion is one pass/fail verdict over the whole section; no partial state exists. | n/a: reading a file is repeatable; a rerun returns the same verdict. | n/a: no command is spawned; the read is bounded by the repository's own file size. | n/a: no principal, token or write path; the test reads a public reference file. | n/a: the row is text; reverting the commit reverts the rule and the test with it. |

@@ -18,6 +18,16 @@ Pipelines owns the reusable parts of the fleet CI standard; each repository call
 - Hook `fast-tests` (pre-push): affected tests only, 120 s cap, base from `PRE_COMMIT_FROM_REF`.
 - Local hooks follow the [pre-commit standard](precommit-standard.md): only fast checks at pre-commit and pre-push. The CI-only gates are in `.config/ci-gates.yaml`, and the `ci-config` input of `gates_pipeline.yml` runs them.
 
+## Validation cycle
+
+Every repository validates a change through one entry point with three modes — `targeted`, `affected` and `full`. The cycle is targeted-first, affected-only and a measured full suite (PIPE-VALIDATION-R003); medulla's instance is `scripts/validate.py`, filed as MEDULLA-CONTRACT-R083:
+
+- **Targeted first.** The run after a failure reruns only what failed in the last recorded run: Rust tests by test id, Python tests by node id. It exits green only when every rerun passes, and it prints the command for the one full run, so the full suite stays the final word.
+- **Affected only.** A run after a change selects the work the change can reach: the changed crates and their reverse dependencies from the dependency graph for Rust tests, and the recorded test-to-method map plus every changed test file for Python tests. A change the selection cannot map — a lockfile, a build script, the toolchain, workflows, the test harness, a map stale against the tree — escalates to the full run. The selection never under-selects.
+- **A measured full suite.** Every full run records its slowest tests and its fixture setup costs, so where the time goes is known. Results are keyed by the tree SHA in a gitignored store; the test build is archived once per tree SHA so reruns and shards reuse it instead of rebuilding. Parallel workers are sized by the host's memory. A full run can be spread over several hosts by a deterministic shard of the recorded durations, and it stays inside its budget on one host before sharding.
+
+The shared hooks already run the affected subset: the pre-push `fast-tests` hook and the affected-test step of `gates_pipeline.yml` on pull requests. The cycle rule is what a contributor or an agent runs locally and what a repository's submission files run.
+
 ## Change classes and their gates
 
 Each changed path falls in one class; the first matching row wins.

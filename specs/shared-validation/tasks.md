@@ -15,3 +15,4 @@
 - [x] T012 PIPE-VALIDATION-R001.12 API-to-MCP parity is a shared check.
 - [x] T014 PIPE-VALIDATION-R001.12.1 Count the tools the built server registers in API parity.
 - [x] T013 PIPE-VALIDATION-R002 Privacy identity provenance.
+- [x] T016 [US1] PIPE-VALIDATION-R003 State the validation-cycle rule in reference/ci-standard.md and bind it to a test.

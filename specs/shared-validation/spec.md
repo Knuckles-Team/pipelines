@@ -44,6 +44,7 @@ A connector maintainer keeps no copy of the shared files. The `connector-standar
 - **FR-002**: Retain the Meristem ignore acceptance in the shared gitignore checker. Rows: `PIPE-VALIDATION-R001.6`.
 - **FR-003**: Provide the connector standard files and checks instead of copies. Rows: `PIPE-VALIDATION-R001.7`, `PIPE-VALIDATION-R001.8`, `PIPE-VALIDATION-R001.9`, `PIPE-VALIDATION-R001.10`, `PIPE-VALIDATION-R001.11`, `PIPE-VALIDATION-R001.12`.
 - **FR-004**: Match a Git display name only in identity fields or explicit attribution. Rows: `PIPE-VALIDATION-R002`.
+- **FR-005**: Validate every change targeted-first, affected-only and as a measured full suite. Rows: `PIPE-VALIDATION-R003`.
 
 ## Success Criteria
 
@@ -72,5 +73,6 @@ Pipelines owns dispatch and reporting. Consumers declare checks in `.config/vali
 | FR-002 | `PIPE-VALIDATION-R001.6` | [Design](plan.md#phase-1-design) | T-002 | ignore acceptance fixtures |
 | FR-003 | `PIPE-VALIDATION-R001.7` | [Design](plan.md#phase-1-design) | T-003 | connector findings |
 | FR-004 | `PIPE-VALIDATION-R002` | [Design](plan.md#phase-1-design) | T-004 | privacy CLI output |
+| FR-005 | `PIPE-VALIDATION-R003` | [Design](plan.md#phase-1-design) | T-005 | rule text assertion |
 
 Requirement IDs are defined in [requirements.md](requirements.md).
