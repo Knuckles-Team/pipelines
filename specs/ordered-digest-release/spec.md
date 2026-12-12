@@ -40,11 +40,24 @@ A program owner reads one table of exit gates. Each gate names its owning rows a
 1. **Given** the plan table, **When** `--exit-gates` runs, **Then** every row and phase resolves.
 2. **Given** a connector row that is not delivered, **When** the final gate runs, **Then** it fails and lists the row.
 
+### User Story 4 - Ride the weekly release train (Priority: P1)
+
+A consumer repository calls the reusable release train workflow at `@main`. Every fully-green main run flows a deterministic dev pre-release `X.Y.Z.devN` built and published from that run's own artifacts, without rebuilding. A scheduled weekly cut promotes the validated SHA: it bumps the kind from the conventional commits via bump2version, generates release notes, refuses a red or unconcluded SHA, and never batches more than one week of main. A distribution whose version is baked into compiled bits says so and rebuilds from the same SHA with a byte-equivalence check. Publishing rides on the workflow identity through trusted publishing; the lane carries no long-lived token.
+
+**Acceptance Scenarios**:
+
+1. **Given** a fully-green main run, **When** its dev artifacts exist, **Then** the pre-release workflow publishes exactly those artifacts through trusted publishing, and a red run publishes nothing.
+2. **Given** the weekly schedule, **When** the tip of main is not fully green, **Then** the cut refuses with a precise reason and never releases the red SHA.
+3. **Given** an unreleased window older than the batch limit, **When** the cut runs, **Then** it refuses: a release never batches more than one week of main.
+4. **Given** a stable cut of a distribution that bakes its version into compiled bits, **When** the rebuild completes, **Then** every member except the version-bearing ones is byte- or substitution-equal to the validated dev artifact.
+
 ### Edge Cases
 
 - A candidate with a floating tag must fail before any publication effect.
 - A skipped mandatory result blocks the candidate and its descendants.
 - A plan with a cycle must write no partial output.
+- A release whose bump push the branch ruleset refuses must report and stop, never bypass main integrity.
+- A version the index already serves must skip the cut instead of failing it.
 
 ## Requirements
 
@@ -54,12 +67,14 @@ A program owner reads one table of exit gates. Each gate names its owning rows a
 - **FR-004**: Release scope and delivery are computed from bundles. Rows: `PIPE-RELEASE-R020`, `PIPE-RELEASE-R021`, `PIPE-RELEASE-R022`.
 - **FR-005**: The release plan derives from the dependency graph. Rows: `PIPE-RELEASE-R025`, `PIPE-RELEASE-R025.2`.
 - **FR-006**: Program exit gates are plan sections with owning rows. Rows: `PIPE-RELEASE-R026`, `PIPE-RELEASE-R026.1`.
+- **FR-007**: A dev pre-release flows from every fully-green main run, a stable release promotes a validated SHA, and the weekly cut refuses a red SHA and never batches more than one week of main. Rows: `PIPE-RELEASE-R034`.
 
 ## Success Criteria
 
 - **SC-001**: No downstream stage runs before each predecessor qualifies at its exact revision. Rows: `PIPE-RELEASE-R001`.
 - **SC-002**: Equal bundle inputs give an equal plan document. Rows: `PIPE-RELEASE-R025.4`.
 - **SC-003**: Every exit gate row in the plan table resolves to a defined row. Rows: `PIPE-RELEASE-R026.4`.
+- **SC-004**: No stable release covers more than one week of unreleased main; a wider window refuses. Rows: `PIPE-RELEASE-R034.3`.
 
 ## Assumptions
 
@@ -84,3 +99,4 @@ Pipelines owns generic workflow ordering, verification, the receipt schema and t
 | FR-004 | `PIPE-RELEASE-R020` | [Digest boundary](plan.md#digest-boundary) | P-4, N-6 | |
 | FR-005 | `PIPE-RELEASE-R025.2` | [Release planning](plan.md#release-planning) | T-PIPE-RELEASE-R025.2 | |
 | FR-006 | `PIPE-RELEASE-R026.1` | [Program exit gates](plan.md#program-exit-gates) | T-PIPE-RELEASE-R026.1 | |
+| FR-007 | `PIPE-RELEASE-R034` | [Amendments](plan.md#amendments) | T-PIPE-RELEASE-R034.3, T-PIPE-RELEASE-R034.4 | |
