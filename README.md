@@ -44,6 +44,8 @@ File inputs live under `.config/`, never at the repository root: `.config/repo-l
 
 Reusable workflows are called by another repository's own GitHub Actions workflow. They run with that caller's checkout, permissions, and secrets. A caller pins first-party workflows to a full commit SHA and third-party actions to reviewed immutable revisions.
 
+The shared formal-verification mechanism (PIPE-CONNSPEC-R191) pins one prover toolchain and its library cache as declared data (`formal/toolchain.toml`, one sha256 digest each): `pipelines-hook formal-proofs` is the touched-proof gate that verifies the pin before any build, re-checks exactly the models whose content changed under the content-hash binding of each row's `Formal:` clause, and records one verdict per model in `formal/proof-registry.json`. It is the pre-push hook `formal-proofs` and the reusable workflow `formal_proofs.yml`; a repository without the pinned toolchain reports unavailable (skipped locally, failing closed in CI), and `scripts/formal_setup.py` refuses an unpinned or drifted toolchain. `pipelines-hook spec-graph-laws` decides the decidable spec-graph laws (dependency acyclicity, rollup coverage, lattice monotonicity, outcome consistency) over every spec tree; it runs inside the `spec` group.
+
 ## Quick start
 
 Run the public-surface check from a repository with the command installed from git:

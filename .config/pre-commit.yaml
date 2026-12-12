@@ -116,8 +116,16 @@ repos:
     always_run: true
     stages: [pre-push]
   - id: spec
-    name: Spec - standard, decomposition, generated status freshness and Spec trailers
+    name: Spec - standard, decomposition, generated status freshness, spec-graph laws and Spec trailers
     entry: uv run --frozen --quiet pipelines-hook spec
+    language: system
+    pass_filenames: false
+    always_run: true
+    require_serial: true
+    stages: [pre-push, manual]
+  - id: formal-proofs
+    name: Formal proofs - the touched-proof gate re-checks the spec-status models under the pinned prover toolchain
+    entry: uv run --frozen --quiet pipelines-hook formal-proofs
     language: system
     pass_filenames: false
     always_run: true

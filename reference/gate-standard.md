@@ -39,9 +39,16 @@ group of existing gates, so each check is one hook id and one line of output.
 - `spec`: `spec-standard` (names, file set, index), `contract-coverage` (a row that cites another
   repository's row has a contract), `spec-decomposition`
   (requirement, task, test-spec and status IDs agree), `spec-status` (status
-  computes from requirements, history and bindings, and no `status.json` is tracked) and `spec-trailers` (`Spec:` trailers on
+  computes from requirements, history, bindings and the typed `Formal:` field, and no `status.json` is tracked), `spec-graph-laws` (dependency acyclicity,
+  rollup coverage, lattice monotonicity and outcome consistency over every spec tree) and `spec-trailers` (`Spec:` trailers on
   the pull request commits, a range member like the two above). `gates_pipeline.yml` adds `spec-trailers` to
   `SKIP` on a push event.
+- `formal-proofs`: the touched-proof gate (PIPE-CONNSPEC-R191): it verifies the
+  pinned prover toolchain (`formal/toolchain.toml`) before any build, re-checks
+  exactly the spec-status models whose content changed, and records one verdict
+  per model in `formal/proof-registry.json`. A repository without the pinned
+  toolchain reports unavailable (skipped locally, failing closed in CI);
+  `scripts/formal_setup.py` establishes or verifies the pin.
 - `tests-fast`: the `fast-tests` gate. Pass `--src-root <package>` in `args`.
 
 `format`, `hygiene` and `types` come from their upstream hook repositories

@@ -111,6 +111,8 @@ KEPT = {
     "test-quality",
     "test-layout",
     "workflow-step-honesty",
+    "formal-proofs",
+    "spec-graph-laws",
 }
 
 
@@ -142,6 +144,7 @@ def test_a_group_honours_skip_and_reports_the_worst_status(monkeypatch, capsys) 
         "contract-coverage",
         "spec-decomposition",
         "spec-status",
+        "spec-graph-laws",
     ]
     assert "spec-trailers skipped (SKIP)" in capsys.readouterr().out
     assert main(["spec", "--root", "."]) == 2
