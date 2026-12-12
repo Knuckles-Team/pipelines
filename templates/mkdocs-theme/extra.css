@@ -247,3 +247,64 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* design-language:begin */
+:root {
+  --dl-brand-accent: #04bd88;
+  --dl-brand-on-accent: #16251a;
+  --dl-brand-dark-surface: #f1f5eb;
+  --dl-brand-dark-ground: #121c17;
+  --dl-glass-chrome: rgb(255 255 255 / 0.60);
+  --dl-glass-chrome-edge: rgb(255 255 255 / 0.80);
+  --dl-glass-chrome-hi: rgb(255 255 255 / 0.70);
+  --dl-glass-chrome-blur: 16px;
+  --dl-glass-chrome-elevation: 0 16px 40px rgb(0 0 0 / 0.13);
+  --dl-glass-control: rgb(255 255 255 / 0.68);
+  --dl-glass-control-edge: rgb(255 255 255 / 0.70);
+  --dl-glass-control-hi: rgb(255 255 255 / 0.60);
+  --dl-glass-control-blur: 12px;
+  --dl-glass-control-elevation: 0 16px 40px rgb(0 0 0 / 0.13);
+  --dl-glass-reading: rgb(255 255 255 / 0.76);
+  --dl-glass-reading-edge: rgb(255 255 255 / 0.85);
+  --dl-glass-reading-hi: rgb(255 255 255 / 0.75);
+  --dl-glass-reading-blur: 20px;
+  --dl-glass-reading-elevation: 0 16px 40px rgb(0 0 0 / 0.13);
+  --dl-glass-desktop-base: #121c17;
+  --dl-glass-desktop-raised: #1c2a22;
+  --dl-motion-fast: 60ms;
+  --dl-motion-context: 110ms;
+  --dl-motion-panel: 160ms;
+  --dl-motion-easing: cubic-bezier(.34,1.56,.64,1);
+  --dl-motion-press-scale: 0.97;
+}
+
+[data-md-color-scheme="slate"] {
+  --dl-glass-chrome: rgb(28 29 31 / 0.60);
+  --dl-glass-chrome-edge: rgb(255 255 255 / 0.30);
+  --dl-glass-chrome-hi: rgb(255 255 255 / 0.16);
+  --dl-glass-chrome-elevation: 0 16px 40px rgb(0 0 0 / 0.24);
+  --dl-glass-control: rgb(75 76 78 / 0.65);
+  --dl-glass-control-edge: rgb(255 255 255 / 0.24);
+  --dl-glass-control-hi: rgb(255 255 255 / 0.12);
+  --dl-glass-control-elevation: 0 16px 40px rgb(0 0 0 / 0.24);
+  --dl-glass-reading: rgb(28 29 31 / 0.80);
+  --dl-glass-reading-edge: rgb(255 255 255 / 0.34);
+  --dl-glass-reading-hi: rgb(255 255 255 / 0.18);
+  --dl-glass-reading-elevation: 0 16px 40px rgb(0 0 0 / 0.24);
+}
+
+.dl-pressable {
+  transition: background-color var(--dl-motion-context) var(--dl-motion-easing),
+    transform var(--dl-motion-panel) var(--dl-motion-easing);
+}
+
+.dl-pressable:active {
+  transform: scale(var(--dl-motion-press-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-pressable {
+    transition: none;
+  }
+}
+/* design-language:end */

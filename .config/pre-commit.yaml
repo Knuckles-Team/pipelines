@@ -40,6 +40,16 @@ repos:
     language: system
     pass_filenames: false
     files: ^(pages/|templates/mkdocs-theme/|scripts/sync_mkdocs_theme\.py$)
+  # --- design language ----------------------------------------------------------
+  # The canonical design token source renders the theme's design-language block
+  # and feeds the explorer template; drift between source and artifact fails the
+  # change that caused it, and an unparsable source fails closed.
+  - id: design-tokens
+    name: Design tokens - surface artifacts match the canonical source
+    entry: uv run --frozen --quiet pipelines-hook design-tokens
+    language: system
+    pass_filenames: false
+    files: ^(templates/design-language/|templates/mkdocs-theme/extra\.css|scripts/architecture_explorer/template\.html)
   # --- constitution ------------------------------------------------------------
   # The constitution renders its limits table and its gate lists from the real
   # configs; drift in either direction fails the change that caused it.

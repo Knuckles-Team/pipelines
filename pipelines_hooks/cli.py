@@ -113,6 +113,7 @@ GATES: dict[str, str] = {
     "spec-bind-suggest": "pipelines_hooks.specs.bind_suggest",
     "spec-trailers": "pipelines_hooks.specs.trailers",
     "spec-templates": "pipelines_hooks.specs.templates_sync",
+    "design-tokens": "pipelines_hooks.design.tokens",
     "gate-set": "pipelines_hooks.gate_runner",
     "warm-slots": "pipelines_hooks.ci.warm_slots.cli",
     "warm-slot-definition": "pipelines_hooks.ci.warm_slots.definition",
