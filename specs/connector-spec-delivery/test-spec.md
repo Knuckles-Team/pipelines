@@ -77,6 +77,7 @@ PIPE-CONNSPEC-R001.3 binds tests/hooks/test_spec_trailers_imported.py: imported 
 
 - `PIPE-CONNSPEC-R191`: `tests/hooks/test_connector_use_cases.py::test_a_connector_spec_without_the_section_is_refused` refuses a connector spec without the section; `::test_three_complete_questions_pass` passes a spec whose section holds three complete competency questions.
 - `PIPE-CONNSPEC-R192`: `tests/test_connector_standard_reference.py::test_the_standard_names_both_rules` reads the connector standard and confirms both rule sections are present.
+- `PIPE-CONNSPEC-R193`: `tests/test_connector_standard_reference.py::test_the_standard_names_the_fewest_connectors_rule` reads the connector standard and confirms the overlap search section states the fewest-connectors rule and names the enforcing rows.
 
 ## Failure modes
 
@@ -84,3 +85,4 @@ PIPE-CONNSPEC-R001.3 binds tests/hooks/test_spec_trailers_imported.py: imported 
 |---|---|---|---|---|---|---|---|---|
 | `PIPE-CONNSPEC-R191` | n/a: the check reads a fixed section shape and reports each missing element | n/a: the check imports no repository code beyond the standard library | n/a: the check is a pure read of the spec text | n/a: each spec directory reports its own findings in one run | n/a: a repeated run reports the same findings | n/a: the check reads one file per spec directory | n/a: the gate runs on the checkout only and writes no file | n/a: the check adds one module and one call; an untouched fleet spec stays advisory |
 | `PIPE-CONNSPEC-R192` | n/a: the check reads the reference file and searches for the two rule sections | n/a: no dependency beyond the standard library | n/a: the check is a pure read | n/a: one run reports both missing sections together | n/a: a repeated run reports the same findings | n/a: the check reads one file | n/a: the check writes nothing | n/a: the change adds two sections to the existing reference file |
+| `PIPE-CONNSPEC-R193` | n/a: the check reads the reference file and searches for the overlap search section | n/a: no dependency beyond the standard library | n/a: the check is a pure read | n/a: one run reports the missing section | n/a: a repeated run reports the same findings | n/a: the check reads one file | n/a: the check writes nothing | n/a: the change adds one section to the existing reference file |
