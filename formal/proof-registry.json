@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "proofs": {
+    "formal/models/spec-status-field.lean": {
+      "theorem": "st/formal_field_is_typed",
+      "content_hash": "aaf3e52f23b75ea171c93d3ddc5680223630c84b2e00f96d8000c9773e51136e",
+      "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
+      "verdict": "clean"
+    },
+    "formal/models/spec-status-proof.lean": {
+      "theorem": "st/verified_requires_current_proof",
+      "content_hash": "8da10dd7f6c6f031260e8043e635bc4a3ea79f5b7317f0d0d0c304122bd064c8",
+      "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
+      "verdict": "clean"
+    },
+    "formal/models/spec-graph-laws.lean": {
+      "theorem": "st/spec_graph_laws",
+      "content_hash": "ef000f0b25476fc9ffa32c58a776b06522af5f23f9dc1cfb5a9369508828caa2",
+      "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
+      "verdict": "clean"
+    },
+    "formal/models/spec-status-lattice.lean": {
+      "theorem": "st/status_computation_is_a_lattice",
+      "content_hash": "e4555e76e907189d11e00359ba18dfde754bbbee383b7f182d02dee46d95cc0c",
+      "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
+      "verdict": "clean"
+    }
+  },
+  "toolchain": {
+    "release": "leanprover/lean4:v4.37.0-rc2",
+    "digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec"
+  }
+}

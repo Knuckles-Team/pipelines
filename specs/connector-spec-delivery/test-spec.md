@@ -75,10 +75,10 @@ PIPE-CONNSPEC-R001.3 binds tests/hooks/test_spec_trailers_imported.py: imported 
 
 ## Row test entries
 
-- `PIPE-CONNSPEC-R191.1`: `tests/formal/test_formal_field.py::test_every_formal_row_names_one_theorem` (planned): the theorem checks against the current model content; a planted malformed clause is rejected with FORMAL_CHECK_FAILED.
-- `PIPE-CONNSPEC-R191.2`: `tests/formal/test_proof_bound_status.py::test_stale_proof_downgrades_the_row` (planned): the theorem checks against the current model content; a planted VERIFIED without a current check is rejected with FORMAL_CHECK_FAILED.
-- `PIPE-CONNSPEC-R191.3`: `tests/formal/test_spec_graph_laws.py::test_laws_hold_over_a_sample_tree` (planned): the theorem checks against the current model content; a planted cyclic or contradictory tree is rejected with FORMAL_CHECK_FAILED.
-- `PIPE-CONNSPEC-R192.1`: `tests/formal/test_status_lattice.py::test_computed_status_is_the_meet` (planned): the theorem checks against the current model content; a planted non-monotone aggregation is rejected with FORMAL_CHECK_FAILED.
+- `PIPE-CONNSPEC-R191.1`: `tests/formal/test_formal_field.py::test_every_formal_row_names_one_theorem`: the theorem checks against the current model content; a planted malformed clause is rejected with FORMAL_CHECK_FAILED.
+- `PIPE-CONNSPEC-R191.2`: `tests/formal/test_proof_bound_status.py::test_stale_proof_downgrades_the_row`: the theorem checks against the current model content; a planted VERIFIED without a current check is rejected with FORMAL_CHECK_FAILED.
+- `PIPE-CONNSPEC-R191.3`: `tests/formal/test_spec_graph_laws.py::test_laws_hold_over_a_sample_tree`: the theorem checks against the current model content; a planted cyclic or contradictory tree is rejected with FORMAL_CHECK_FAILED.
+- `PIPE-CONNSPEC-R192.1`: `tests/formal/test_status_lattice.py::test_computed_status_is_the_meet`: the theorem checks against the current model content; a planted non-monotone aggregation is rejected with FORMAL_CHECK_FAILED.
 
 
 ## Failure modes
