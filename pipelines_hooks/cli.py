@@ -108,6 +108,8 @@ GATES: dict[str, str] = {
     "change-scope": "pipelines_hooks.ci_replica.change_scope",
     "fast-tests": "pipelines_hooks.ci_replica.fast_tests",
     "spec-status": "pipelines_hooks.specs.status",
+    "spec-graph-laws": "pipelines_hooks.specs.graph_laws",
+    "formal-proofs": "pipelines_hooks.formal.gate",
     "states-agree": "pipelines_hooks.specs.states_agree",
     "spec-prefix-rename": "pipelines_hooks.specs.prefix_rename",
     "spec-bind-suggest": "pipelines_hooks.specs.bind_suggest",
@@ -147,6 +149,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "contract-coverage",
         "spec-decomposition",
         "spec-status",
+        "spec-graph-laws",
         "spec-trailers",
     ),
 }
