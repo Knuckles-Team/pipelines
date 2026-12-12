@@ -313,10 +313,15 @@ def reconcile(registry: list[dict], found: dict[str, str]) -> list[dict]:
 
 
 def scan_set(registry: list[dict], mode: str, token: str | None) -> list[dict]:
-    """Discover the repositories to scan; github mode asks the organization, local mode uses the registry."""
+    """Discover the repositories to scan; github mode asks the organization, local mode uses the registry.
+
+    An entry the registry marks ``archived`` is retired: it never joins the scan set in either mode,
+    so its rows leave the page while the registry still names it.
+    """
+    live = [e for e in registry if not e.get("archived")]
     if mode != "github" or not token:
-        return registry
-    return reconcile(registry, org_repositories(token))
+        return live
+    return reconcile(live, org_repositories(token))
 
 
 def load_all(registry: list[dict], mode: str, workspace: Path | None = None, workers: int = 12) -> list[Snapshot]:

@@ -50,7 +50,7 @@ TRIGGER_RE = re.compile(r"\bTrigger:\s*(?:When|While|If)\b")
 OUTCOME_RE = re.compile(
     r"\bOutcome:\s*(.+?\.)(?=\s+(?:Trigger|Refuses|Depends|Lifecycle|Caller chain|Shape):|\s*\||\s*$)"
 )
-REFUSES_RE = re.compile(r"\bRefuses:\s*(none|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+(?:,\s*[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)*)\.")
+REFUSES_RE = re.compile(r"\bRefuses:\s*(none|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*(?:,\s*[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)*)\.")
 DEPENDS_RE = re.compile(r"\bDepends(?: on:?|-on:|:)")
 LIFECYCLE_RE = re.compile(r"\bLifecycle:\s*([a-z0-9][a-z0-9-]*)")
 ASSUMPTION_RE = re.compile(r"^[-*]\s*(A-\d+)\b[:.]?\s*(.*)$")

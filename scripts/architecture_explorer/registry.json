@@ -181,7 +181,8 @@
    "name": "cockpit-api",
    "slug": "cockpit-api",
    "local": "agent-packages/agents/cockpit-api",
-   "kind": "connector"
+   "kind": "connector",
+   "archived": true
   },
   {
    "name": "container-manager-mcp",
@@ -259,7 +260,8 @@
    "name": "genius-agent",
    "slug": "genius-agent",
    "local": "agent-packages/agents/genius-agent",
-   "kind": "connector"
+   "kind": "connector",
+   "archived": true
   },
   {
    "name": "github-agent",

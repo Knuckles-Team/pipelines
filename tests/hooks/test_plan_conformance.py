@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import email.message
+import io
 import json
 import subprocess
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -212,3 +216,88 @@ def test_the_index_includes_the_organization_front_door_repository(tmp_path: Pat
     known = gate.foreign_ids(plan.read_text(), set())
     assert "ORG-FRONT-R010.1" in known
     assert gate._id_findings(plan.read_text(), set(), {k: set(v) for k, v in index.items()}) == []
+
+
+def _http_error(code: int, remaining: str | None = None) -> urllib.error.HTTPError:
+    headers = email.message.Message()
+    if remaining is not None:
+        headers["X-RateLimit-Remaining"] = remaining
+    return urllib.error.HTTPError("https://api.github.com/", code, "transient", headers, io.BytesIO(b""))
+
+
+@pytest.mark.spec("PIPE-GATES-R046.1.1")
+def test_a_transient_index_read_is_retried_with_bounded_backoff(tmp_path: Path, monkeypatch) -> None:
+    from pipelines_hooks.specs import id_index
+
+    delays: list[float] = []
+    monkeypatch.setattr(id_index, "_pause", delays.append)
+
+    state = {"org": True, "tree": 0}
+
+    def fake_urlopen(req, timeout=60):
+        url = req.full_url
+        if "/orgs/" in url:
+            if state["org"]:
+                state["org"] = False
+                raise _http_error(503)
+            return io.BytesIO(json.dumps([{"name": "one", "default_branch": "main"}]).encode())
+        if "/git/trees/" in url:
+            state["tree"] += 1
+            if state["tree"] == 1:
+                raise _http_error(503)
+            if state["tree"] == 2:
+                raise _http_error(403, "0")
+            return io.BytesIO(json.dumps({"tree": [{"type": "blob", "path": "specs/a/requirements.md"}]}).encode())
+        return io.BytesIO(b"# ONE-AREA - T\n\n| `ONE-AREA-R001` | **A.** B | C |\n")
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    out = tmp_path / "i.json"
+    assert id_index.main(["--out", str(out)]) == 0
+    assert delays == [1.0, 1.0, 2.0]
+    assert json.loads(out.read_text()) == {"repos": {"one": ["ONE-AREA-R001"]}}
+
+
+@pytest.mark.spec("PIPE-GATES-R046.1.2")
+def test_a_rerun_skips_the_repositories_the_checkpoint_holds(tmp_path: Path, monkeypatch) -> None:
+    from pipelines_hooks.specs import id_index
+
+    out = tmp_path / "i.json"
+    checkpoint = out.with_name(out.name + id_index.CHECKPOINT_SUFFIX)
+    monkeypatch.setattr(id_index, "_pause", lambda seconds: None)
+
+    asked: list[str] = []
+    state = {"dead": "two"}
+
+    def fake_urlopen(req, timeout=60):
+        url = req.full_url
+        asked.append(url)
+        if "/orgs/" in url:
+            return io.BytesIO(
+                json.dumps(
+                    [{"name": "one", "default_branch": "main"}, {"name": "two", "default_branch": "main"}]
+                ).encode()
+            )
+        if "/git/trees/" in url:
+            if state["dead"] and f"/repos/Knuckles-Team/{state['dead']}/git/trees/" in url:
+                raise _http_error(500)
+            return io.BytesIO(json.dumps({"tree": [{"type": "blob", "path": "specs/a/requirements.md"}]}).encode())
+        area = "ONE-AREA" if "/Knuckles-Team/one/" in url else "TWO-AREA"
+        return io.BytesIO(f"# {area} - T\n\n| `{area}-R001` | **A.** B | C |\n".encode())
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+
+    with pytest.raises(CannotRun):
+        id_index.main(["--out", str(out)])
+    assert json.loads(checkpoint.read_text()) == {"repos": {"one": ["ONE-AREA-R001"]}}
+
+    state["dead"] = None
+    assert id_index.main(["--out", str(out)]) == 0
+    assert json.loads(out.read_text()) == {"repos": {"one": ["ONE-AREA-R001"], "two": ["TWO-AREA-R001"]}}
+    assert not checkpoint.exists()
+    assert sum("/repos/Knuckles-Team/one/git/trees/" in url for url in asked) == 1
+
+    checkpoint.write_text("{not json")
+    with pytest.raises(CannotRun):
+        id_index.main(["--out", str(out)])
+    assert checkpoint.exists()

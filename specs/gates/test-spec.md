@@ -326,3 +326,15 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 | T-347 | PIPE-GATES-R117 | Contract | `.github/workflows/connector_pipeline.yml` and `reference/ci-standard.md` as committed. | The `pages-content-source` default is `docs` and the standard names `docs/` with no override. Test: `tests/test_connector_pages_default.py::test_the_connector_workflow_publishes_docs_by_default`. |
 | T-348 | PIPE-GATES-R118 | Unit | A fake API and file reader for two repositories, one spec without a `Part:` line. | One finding names the repository, the spec and `PART_MISSING`; only `repos/` paths are read. Test: `tests/test_part_audit.py::test_a_spec_without_a_part_line_is_reported_with_its_repository` and `::test_the_audit_only_reads_and_fails_the_run_on_a_finding`. |
 | T-349 | PIPE-GATES-R119 | Unit | A fake API and file reader for one repository whose workflow runs `ste-staged` and `mypy-env` while its config selects only `mypy-env`. | One finding names the repository and `ste-staged`. Test: `tests/test_hook_ref_audit.py::test_a_workflow_running_an_unselected_hook_id_is_reported` and `::test_the_hook_ref_audit_fails_the_run_on_a_finding`. |
+
+## Row test entries
+
+- `PIPE-GATES-R046.1.1`: `tests/hooks/test_plan_conformance.py::test_a_transient_index_read_is_retried_with_bounded_backoff` observes a fake HTTP layer answering 503 then a rate-limit 403, the exponential delays the retry records and the index the run still writes.
+- `PIPE-GATES-R046.1.2`: `tests/hooks/test_plan_conformance.py::test_a_rerun_skips_the_repositories_the_checkpoint_holds` observes a first run that dies on one repository, a checkpoint holding the finished ones, a rerun that reads only the missing repository and a corrupt checkpoint that aborts the run.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-GATES-R046.1.1` | n/a: every URL is fixed by the builder; a non-retryable status raises on the first attempt | n/a: the build reads the API directly and needs no other row | n/a: one process reads the API in sequence | n/a: a final failure aborts the run with CannotRun, as before | PIPE-GATES-R046.1.1 | n/a: the attempt bound and the delays are the limit; no wait outgrows them | n/a: the build reads public content with an optional token | n/a: no stored data; rollback reverts the module |
+| `PIPE-GATES-R046.1.2` | n/a: a checkpoint JSON cannot read aborts the run as a read error | n/a: the checkpoint belongs to this build alone | n/a: one run owns one checkpoint path | PIPE-GATES-R046.1.2 | n/a: a rerun re-reads only the repositories the checkpoint lacks | n/a: the checkpoint grows by one entry per repository | n/a: the checkpoint holds row IDs, no credential | n/a: the checkpoint is build-local and removed once the index is written |
