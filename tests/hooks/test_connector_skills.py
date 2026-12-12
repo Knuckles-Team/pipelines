@@ -210,3 +210,46 @@ def test_a_stale_compiled_skill_fails_and_is_named(
     (folder / "skill.spec.yml").write_text(SPEC.replace("Look up one", "Find one"), encoding="utf-8")
     assert skills.main([]) == 1
     assert "SKILL_COMPILE_STALE: demo-skill" in capsys.readouterr().out
+
+
+@pytest.mark.spec("PIPE-GATES-R016.121")
+def test_an_eval_row_compiles_into_the_prompts_and_a_bad_entry_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ported compiler mirrors the owner model: an eval keeps its grader."""
+    import json
+
+    from pipelines_hooks.connector.skill_checks import compile as skill_compile
+
+    folder = _compiled_repo(tmp_path)
+    spec_with_evals = SPEC + (
+        "evals:\n"
+        "  - id: demo-graded-eval\n"
+        "    prompt: Look up the demo record and grade its audit sheet.\n"
+        "    grader:\n"
+        "      kind: audit_sheet\n"
+        "      checks: [scene_variety]\n"
+    )
+    parsed = skill_compile.parse_spec(spec_with_evals)
+    assert parsed.evals == (
+        {
+            "id": "demo-graded-eval",
+            "prompt": "Look up the demo record and grade its audit sheet.",
+            "grader": {"kind": "audit_sheet", "checks": ["scene_variety"]},
+        },
+    )
+    compiled = skill_compile.compile_skill(parsed, "demo-skill", (folder / "SKILL.md").read_text(encoding="utf-8"))
+    rows = [json.loads(line) for line in compiled.prompts_jsonl.splitlines()]
+    assert rows[-1]["id"] == "demo-graded-eval"
+    assert rows[-1]["grader"] == {"kind": "audit_sheet", "checks": ["scene_variety"]}
+    (folder / "skill.spec.yml").write_text(spec_with_evals, encoding="utf-8")
+    (folder / "SKILL.md").write_text(compiled.skill_md, encoding="utf-8")
+    (folder / "evals" / "prompts.jsonl").write_text(compiled.prompts_jsonl, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert skills.main([]) == 0
+    with pytest.raises(skill_compile.SpecError) as incomplete:
+        skill_compile.parse_spec(SPEC + "evals:\n  - id: bad\n    prompt: p\n")
+    assert incomplete.value.code == skill_compile.SPEC_STEP_INCOMPLETE
+    with pytest.raises(skill_compile.SpecError) as unknown:
+        skill_compile.parse_spec(SPEC + "evals:\n  - id: x\n    prompt: p\n    grader: {}\n    extra: 1\n")
+    assert unknown.value.code == skill_compile.SPEC_UNKNOWN_KEY
