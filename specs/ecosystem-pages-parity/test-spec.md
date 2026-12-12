@@ -388,3 +388,9 @@ This test is planned; this documentation change does not implement it.
 | T-PIPE-PAGES-R065 | PIPE-PAGES-R065 | `tests/test_architecture_explorer.py::test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges`. |
 | T-PIPE-PAGES-R066 | PIPE-PAGES-R066 | `tests/test_architecture_story_build.py::test_a_transient_failure_is_retried_with_backoff_and_then_passes`, `::test_transient_failures_beyond_the_retries_refuse_with_category_and_attempts`, `::test_client_errors_refuse_at_once`, `::test_retry_after_and_rate_limit_reset_are_honoured_and_capped`, `::test_the_request_budget_counts_every_attempt`. |
 | T-PIPE-PAGES-R067 | PIPE-PAGES-R067 | Run `tests/test_architecture_explorer.py::test_fixed_layout_keeps_the_front_end_column_aligned`. | The layout has a box per child, no overlap per band, and one shared left and right edge for the front ends, arbora and eg. |
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-PAGES-R020.69` | n/a: a malformed image-theme configuration is refused by the gate's config loader before any render | n/a: missing browser evidence or an image kind that cannot be analysed is CannotRun, never a pass | n/a: the static pass reads one staged snapshot and the render runs one page at a time | n/a: stale or missing evidence is never a pass; the receipt is consumed by digest | n/a: the check is deterministic over the declared image set and the served artifact | n/a: the loopback server join, the render budget and the page wait are each bounded in `pipelines_hooks/docs/image_theme.py` | n/a: the render serves on loopback with a scrubbed allowlist environment | PIPE-PAGES-R020.69 (a behaviour change stales the receipt through the digest binding) |

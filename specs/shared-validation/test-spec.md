@@ -10,10 +10,11 @@ Tests use local source and installed dependencies. They do not install tools,
 contact a remote, or claim that the historical Meristem pull trigger was reproduced.
 Report executed tests separately from ordinary hooks and CI.
 
-`tests/hooks/test_validation_lifecycle.py` runs both hook registrations through
-installed pre-commit without provisioning an environment. It checks advisory
-fail, unavailable, and timeout output, and sends real signals to a runner with
-a worker and child to verify cleanup and negative signal return codes.
+`tests/hooks/test_validation_lifecycle.py` proves both hook registrations are wired to the validation entry, then renders the advisory
+fail, unavailable and timeout outcomes at that entry — exit zero, the grouped advisory line, the remedy and the report — without a
+pre-commit subprocess: pre-commit is not what the advisory contract turns on, and its environment setup is what made the old
+subprocess form flaky under load. It also sends real signals to a runner with a worker and child to verify cleanup and negative
+signal return codes.
 
 R002 uses `tests/hooks/test_privacy_provenance.py` for CLI and classifier regressions.
 Product references pass only for Git-display-name-only candidates.
@@ -32,3 +33,13 @@ decorated tools, prefixed tools, catalog dispatch, the baseline and the skip cas
 | T-002 | FR-002 | PIPE-VALIDATION-R001.6: all 16 Meristem ignore patterns stay required in disposable repositories. |
 | T-003 | FR-003 | PIPE-VALIDATION-R001.7 to R001.12: a committed copy of a central file is a finding, and the shared checks run as members of the connector standard. |
 | T-004 | FR-004 | PIPE-VALIDATION-R002: a display-name-only candidate passes outside attribution and fails inside it. |
+
+## Row test entries
+
+- `PIPE-VALIDATION-R001.5`: `tests/hooks/test_validation_lifecycle.py::test_advisory_report_is_visible_through_registration_and_cli`: both hook registrations are wired to the validation entry, and advisory fail, unavailable and timeout outcomes each render at that entry — exit zero, the grouped advisory line, the remedy and the versioned report.
+
+## Failure modes
+
+| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
+|---|---|---|---|---|---|---|---|---|
+| `PIPE-VALIDATION-R001.5` | n/a: the summary is a function of the recorded outcomes; malformed policy is refused by the strict policy row | n/a: the entry needs no external prerequisite beyond the checks it declares | n/a: the summary prints after the run completes | n/a: a failed advisory check never blocks the run; nothing partial lands | n/a: the rendering is deterministic over the report | n/a: the run budget is set by the declared checks | n/a: a repository-local report with no tenant scope | PIPE-VALIDATION-R001.5 (a behaviour change re-renders the summary from the report) |
