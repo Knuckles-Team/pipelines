@@ -5,8 +5,10 @@ pinned prover toolchain (PIPE-CONNSPEC-R191; the gate design of
 MEDULLA-FORMAL-VERIFICATION-R001.1/R001.2, which every repository reuses):
 
 * the pin file is read and verified before any build; a drifted or absent pin
-  refuses with ``FORMAL_TOOLCHAIN_MISMATCH``, an absent toolchain reports
-  unavailable (skipped locally, exit 2 in CI);
+  refuses with ``FORMAL_TOOLCHAIN_MISMATCH``; an absent pinned toolchain is
+  provisioned by the mechanism (``formal/provision.py``), and a
+  provisioning that cannot complete refuses with ``FORMAL_PROVISION_FAILED``
+  — the gate never passes by absence and never exits zero without checking;
 * the touch set is the declared proof units whose content hash — model file
   plus bound code — differs from the recorded verdict in the proof registry,
   or that have no record; an empty touch set makes no check call;
@@ -27,7 +29,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from pipelines_hooks.core.errors import CannotRun, Unavailable
+from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import sanitized_env
 from pipelines_hooks.formal.proofs import PROOFS, ProofUnit
 from pipelines_hooks.formal.registry import (
@@ -40,7 +42,8 @@ from pipelines_hooks.formal.registry import (
     record_for,
     save_registry,
 )
-from pipelines_hooks.formal.toolchain import TOOLCHAIN_MISSING, PinError, verify_pin
+from pipelines_hooks.formal.provision import PROVISION_FAILED, ProvisionError, ensure_pin
+from pipelines_hooks.formal.toolchain import PinError
 
 #: One model check stays at or below this many seconds of wall clock.
 CHECK_TIMEOUT_S = 900
@@ -117,12 +120,13 @@ def main(argv: list[str]) -> int:
     arguments = _parse_args(argv)
     root = arguments.root
     try:
-        pin, toolchain_bin = verify_pin(root)
+        pin, toolchain_bin = ensure_pin(root)
+    except ProvisionError as exc:
+        # Provisioning could not complete: a named refusal, never a skip and
+        # never a silent pass. The gate exits one with the reason on screen.
+        print(f"{PROVISION_FAILED}: {exc.reason}")
+        return 1
     except PinError as exc:
-        if exc.code == TOOLCHAIN_MISSING:
-            # An absent prover is an environment fact, like a missing native
-            # scanner: skipped locally, exit 2 in CI, never a silent pass.
-            raise Unavailable(f"{exc.reason}", remedy="scripts/formal_setup.py") from exc
         print(f"{exc.code}: {exc.reason}")
         return 1
     registry = load_registry(root)

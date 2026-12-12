@@ -46,9 +46,11 @@ group of existing gates, so each check is one hook id and one line of output.
 - `formal-proofs`: the touched-proof gate (PIPE-CONNSPEC-R191): it verifies the
   pinned prover toolchain (`formal/toolchain.toml`) before any build, re-checks
   exactly the spec-status models whose content changed, and records one verdict
-  per model in `formal/proof-registry.json`. A repository without the pinned
-  toolchain reports unavailable (skipped locally, failing closed in CI);
-  `scripts/formal_setup.py` establishes or verifies the pin.
+  per model in `formal/proof-registry.json`. The gate never passes by absence:
+  an absent pinned toolchain is provisioned through the mechanism (elan under
+  the data-dir elan home, then the pinned release), and a provisioning that
+  cannot complete refuses with `FORMAL_PROVISION_FAILED`; `scripts/formal_setup.py`
+  is the same establish-or-verify path as a command line.
 - `tests-fast`: the `fast-tests` gate. Pass `--src-root <package>` in `args`.
 
 `format`, `hygiene` and `types` come from their upstream hook repositories

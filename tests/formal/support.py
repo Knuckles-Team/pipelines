@@ -3,8 +3,10 @@
 Every model check here runs under the repository's pinned prover toolchain
 (``formal/toolchain.toml``, verified before any build) through the formal
 mechanism's runners (:mod:`pipelines_hooks.formal.gate`) — the mechanism owns
-the toolchain call, so the tests add no second spawn path. A test whose Lean
-half cannot run reports skipped by name; the Python halves run everywhere.
+the toolchain call, so the tests add no second spawn path. There is no skip
+path: an absent toolchain is provisioned through the mechanism
+(:mod:`pipelines_hooks.formal.provision`), and a pin refusal or a failed
+provisioning fails the test with the reason.
 """
 
 from __future__ import annotations
@@ -14,8 +16,9 @@ from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.formal import provision
 from pipelines_hooks.formal.gate import build_library, run_lean
-from pipelines_hooks.formal.toolchain import PinError, find_toolchain, load_pin
+from pipelines_hooks.formal.toolchain import PinError
 
 #: The repository the formal tests serve.
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -23,24 +26,25 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _BUILT = False
 
 
-def toolchain_bin() -> Path | None:
-    """The pinned toolchain's bin directory, or None when the toolchain is absent or drifted."""
+def toolchain_bin() -> Path:
+    """The pinned toolchain's bin directory, provisioned through the formal mechanism.
+
+    A missing, malformed or drifted pin refuses with its code, and a
+    provisioning that cannot complete fails the test with the reason: the
+    formal tests never skip by absence.
+    """
     try:
-        pin = load_pin(REPO_ROOT)
-    except PinError:
-        return None
-    return find_toolchain(pin)
+        _pin, toolchain = provision.ensure_pin(REPO_ROOT)
+    except PinError as exc:
+        pytest.fail(f"the pin refuses the formal tests: {exc.code}: {exc.reason}")
+    except provision.ProvisionError as exc:
+        pytest.fail(f"the pinned toolchain could not be provisioned: {exc.reason}")
+    return toolchain
 
 
 def require_toolchain() -> Path:
-    """The pinned toolchain's bin directory, or a named skip when it is not installed."""
-    toolchain = toolchain_bin()
-    if toolchain is None:
-        pytest.skip(
-            "the pinned Lean toolchain is not installed: the model halves of the "
-            "formal tests need it (scripts/formal_setup.py --install)"
-        )
-    return toolchain
+    """The pinned toolchain's bin directory; the model runners' entry point."""
+    return toolchain_bin()
 
 
 def _ensure_library(toolchain: Path) -> None:

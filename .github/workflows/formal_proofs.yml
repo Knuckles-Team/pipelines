@@ -6,12 +6,13 @@ name: Formal proofs
 # The caller checks out its repository; this workflow reads the caller's
 # formal/toolchain.toml pin, installs exactly the pinned prover toolchain
 # through elan, and runs the pipelines formal-proofs gate with --no-write: the
-# gate verifies the pin before any build (an unpinned or drifted toolchain
-# refuses with FORMAL_TOOLCHAIN_MISMATCH, an absent one with
-# FORMAL_TOOLCHAIN_MISSING), re-checks exactly the proofs whose model files or
-# bound code changed under the content-hash binding of the `Formal:` field, and
-# refuses a failed touched proof with FORMAL_CHECK_FAILED. A caller without a
-# formal/ pin skips the gate (the hook prints SKIPPED locally; CI fails closed).
+# gate verifies the pin before any build (a missing, unpinned or drifted pin
+# refuses with FORMAL_TOOLCHAIN_MISMATCH), provisions the pinned toolchain
+# itself when it is absent, and refuses a provisioning that cannot complete
+# with FORMAL_PROVISION_FAILED — the gate never passes by absence. It
+# re-checks exactly the proofs whose model files or bound code changed under
+# the content-hash binding of the `Formal:` field, and refuses a failed
+# touched proof with FORMAL_CHECK_FAILED.
 #
 # Caller contract:
 #

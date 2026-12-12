@@ -1,8 +1,11 @@
-"""formal-proofs: the pin is verified before any build, and an untouched registry needs no check.
+"""formal-proofs: the pin gates every run; an absent toolchain is provisioned or refused.
 
 The model-side coverage (the four theorems, the differential oracle) lives in
-``tests/formal/``; these tests plant the gate's own refusals and pin its
-decision tree without a prover toolchain.
+``tests/formal/``; these tests plant the gate's own refusals and its
+provision decision tree without a real prover toolchain: a fake elan home
+carries fake executables, so the committed suite never provisions for real,
+and every provisioning code path (download, installer run, toolchain
+install, version discovery) runs for real against them.
 """
 
 from __future__ import annotations
@@ -12,12 +15,32 @@ from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.formal import provision
 from pipelines_hooks.formal.proofs import PROOFS
 from pipelines_hooks.formal.registry import SCHEMA_VERSION, VERDICT_CLEAN, content_hash
 from pipelines_hooks.formal.toolchain import Pin, canonical_libraries, sha256_text
 from tests.hooks.conftest import Repo
 
 RELEASE = "leanprover/lean4:v4.37.0-rc2"
+VERSION = "4.37.0-rc2"
+
+#: The fake elan installer: it materialises the fake elan under ``ELAN_HOME``.
+_INSTALLER = """\
+#!/bin/sh
+mkdir -p "$ELAN_HOME/bin"
+cat > "$ELAN_HOME/bin/elan" <<'ELAN'
+#!/bin/sh
+echo "elan $*" >> "$ELAN_HOME/calls.log"
+if [ "$1" = toolchain ] && [ "$2" = install ]; then
+  bin="$ELAN_HOME/toolchains/pinned/bin"
+  mkdir -p "$bin"
+  printf '%s\\n' '#!/bin/sh' 'echo "Lean (version VERSION, commit 00000000000000000000000000000000)"' > "$bin/lean"
+  printf '%s\\n' '#!/bin/sh' 'exit 0' > "$bin/lake"
+  chmod +x "$bin/lean" "$bin/lake"
+fi
+ELAN
+chmod +x "$ELAN_HOME/bin/elan"
+"""
 
 
 def _libraries_digest() -> str:
@@ -33,6 +56,44 @@ def _pin_text(repo: Repo, *, release_digest: str) -> None:
         f'[libraries]\nentries = []\ndigest = "{_libraries_digest()}"\n',
         encoding="utf-8",
     )
+
+
+def _isolated_homes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point every elan home at an empty directory; return the install target.
+
+    With ``FORMAL_ELAN_HOME`` first and the other homes empty, discovery
+    finds no elan and no toolchain, so the gate must provision.
+    """
+    homes = tmp_path / "elan-home"
+    for name, path in (
+        ("FORMAL_ELAN_HOME", homes),
+        ("XDG_DATA_HOME", tmp_path / "xdg"),
+        ("HOME", tmp_path / "home"),
+    ):
+        monkeypatch.setenv(name, str(path))
+        path.mkdir(parents=True, exist_ok=True)
+    monkeypatch.delenv("ELAN_HOME", raising=False)
+    return homes
+
+
+def _plant_provisioning(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, reachable: bool) -> None:
+    """Stand in for the installer download: a fake installer, or an unreachable source."""
+    installer = tmp_path / "elan-init.sh"
+    installer.write_text(_INSTALLER.replace("VERSION", VERSION), encoding="utf-8")
+    installer.chmod(0o755)
+    monkeypatch.setattr(
+        provision,
+        "BOOTSTRAP_URL",
+        f"file://{installer}" if reachable else f"file://{tmp_path / 'absent' / 'elan-init.sh'}",
+    )
+
+
+def _plant_models(repo: Repo) -> None:
+    """Plant every declared model and bound-code file so the check path can complete."""
+    for unit in PROOFS:
+        repo.write(unit.model, f'-- planted model\ntheoremName : String := "{unit.theorem}"\n')
+        for bound in unit.bound_code:
+            repo.write(bound, "# planted bound code\n")
 
 
 def test_a_drifted_pin_refuses_the_run_before_any_build(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
@@ -74,22 +135,36 @@ def test_an_untouched_registry_makes_no_check_call(
     assert "no proof touched" in capsys.readouterr().out
 
 
-def test_an_absent_toolchain_fails_closed_in_ci(repo: Repo, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A valid pin with no prover installed is an environment fact the CI never passes over."""
-    _pin_text(repo, release_digest=sha256_text(RELEASE))
-    monkeypatch.setattr("pipelines_hooks.formal.toolchain.installed_toolchains", lambda: [])
-    # The autouse fixture runs these tests with CI=true.
-    assert repo.run("formal-proofs") == 2
-
-
-def test_an_absent_toolchain_is_a_visible_skip_locally(
-    repo: Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_an_absent_toolchain_is_provisioned_then_checked(
+    repo: Repo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The same absence is a named skip locally, with the remedy the gate prints."""
+    """The gate provisions the pinned release when it is absent, then checks every touched model.
+
+    The run carries ``CI`` unset: the provision-or-check decision is the same
+    locally as in CI, and the gate never passes by absence.
+    """
     _pin_text(repo, release_digest=sha256_text(RELEASE))
-    monkeypatch.setattr("pipelines_hooks.formal.toolchain.installed_toolchains", lambda: [])
+    _plant_models(repo)
+    homes = _isolated_homes(tmp_path, monkeypatch)
+    _plant_provisioning(tmp_path, monkeypatch, reachable=True)
     monkeypatch.delenv("CI")
     assert repo.run("formal-proofs") == 0
-    err = capsys.readouterr().err
-    assert "SKIPPED (formal-proofs)" in err
-    assert "scripts/formal_setup.py" in err
+    out = capsys.readouterr().out
+    assert "4 proof(s) re-checked" in out
+    calls = (homes / "calls.log").read_text(encoding="utf-8")
+    assert f"toolchain install {RELEASE}" in calls
+    assert (repo.root / "formal" / "proof-registry.json").is_file()
+
+
+def test_a_failed_provisioning_refuses_with_its_reason(
+    repo: Repo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Provisioning that cannot complete refuses by name; the gate never exits zero."""
+    _pin_text(repo, release_digest=sha256_text(RELEASE))
+    _isolated_homes(tmp_path, monkeypatch)
+    _plant_provisioning(tmp_path, monkeypatch, reachable=False)
+    assert repo.run("formal-proofs") == 1
+    out = capsys.readouterr().out
+    assert provision.PROVISION_FAILED in out
+    assert "could not be downloaded" in out
+    assert not (tmp_path / "elan-home" / "toolchains").exists()

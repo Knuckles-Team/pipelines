@@ -21,12 +21,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import subprocess
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+
+from pipelines_hooks.core.settings import setting
 
 #: The refusal codes of the pin row, as data.
 TOOLCHAIN_MISMATCH = "FORMAL_TOOLCHAIN_MISMATCH"
@@ -116,12 +117,19 @@ def load_pin(root: Path) -> Pin:
 
 
 def elan_roots() -> list[Path]:
-    """The elan homes a toolchain may be installed under, in discovery order."""
+    """The elan homes a toolchain may be installed under, in discovery order.
+
+    The explicit overrides come first, then the XDG data-dir home the
+    provisioning mechanism installs under, then elan's own legacy home.
+    """
     roots: list[Path] = []
     for name in ("FORMAL_ELAN_HOME", "ELAN_HOME"):
-        value = os.environ.get(name, "").strip()
+        value = setting(name)
         if value:
             roots.append(Path(value))
+    data = setting("XDG_DATA_HOME")
+    share = Path(data) if data else Path.home() / ".local" / "share"
+    roots.append(share / "elan")
     roots.append(Path.home() / ".elan")
     return roots
 
