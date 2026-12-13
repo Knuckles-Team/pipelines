@@ -282,7 +282,7 @@ The gate also runs a cross-file analysis of each spec directory, the counterpart
 
 ## Complete rows
 
-A behaviour row holds enough text to implement without an assumption. Each active row that is not a rollup parent carries a `Caller chain:` sentence (entry point to the new code), a `Shape:` sentence (files, types and the existing helper to reuse) and a served test as `path::name`. It also names, where they apply, the files, types and fields, refusal codes from the one taxonomy, the write path, the knobs with starting values, the `Depends:` clause (see Row dependencies) and each cross-repository seam by ID on both sides. A row never says TBD. The check fails a row the change adds and is advisory for any other row.
+A behaviour row holds enough text to implement without an assumption. Each active row that is not a rollup parent carries a `Caller chain:` sentence (entry point to the new code), a `Shape:` sentence (files, types and the existing helper to reuse) and a served test as `path::name`. It also names, where they apply, the files, types and fields, refusal codes from the one taxonomy, the write path, the knobs with starting values, the `Depends:` clause (see Row dependencies), the `Formal:` clause when the row names a theorem (see States), and each cross-repository seam by ID on both sides. A row never says TBD. The check fails a row the change adds and is advisory for any other row.
 
 ## Delivered means
 
@@ -352,6 +352,8 @@ A page, explorer model, index or dashboard that maps by spec directory name chan
 | `VERIFIED` | It is `LANDED` and a test bound to its ID exists. |
 
 A spec's state is the lowest state of its rows.
+
+A row may carry a `Formal:` clause naming its theorem as `<namespace>/<name>`. A formal row reaches `VERIFIED` only when its theorem's check is recorded against the row's current content hash; a stale proof leaves the row at `LANDED`. The four states form a bounded lattice, `SPECIFIED` below `LANDED` below `VERIFIED` with `RETIRED` as the absorbing element, and the computed state is the lattice meet: it is monotone through rollups and never raises a state above its rows.
 
 No other state, acceptance value or status label exists. Do not write a status line in `spec.md`, `plan.md`, `tasks.md` or `test-spec.md`; the generator owns the state.
 
