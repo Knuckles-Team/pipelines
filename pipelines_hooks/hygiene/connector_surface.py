@@ -432,8 +432,8 @@ def _geospatial_gaps(pkg: Path | None, geospatial: set[str]) -> tuple[list[str],
 
 def _declared(pkg: Path | None, reports: list[dict[str, Any]]) -> contracts.Declared:
     declared = contracts.Declared()
-    if pkg is not None and (pkg / contracts.CONTRACTS_MODULE).is_file():
-        contracts.read_module(pkg / contracts.CONTRACTS_MODULE, declared)
+    if pkg is not None:
+        contracts.read_package(pkg, declared)
     for report in reports:
         contracts.read_turtle(report["triples"], report["file"], declared)
     return declared

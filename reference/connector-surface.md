@@ -112,6 +112,8 @@ ROLES = (BusinessRole("dispatcher", tasks=("close-incident",)),)
 
 The SDK renders the declarations as the served resource `ontology://<connector>/contracts.ttl`. Its classes extend core classes. The engine imports them with the connector pack. It answers "how do I execute task X" from the contracts and resolves routing from the data locations. A packaged Turtle file that types individuals with the same vocabulary also counts.
 
+A package may keep the served order in modules inside its package and re-export the five tuples from the declaration module: the gate follows the in-package imports from `<package>/connector_contracts.py` and reads the declarations of every reachable module with the same rules, and only reachable modules count — a sibling module no import reaches holds no served declaration. A cycle, a star import, a name the imported module does not bind, a module that does not parse or a tuple built by any other means than builder calls, literals and imported names is a CANNOT RUN (exit 2) naming the module and the line, never a silent pass. Rows: `PIPE-GATES-R014.17`.
+
 ## Destructive operations
 
 A connector declares which operations are destructive, once, and defines no guard of its own.

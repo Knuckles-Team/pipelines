@@ -342,3 +342,4 @@
 - [x] T347 PIPE-GATES-R119 The nightly audit reports every workflow that runs a hook id its repository does not select.
 - [ ] T348 [US1] PIPE-GATES-R046.1.1 Retry transient index reads with bounded exponential backoff and bind the fake-HTTP tests.
 - [ ] T349 [US1] PIPE-GATES-R046.1.2 Add the per-repository resume checkpoint beside the index and bind the rerun test.
+- [ ] T350 [US1] PIPE-GATES-R014.17 The static declaration reader follows the package's aggregator imports, refuses cycles, star imports, unresolvable names, missing modules and dynamic construction at their module and line, and the bound tests prove the single-file, aggregator, stray-module and refusal behaviour.
