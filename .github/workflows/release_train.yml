@@ -1,0 +1,362 @@
+name: Release Train
+
+# PIPE-RELEASE-R034: the weekly release train, as one reusable workflow a consumer calls at
+# @main. The train keeps every release inside one week of main: a scheduled weekly cut, a
+# pre-release on every fully-green main run, and a stable release that promotes the SHA the
+# green run validated.
+#
+# The lane records no state: the tags and the package index hold it. Three jobs run in order:
+#
+#   select  the tip of the branch, the last tag, and the unreleased count. Refuses a cut
+#           whose unreleased window is older than `max-unreleased-days`: a release never
+#           batches more than one week of main.
+#   plan    the bump kind from the conventional commits of the range, the next version, the
+#           release notes artifact, and a refusal when the index already serves the version.
+#   publish reads the selected sha's green verdict before its first write: it refuses a red
+#           or moved tip (a red main is fixed forward). With `manage-version: true` (the
+#           default) it then bumps with bump2version, runs `build-command`, pushes the bump
+#           commit, waits for its CI to conclude green, pushes the `v<version>` tag only
+#           after that green verdict, and runs `publish-command` when `publish`.
+#           `manage-version: false` skips the bump and the tag: the consumer's `publish-command`
+#           owns the whole record (medulla dispatches its stable-release.yml, which promotes the
+#           validated SHA and records the bump itself).
+#
+# The caller's job permissions must cover what these jobs declare (contents: write and
+# actions: write for `publish`); a main integrity ruleset that refuses the train's push makes the
+# cut refuse and report, never bypass. Publishing runs on GitHub-hosted runners (PIPE-
+# RELEASE-R033.7): a registry refuses a trusted-publishing exchange from a self-hosted runner.
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        description: The branch the train cuts from. Its tip must be the fully-green sha.
+        required: false
+        default: 'main'
+        type: string
+      ci-workflow:
+        description: The workflow file whose fully-green run validates a sha.
+        required: false
+        default: 'ci.yml'
+        type: string
+      version-config:
+        description: The bump2version config the current version is read from.
+        required: false
+        default: '.config/bumpversion.cfg'
+        type: string
+      contract-ref:
+        description: The pipelines ref that provides the train scripts and actions.
+        required: false
+        default: 'main'
+        type: string
+      max-unreleased-days:
+        description: The batch limit. A cut refuses when the unreleased window is older, so a release never batches more than one week of main.
+        required: false
+        default: '8'
+        type: string
+      ci-timeout-minutes:
+        description: How long the cut waits for the bump commit's CI to conclude before refusing the tag.
+        required: false
+        default: '120'
+        type: string
+      manage-version:
+        description: Let the lane bump, push and tag. False hands the whole record to publish-command.
+        required: false
+        default: true
+        type: boolean
+      build-command:
+        description: Command the lane runs after the bump and before the push; empty skips the step.
+        required: false
+        default: ''
+        type: string
+      publish:
+        description: Run publish-command after the cut (or instead of it when manage-version is false).
+        required: false
+        default: false
+        type: boolean
+      publish-command:
+        description: >-
+          Command that records or publishes the cut. The env holds TRAIN_SHA, TRAIN_VERSION,
+          TRAIN_KIND, TRAIN_BRANCH and GH_TOKEN. Empty skips the step.
+        required: false
+        default: ''
+        type: string
+
+permissions: {}
+
+jobs:
+  select:
+    name: Select the validated sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.select.outputs.sha }}
+      last-tag: ${{ steps.select.outputs.last-tag }}
+      unreleased: ${{ steps.select.outputs.unreleased }}
+      empty: ${{ steps.select.outputs.empty }}
+    steps:
+      - name: Checkout the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select the sha with unreleased changes and refuse an over-batched window
+        id: select
+        env:
+          BRANCH: ${{ inputs.branch }}
+          MAX_DAYS: ${{ inputs.max-unreleased-days }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --quiet origin
+          last_tag="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1 || true)"
+          if [ -n "$last_tag" ]; then
+            range="$last_tag..HEAD"
+          else
+            range="HEAD"
+          fi
+          unreleased="$(git rev-list --count "$range")"
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "last-tag=$last_tag" >> "$GITHUB_OUTPUT"
+          echo "unreleased=$unreleased" >> "$GITHUB_OUTPUT"
+          if [ "$unreleased" -eq 0 ]; then
+            echo "empty=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::no unreleased changes on $BRANCH since ${last_tag:-the beginning}; nothing to cut"
+            exit 0
+          fi
+          echo "empty=false" >> "$GITHUB_OUTPUT"
+          # PIPE-RELEASE-R034.3: a release never batches more than one week of main. The window
+          # is measured from the last release anchor (the tag, or the first commit without one).
+          anchor="$last_tag"
+          if [ -z "$anchor" ]; then
+            anchor="$(git rev-list --max-parents=0 HEAD | head -n1)"
+          fi
+          anchor_age_days=$(( ( $(date +%s) - $(git log -1 --format=%ct "$anchor") ) / 86400 ))
+          if [ "$anchor_age_days" -gt "$MAX_DAYS" ]; then
+            echo "::error::REFUSING the cut: ${anchor_age_days} days of unreleased main exceed the one-week batch limit (max-unreleased-days=$MAX_DAYS). A release never batches more than one week of main; restore the weekly cadence, or re-run with an explicit max-unreleased-days as a recorded decision."
+            exit 1
+          fi
+          echo "$unreleased unreleased commit(s) on $BRANCH since ${last_tag:-the beginning}; the green verdict is checked by the publish job before it writes." >> "$GITHUB_STEP_SUMMARY"
+
+  plan:
+    name: Plan the version and the notes
+    needs: select
+    if: needs.select.outputs.empty != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      kind: ${{ steps.plan.outputs.kind }}
+      skip: ${{ steps.plan.outputs.skip }}
+    steps:
+      - name: Checkout the selected sha
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.select.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout the release contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Knuckles-Team/pipelines
+          ref: ${{ inputs.contract-ref }}
+          path: .pipeline-contract
+          persist-credentials: false
+      - name: Compute the kind, the version and the notes
+        id: plan
+        env:
+          VERSION_CONFIG: ${{ inputs.version-config }}
+          LAST_TAG: ${{ needs.select.outputs.last-tag }}
+          SHA: ${{ needs.select.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --tags --quiet origin
+          current="$(python3 - "$VERSION_CONFIG" <<'PY'
+          import configparser, sys
+          parser = configparser.ConfigParser()
+          parser.read(sys.argv[1], encoding="utf-8")
+          print(parser["bumpversion"]["current_version"].strip())
+          PY
+          )"
+          if [ -n "$LAST_TAG" ]; then
+            range="$LAST_TAG..$SHA"
+          else
+            range="$SHA"
+          fi
+          git log "$range" --format=%H%x1f%B%x00 > "$RUNNER_TEMP/commits.bin"
+          kind="$(python3 .pipeline-contract/scripts/release_train_version.py kind < "$RUNNER_TEMP/commits.bin")"
+          if [ "$kind" = "none" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::no conventional-commit bump in the unreleased changes; nothing to cut"
+            exit 0
+          fi
+          version="$(python3 .pipeline-contract/scripts/release_train_version.py next --current-version "$current" --kind "$kind")"
+          # The lane records no state: a version the index already serves was released.
+          name="$(python3 - <<'PY'
+          import tomllib
+          with open("pyproject.toml", "rb") as handle:
+              print(tomllib.load(handle).get("project", {}).get("name", ""))
+          PY
+          )"
+          if [ -n "$name" ]; then
+            normalized="$(python3 -c 'import re,sys;print(re.sub(r"[-_.]+","-",sys.argv[1]).lower())' "$name")"
+            if curl -sf -o /dev/null "https://pypi.org/pypi/${normalized}/${version}/json"; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::$name $version is already on the index; nothing to cut"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          python3 .pipeline-contract/scripts/release_train_notes.py --version "$version" --last-tag "$LAST_TAG" \
+            < "$RUNNER_TEMP/commits.bin" > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes.md
+          retention-days: 30
+          if-no-files-found: error
+
+  publish:
+    name: Cut the release
+    needs: [select, plan]
+    if: >-
+      needs.select.outputs.empty != 'true' && needs.plan.outputs.skip != 'true'
+      && (inputs.manage-version || (inputs.publish && inputs.publish-command != ''))
+    runs-on: ubuntu-latest
+    # The wait loop's deadline is `ci-timeout-minutes`; the job timeout stays a fixed ceiling
+    # above the default (120) so the loop always reaches its own verdict first.
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Checkout the branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Configure the push credential
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh auth setup-git
+      - name: Refuse a red or moved tip
+        env:
+          SELECTED_SHA: ${{ needs.select.outputs.sha }}
+          BRANCH: ${{ inputs.branch }}
+          REPO: ${{ github.repository }}
+          CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "TRAIN_SHA=$SELECTED_SHA" >> "$GITHUB_ENV"
+          echo "TRAIN_BRANCH=$BRANCH" >> "$GITHUB_ENV"
+          tip="$(git rev-parse HEAD)"
+          if [ "$tip" != "$SELECTED_SHA" ]; then
+            echo "::error::REFUSING the cut: $BRANCH moved to $tip after the train selected $SELECTED_SHA; re-run the train on the newest sha"
+            exit 1
+          fi
+          # PIPE-RELEASE-R034.3: the tip must BE the fully-green sha: the cut pushes onto the
+          # tip, and a red or unconcluded tip is fixed forward before anything is released.
+          # The verdict is read before the first write step of this job.
+          green="$(gh api "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs?head_sha=$SELECTED_SHA&event=push&per_page=100" \
+            | jq --arg b "$BRANCH" '[.workflow_runs[] | select(.head_branch == $b and .conclusion == "success")] | length')"
+          if [ "$green" -lt 1 ]; then
+            echo "::error::REFUSING the cut: $CI_WORKFLOW has no successful push run on $BRANCH for the tip $SELECTED_SHA. Wait for the run to conclude green; a red main is fixed forward and the weekly cut re-runs."
+            exit 1
+          fi
+          echo "The tip $SELECTED_SHA is fully green on $BRANCH." >> "$GITHUB_STEP_SUMMARY"
+      - name: Bump the version with bump2version
+        if: inputs.manage-version
+        id: bump
+        env:
+          VERSION_CONFIG: ${{ inputs.version-config }}
+          KIND: ${{ needs.plan.outputs.kind }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -m pip install --quiet "bump2version==1.0.1"
+          bump2version "$KIND" --new-version "$VERSION" --config-file "$VERSION_CONFIG" \
+            --commit --tag --tag-name "v$VERSION" --message "chore(release): v$VERSION"
+          if ! git tag --list "v$VERSION" | grep -qx "v$VERSION"; then
+            echo "::error::bump2version did not create the tag v$VERSION"
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Run the build command
+        if: inputs.manage-version && inputs.build-command != ''
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: bash -c "$BUILD_COMMAND" || { echo "::error::GATE_FAILED build"; exit 1; }
+      - name: Push the bump commit
+        if: inputs.manage-version
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          git push origin "HEAD:refs/heads/$BRANCH" || {
+            echo "::error::REFUSING the cut: the branch ruleset refused the train's bump push. The cut reports and stops; it never bypasses main integrity. Allow the train's release push in the ruleset, or land the bump manually and re-run."
+            exit 1
+          }
+          echo "TRAIN_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Wait for the bump commit's CI
+        if: inputs.manage-version
+        env:
+          NEW_SHA: ${{ steps.bump.outputs.sha }}
+          REPO: ${{ github.repository }}
+          CI_WORKFLOW: ${{ inputs.ci-workflow }}
+          BRANCH: ${{ inputs.branch }}
+          TIMEOUT_MINUTES: ${{ inputs.ci-timeout-minutes }}
+        run: |
+          set -euo pipefail
+          deadline=$(( $(date +%s) + TIMEOUT_MINUTES * 60 ))
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            verdict="$(gh api "repos/$REPO/actions/workflows/$CI_WORKFLOW/runs?head_sha=$NEW_SHA&event=push&per_page=100" \
+              | jq -r --arg b "$BRANCH" '
+                  [.workflow_runs[] | select(.head_branch == $b)] as $rs
+                  | if ($rs | map(select(.status == "completed" and .conclusion != "success")) | length) > 0 then "failed"
+                    elif ($rs | map(select(.status == "completed" and .conclusion == "success")) | length) > 0 then "success"
+                    else "pending" end')"
+            case "$verdict" in
+              success)
+                echo "The bump commit's $CI_WORKFLOW run concluded green."
+                exit 0
+                ;;
+              failed)
+                echo "::error::REFUSING the tag: $CI_WORKFLOW did not conclude success on the bump commit $NEW_SHA; the tag is not pushed"
+                exit 1
+                ;;
+            esac
+            sleep 60
+          done
+          echo "::error::REFUSING the tag: $CI_WORKFLOW did not conclude within $TIMEOUT_MINUTES minutes on $NEW_SHA"
+          exit 1
+      - name: Push the release tag
+        if: inputs.manage-version
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          set -euo pipefail
+          git push origin "refs/tags/v$VERSION" || {
+            echo "::error::REFUSING the cut: the ruleset refused the train's tag push; the bump commit is on the branch and the index is untouched"
+            exit 1
+          }
+      - name: Publish the cut
+        if: inputs.publish && inputs.publish-command != ''
+        env:
+          PUBLISH_COMMAND: ${{ inputs.publish-command }}
+          TRAIN_VERSION: ${{ needs.plan.outputs.version }}
+          TRAIN_KIND: ${{ needs.plan.outputs.kind }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash -c "$PUBLISH_COMMAND" || { echo "::error::PUBLISH_FAILED"; exit 1; }

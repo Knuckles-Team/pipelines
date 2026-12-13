@@ -212,3 +212,8 @@ commit).
 - [ ] T135 PIPE-RELEASE-R033.8 The lane publishes a package its caller generates at release time, from a directory.
 - [ ] T137 PIPE-RELEASE-R033.9 A package that shares its repository with another releases on its own tag prefix.
 - [x] T140 PIPE-RELEASE-R012.3 A job that installs a just-published version waits for the index, not a timer.
+- [x] T141 [US1] PIPE-RELEASE-R034.1 The dev-version computation and the dev stamp overlay ship in scripts/release_train_version.py.
+- [x] T142 [US1] PIPE-RELEASE-R034.2 The plan job computes the kind, the version and the notes and skips an index-served version.
+- [x] T143 [US1] PIPE-RELEASE-R034.3 The select job refuses a red tip and a batch older than one week of main.
+- [x] T144 [US1] PIPE-RELEASE-R034.4 The reusable release_train.yml workflow ships with the bump-on-green tag ordering.
+- [x] T145 [US1] PIPE-RELEASE-R034.5 The lane carries only the run's own token into every publish step.

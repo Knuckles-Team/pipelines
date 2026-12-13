@@ -137,6 +137,20 @@ Acceptance: `uv run --frozen python -m pytest tests/test_release_drift.py -q`.
 
 ### Amendments
 
+#### 2026-12-12 — PIPE-RELEASE-R034: the release train keeps every release inside one week of main
+
+Data flow: consumer schedule -> `release_train.yml` job `select` (tip, last tag, unreleased count, the batch-limit refusal) -> job `plan` (`scripts/release_train_version.py` kind and next, `scripts/release_train_notes.py`, the index-served-version skip) -> job `publish` (the selected sha's green verdict and the moved-tip refusal before its first write; bump2version bump, push, CI wait, the tag only after green, `publish-command`); the consumer's CI builds every distribution with the deterministic dev version `X.Y.Z.devN` (`release_train_version.py` dev and overlay) and the consumer's pre-release workflow publishes exactly the artifacts that green run built through trusted publishing; the consumer's stable workflow promotes a validated SHA — a distribution whose version is baked into compiled bits says so and rebuilds from the same SHA with a byte-equivalence check of everything else.
+Decision: a release never batches more than one week of main. The weekly cadence keeps each cut inside one week, and `select` refuses an unreleased window older than `max-unreleased-days` (default 8) instead of silently batching; a recorded decision can widen the limit explicitly.
+Decision: the dev version's base is the version the next stable cut would compute from the same conventional-commit kinds, so a dev stream and the stable cut that follows it never disagree, and N counts the commits since the last tag.
+Decision: promotion re-stamps only wheel metadata where the version is provably absent from compiled bits, verified by hashing the compiled extension or binary before and after; where that is impossible, the distribution is rebuilt from the same SHA and byte-equivalence is proven of everything else.
+Rejected: publishing a dev release by rebuilding it in the publisher. The green run's own artifacts are the release; a second build is a second verdict.
+Rejected: a long-lived index token in the train. Trusted publishing verifies the workflow's OIDC identity, and the lane carries only the run's own token.
+
+- **Owner.** This repository: `scripts/release_train_version.py`, `scripts/release_train_notes.py` and `.github/workflows/release_train.yml`. Consumers add their own schedule, CI dist jobs and publish workflows; arbora, scion-sdk and meristem adopt the lane by reference and list it in their own specs.
+- **Cohesion.** The version script holds only the kind, version, dev-version and overlay computations; the notes script only grouping; the workflow only selection, planning and the cut ordering.
+- **Dependency direction.** Consumers call the workflow at `@main` and check out the contract for the scripts; the scripts import only the standard library.
+- **Interface depth.** Four script subcommands (`kind`, `next`, `dev`, `overlay`) and one workflow with four typed inputs plus `manage-version`, `build-command`, `publish` and `publish-command`.
+
 #### 2026-11-16 — PIPE-RELEASE-R018.3 and R001.14: the green head tags itself; the rebuild builds what was published
 
 Data flow: main push -> `connector_pipeline.yml` job `main` (full suite on the pushed commit) -> job `auto-tag` -> `scripts/release_autotag.py:main` -> `decide` -> `create_tag` (annotated tag through the API) -> output `tag` -> `publish-pypi` (`release-tag`) -> `publish-docker` (`release_tag`), and `publish-pages`.
