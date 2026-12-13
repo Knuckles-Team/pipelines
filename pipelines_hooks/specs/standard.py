@@ -22,6 +22,7 @@ from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.specs import (
     analysis,
     completeness,
+    connector_use_cases,
     dependencies,
     explorer_registry,
     howto,
@@ -292,6 +293,7 @@ def check_spec(
     root: Path | None = None,
     bindings: dict[str, list[str]] | None = None,
     base_ref: str | None = None,
+    connector: bool = False,
 ) -> list[str]:
     """Findings for one spec directory, as ``(path, message)``-joined lines."""
     spec_id, title = check_title(spec_dir)
@@ -304,6 +306,10 @@ def check_spec(
         found += check_id(spec_dir, spec_id)
     found += check_tombstones(spec_dir)
     found += check_names(spec_dir.name, spec_id)
+    if connector and spec_id and spec_id.startswith("CONN-"):
+        base = root or spec_dir.parent.parent
+        mark = "" if narrative.is_touched(touched or set(), spec_dir, base, "") else ADVISORY_TAG
+        found += [f"connector use cases: {m}" + mark for m in connector_use_cases.check_use_cases(spec_dir)]
     if f"]({spec_dir.name}/spec.md)" not in index:
         found.append("not listed in specs/README.md")
     return [f"spec-standard: specs/{spec_dir.name}: {m}" for m in found]
@@ -408,7 +414,8 @@ def main(argv: list[str]) -> int:
         bindings = test_bindings(root) if dirs else None
     except CannotRun:
         bindings = None
-    found = [f for d in dirs for f in check_spec(d, index, touched, root, bindings, args.base)]
+    connector = connector_use_cases.is_connector_repo(root)
+    found = [f for d in dirs for f in check_spec(d, index, touched, root, bindings, args.base, connector=connector)]
     found += check_placement(root, touched)
     found += check_part_lines(root, dirs, touched)
     found += [
