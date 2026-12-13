@@ -495,3 +495,5 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T468 [US1] PIPE-CONNSPEC-R193 Add the cross-connector use cases check to the spec-standard gate and bind its tests.
 - [ ] T469 [US1] PIPE-CONNSPEC-R194 Add the two rule sections to the connector standard reference and bind the standard test.
 - [ ] T470 [US1] PIPE-CONNSPEC-R195 Add the overlap search section (fewest connectors wins) to the connector standard reference and bind the standard test.
+- [ ] T471 [US1] PIPE-CONNSPEC-R196 Add the condensed MCP surface section to the connector standard reference and bind the standard test.
+- [ ] T472 [US1] PIPE-CONNSPEC-R197 Read the served surface census in the api-parity member and bind the census tests.
