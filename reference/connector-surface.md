@@ -9,7 +9,7 @@ The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A conn
 | Part | Requirement | Where it lives |
 |---|---|---|
 | Entry point | Exactly one `scion_sdk.connector` entry point. No `skill_providers`, `ontology_providers` or `source_connector_providers` group, and no plugin group outside the SDK namespace. | `pyproject.toml` |
-| Tools | One typed tool per upstream operation. No tool takes an `action` argument that routes to several operations. No registration passes `action_dispatch=True`. | `Connector(api=...)` client methods, or `@<server>.tool` |
+| Tools | One typed tool per resource with a `method` parameter (the condensed surface, below). A hand-written tool routed by `action` or `method` is the preserved standard shape. No registration passes `action_dispatch=True`. | `Connector(api=...)` client methods, or `@<server>.tool` |
 | Resources | At least one declared data resource. | `source_meta(...)` in `<package>/connector_sources.py`, or `@<server>.resource` |
 | Skills | At least one skill. Every tool is named by a packaged skill or prompt. No `SKILL.md` outside the package skills directory; one inside a packaged skill folder is a file of that skill. | `<package>/skills/<name>/SKILL.md` |
 | Prompts | At least one operator-agent prompt, and one business-role prompt per declared business role. Each prompt is a complete agent definition (below). | `<package>/prompts/<name>.json` |
@@ -19,6 +19,12 @@ The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A conn
 | Links | Every prompt and skill is linked to the task it serves and the tools it uses. A contributor skill (`<name>-development`) is exempt. Every tool is named by a link that carries a prompt or skill. | `LINKS` |
 | Data locations | At least one location. Each names the classes it holds, the instance or store that holds them, and the tool that reads them. A route parameter and a federation key name how a request reaches that instance. | `LOCATIONS` |
 | Business roles | At least one business role the connector serves. | `ROLES` |
+
+## Condensed MCP surface
+
+The fleet serves one MCP tool per resource, not per operation: the Scion SDK generates the tool surface from the layer-1 API client, each tool carries a `method` parameter selecting the client operations it serves, and tools are named `<prefix>_<resource>`. A connector registers the surface through `Connector(api=...)`, `register_tool_surface`, `register_condensed_surface` or `register_action_tools`, and registers hand-written tools with `@<server>.tool`. A hand-written tool routed by `action` or `method` is the preserved standard shape and is not a surface finding; the verbose per-operation surface no longer exists — `register_method_tools` and the `MCP_TOOL_MODE` setting are gone, and `action_dispatch=True` is a gap (rows `PIPE-GATES-R014.2`, `SCION-CONNECTOR-CONTROL-R940`).
+
+The served server carries the surface census: `scion_sdk.mcp.condensed_surface.condensed_census` reads, per served tool, its resource name, its `method` and `action` enums and the layer-1 client methods it serves, each as a `(method, path, operation_id)` triple. The `connector-api-parity` member reads the census beside the tool names and maps every client method through the tool that serves it; a served surface that carries no census (a connector on an older SDK) keeps name matching. A census that violates the wire contract is refused, never silently fallen back on (rows `PIPE-CONNSPEC-R196`, `PIPE-CONNSPEC-R197`, `PIPE-VALIDATION-R001.12.1`; wire contract `SCION-CONNECTOR-CONTROL-R940`).
 
 ## Connector declaration
 

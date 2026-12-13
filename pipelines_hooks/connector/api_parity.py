@@ -11,9 +11,12 @@ Per-repository values live in ``[tool.pipelines.api_integration]``:
 * ``baseline`` (float, default 0.0): coverage below it fails; coverage below 100 always prints the unmapped methods;
 * ``tool_prefixes`` (list of strings, default empty): function-name prefixes that mark an undecorated tool.
 
-It also counts the tools the built server actually registers (``served_tools``): the Scion SDK derives one
-tool per client method that no source function calls, so a method is mapped when a served tool is named after it
-(``<method>`` or ``<prefix>_<method>``). A server that cannot be built is reported, never counted as zero.
+It also counts the tools the built server actually registers (``served_surface``): the Scion SDK
+derives one condensed tool per resource, so a client method is mapped when the served surface census
+attributes it to a served tool, or a served tool is named after it (``<method>`` or
+``<prefix>_<method>``). A census that violates the wire contract is refused, never fallen back on;
+a server that carries no census keeps name matching. A server that cannot be built is reported,
+never counted as zero.
 
 A repository with no ``api_client*.py`` passes silently; without ``mcp_server.py`` only the served tools count.
 """
@@ -26,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 from pipelines_hooks.connector import project
-from pipelines_hooks.connector.served_tools import covers, served_tools
+from pipelines_hooks.connector.served_tools import covers, served_surface
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 
@@ -160,10 +163,17 @@ def _runtime(root: Path, pattern: str) -> list[Path]:
     return sorted(out)
 
 
-def measure(root: Path, prefixes: tuple[str, ...], served: list[str] | None = None) -> dict[str, Any] | None:
+def measure(
+    root: Path,
+    prefixes: tuple[str, ...],
+    served: list[str] | None = None,
+    census: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
     """Coverage of the API client by the MCP tools, or None when the repository has no client or no tool source.
 
     ``served`` names the tools the built server registers; each covers the method it is named after.
+    ``census`` is the served surface census of the built server (``served_surface``): every census
+    operation maps the client method it names to the served tool that serves it.
     """
     clients = _runtime(root, "**/api_client*.py")
     servers = _runtime(root, "**/mcp_server.py")
@@ -177,6 +187,8 @@ def measure(root: Path, prefixes: tuple[str, ...], served: list[str] | None = No
         registrars = sorted((servers[0].parent / "mcp").glob("*.py"))
         mapped = mapped_methods([servers[0], *registrars], methods, prefixes)
     live = {m for m in methods if any(covers(tool, m) for tool in served or ())}
+    if census:
+        live |= {str(op[2]) for entry in census.values() for op in entry["operations"]} & methods
     mapped |= live
     return {
         "total": len(methods),
@@ -192,8 +204,13 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--root", type=Path, default=Path.cwd())
     root = repo_root(parser.parse_args(argv).root)
     config = table(project.load(root))
-    tools = served_tools(root)
-    result = measure(root, config["tool_prefixes"], None if tools is None else [t.name for t in tools])
+    surface = served_surface(root)
+    result = measure(
+        root,
+        config["tool_prefixes"],
+        None if surface is None else [tool.name for tool in surface.tools],
+        None if surface is None else surface.census,
+    )
     if result is None:
         print("connector-api-parity: OK: no api_client*.py with an mcp_server.py here, nothing to compare")
         return 0
