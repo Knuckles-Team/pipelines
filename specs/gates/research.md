@@ -506,3 +506,73 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Question: which gates does the weekly advisory workflow report by default?
 - Finding: the advisory default `gates` input delivered with `PIPE-GATES-R114` named no query-security id, so a caller that does not override the input gets no query-security report. The orchestrator approved wiring both ids as a follow-up: the weekly report then carries the findings without a caller decision, while the hooks stay out of every gate set and the advisory run never fails a merge.
 - Decision: `PIPE-GATES-R115` adds `sql-interpolation` and `select-star` to the advisory default gates and the gate-standard advisory list; promotion to ci-gates or pre-commit stays a separate decision.
+
+## CI eval gate (PIPE-GATES-R120)
+
+The owner direction of 2026-12-13 routes the CI eval gate here: thresholds, seeding, significance
+and caching that block a merge, plus the spec-standard rule for when a feature needs eval rows.
+The gate consumes three received sources — the engine's stored sample facts, the harness suite
+reports and the first-try reports (bound by `contracts/eval-gate.md`, the report shape already
+bound by `contracts/mcp-first-try-report.md`) — and adds no second eval runner. The arbora release
+gate stays PIPE-GATES-R107. The three public guides below drove the design (the same cases run
+before and after every change, deterministic seeded grading, significance over noise, cached
+results by input digest).
+
+Sources:
+- https://developers.openai.com/api/docs/guides/evaluation-best-practices
+- https://developers.openai.com/api/docs/guides/agent-evals
+- https://developers.openai.com/blog/eval-skills
+
+### Grounding
+
+- Entry point: the new `pipelines-hook eval-gate` subcommand (`pipelines_hooks/cli.py`) and the
+  CI workflow step that runs it on merge candidates.
+- Existing code: the result-reuse path of PIPE-GATES-R110 (`pipelines-hook result-lookup`,
+  `result-record`), the spec-standard gate module (`pipelines_hooks/specs/`), the advisory and
+  blocking stage machinery of the hooks.
+- Existing rows: R107 (the arbora release first-try gate, unchanged), R110 (content-addressed
+  check results), R113 (the Lean boundary the engine receipts respect), R119 (the nightly
+  audit pattern the meta-correctness journey follows).
+- Cross-repo seams (in `contracts/eval-gate.md`): MEDULLA-DECISION-ENGINE-R904.2 (sample facts),
+  MERISTEM-RUN-R021.6 (suite reports), ARBORA-FLEET-R094.4 (first-try reports).
+
+### Assumptions
+
+- A-1: the gate runs where the merge happens (CI); it never runs an agent and never stores an
+  eval fact. Status: open.
+- A-2: the committed configuration is the single threshold source; no environment variable
+  holds a threshold. Status: open.
+- A-3: an undecided difference blocks the merge (fail closed); a silent pass is never correct.
+  Status: open.
+
+### Gap sweep
+
+- crud: R120.1 (one committed configuration; the verdict is the only write)
+- consumers: the merge candidates of every ecosystem repository
+- config: the configuration file carries floors, seeds, significance level and the reuse knob
+- docs: the seam contract `contracts/eval-gate.md`
+- observability: every verdict names the run or the reused result key
+- security-privacy: the gate reads digests and rates, never prompt text
+- performance: R120.3 reuses trusted green results by input digest (R110)
+- deploy: n/a: hook code and workflow steps
+- non-goals: n/a: the gate runs no agent, scores no source itself and replaces no release gate
+
+### Contradictions
+
+- same-repo: none found for R120; the reuse path extends R110 and the release gate stays R107.
+- cross-repo-index: none found; the contract names one provider per source.
+- constitution: none found; the gate blocks by evidence, never by opinion.
+- ecosystem-boundaries: none found; the gate is pipelines', the runner is meristem's, the facts
+  are medulla's, the reports are arbora's.
+
+### Alternatives
+
+- Re-scoring the sources inside the gate. Rejected: the sources are authoritative where they
+  live; a second scorer is a second judge the gate would have to calibrate.
+- Passing on an undecided difference. Rejected: the guide's significance guidance cuts both
+  ways — an undecided difference is not a pass; fail closed keeps the threshold honest.
+
+### Review
+
+- Author: the eval-specs lane
+- Reviewer: pending

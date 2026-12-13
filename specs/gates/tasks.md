@@ -340,3 +340,9 @@
 - [x] T345 PIPE-GATES-R117 The connector workflow publishes docs/ by default, as the connector standard and the scaffold agree.
 - [x] T346 PIPE-GATES-R118 The nightly audit reports every spec without a Part: line across the organization.
 - [x] T347 PIPE-GATES-R119 The nightly audit reports every workflow that runs a hook id its repository does not select.
+- [ ] T348 PIPE-GATES-R120.1 commit the eval-gate configuration and its loader in the new pipelines_hooks/gates package; add EVAL_GATE_CONFIG_INVALID.
+- [ ] T349 PIPE-GATES-R120.2 build the seeded scoring with the two-proportion significance tests; add EVAL_GATE_REGRESSION, EVAL_GATE_UNDECIDABLE and EVAL_GATE_COVERAGE_INCOMPLETE.
+- [ ] T350 PIPE-GATES-R120.3 wire the gate result key into the R110 result reuse; record every reuse and pass the R110 refusals through.
+- [ ] T351 PIPE-GATES-R120.4 commit the meta-correctness journey: a planted regression fails the gate and a coverage hole refuses.
+- [ ] T352 PIPE-GATES-R120.5 add the eval_areas registry and the READY-ROW-EVAL-AREA check to the spec-standard gate.
+- [ ] T353 PIPE-GATES-R120.6 write the gate journey: merge, reuse, blocked regression and coverage refusal.
