@@ -413,3 +413,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T495 PIPE-PAGES-R068.1 The renderer validates the committed video source and refuses every defect it can name. Bind each refusal to its test.
 - [ ] T496 PIPE-PAGES-R068.2 Every beat is measured from the synthesized voice, and the scene paints as a pure function of time. Bind spans, the seeded bed and the template purity to their tests.
 - [ ] T497 PIPE-PAGES-R068.3 The Pages deploy renders the video only when the caller opts in, and the rendered video rides the Pages artifact. Bind the input, the gating and the caches to the contract tests.
+- [x] T498 PIPE-PAGES-R020.69 The browser check launches under a scrubbed allowlist environment on any host. Bind the scrub case to the bounded test in `tests/hooks/test_image_theme.py`.

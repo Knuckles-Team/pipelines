@@ -1,8 +1,13 @@
 """Compute every spec's status document (SPEC-STATUS-LIFECYCLE.md Sec1-4).
 
-A pure function of git history, requirements.md, the test tree and the frozen
-``.config/spec-legacy-landings.json``: no build, no network, nothing committed.
+A pure function of git history, requirements.md, the test tree, the frozen
+``.config/spec-legacy-landings.json`` and the committed proof registry
+(``formal/proof-registry.json``): no build, no network, nothing committed.
 ``status.json`` (schema_version 2) is read-time output, never tracked.
+
+A formal row (one carrying a ``Formal:`` clause, PIPE-CONNSPEC-R191) reaches
+VERIFIED only while its theorem's proof check is recorded against the current
+content hash; a stale or missing check downgrades the row (PIPE-CONNSPEC-R191.2).
 """
 
 from __future__ import annotations
@@ -14,8 +19,12 @@ from typing import NamedTuple
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text
+from pipelines_hooks.formal.proofs import PROOFS
+from pipelines_hooks.formal.registry import load_registry, proof_current
+from pipelines_hooks.formal.toolchain import PinError, load_pin
 from pipelines_hooks.specs.aliases import canonical_lists, canonical_sets, load_aliases
 from pipelines_hooks.specs.bindings import test_bindings
+from pipelines_hooks.specs.formal_field import theorem_of
 from pipelines_hooks.specs.git_log import checked_attributions, landing_commits, reachable_shas, reverted_shas
 from pipelines_hooks.specs.legacy import legacy_landings
 from pipelines_hooks.specs.records import build_record, mentioned_tokens
@@ -33,6 +42,9 @@ class Evidence(NamedTuple):
     landed_by: dict[str, set[str]]
     tested_by: dict[str, list[str]]
     legacy_by: dict[str, list[str]]
+    #: Theorem -> whether its proof check is recorded against the current content
+    #: (PIPE-CONNSPEC-R191.2); a formal row reaches VERIFIED only on a current check.
+    proof_by: dict[str, bool]
 
 
 LEGACY_FILE = ".config/spec-legacy-landings.json"
@@ -64,13 +76,37 @@ def _requirement_state(rid: str, evidence: Evidence) -> tuple[list[str], list[st
     return landed, tests
 
 
+def _proof_evidence(repo: Path) -> dict[str, bool]:
+    """Theorem -> whether its proof check is recorded against the current content.
+
+    Reads the committed proof registry and the toolchain pin. An absent,
+    unreadable or drifted registry/pin leaves every formal row without a
+    current check, so a formal row is never verified on a stale proof
+    (PIPE-CONNSPEC-R191.2); it never raises, because a missing check is a
+    downgrade, not an error.
+    """
+    try:
+        registry = load_registry(repo)
+        pin = load_pin(repo)
+        return {unit.theorem: proof_current(repo, registry, unit, pin.digest) for unit in PROOFS}
+    except (PinError, ValueError, OSError):
+        return {}
+
+
+def _row_theorem(row: Row) -> str:
+    """The theorem reference a row's formal field names; ``""`` when it holds none or a malformed field."""
+    if not row.formal:
+        return ""
+    return theorem_of(row.formal[0]) or ""
+
+
 def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner: str) -> dict:
     ids = [row.id for row in rows]
     state: dict[str, str] = {}
     records: dict[str, dict[str, object]] = {}
     for row in rows:
         landed, tests = _requirement_state(row.id, evidence)
-        records[row.id] = build_record(row, landed, tests)
+        records[row.id] = build_record(row, landed, tests, evidence.proof_by.get(_row_theorem(row), False))
         state[row.id] = str(records[row.id]["delivery_state"])
     apply_rollup(ids, state, records)
     return {
@@ -149,7 +185,7 @@ def generate(repo: Path, head: str) -> dict[Path, dict]:
     landed_by, tested_by = _history_evidence(repo, head, aliases)
     resolve = live_resolver(reachable_shas(repo, head), reverted_shas(repo, head))
     legacy_by = canonical_lists(legacy_landings(_legacy_document(repo), resolve), aliases)
-    evidence = Evidence(landed_by, tested_by, legacy_by)
+    evidence = Evidence(landed_by, tested_by, legacy_by, _proof_evidence(repo))
     owner = repository_owner(repo) or canonical_owner(repo.resolve().name) or repo.resolve().name
     result: dict[Path, dict] = {}
     for requirements_path in requirements_paths:

@@ -71,13 +71,28 @@
   always_run: true
   stages: [pre-push, manual]
 - id: spec
-  name: Spec - standard, contract coverage, decomposition, computed status (never tracked) and Spec trailers
+  name: Spec - standard, contract coverage, decomposition, computed status (never tracked), spec-graph laws and Spec trailers
   entry: pipelines-hook spec
   language: python
   pass_filenames: false
   always_run: true
   require_serial: true
   stages: [pre-push, manual]
+- id: formal-proofs
+  name: Formal proofs - the touched-proof gate re-checks the spec-status models under the pinned prover toolchain
+  entry: pipelines-hook formal-proofs
+  language: python
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-push, manual]
+- id: spec-graph-laws
+  name: Spec-graph laws - dependency acyclicity, rollup coverage, lattice monotonicity and outcome consistency over every spec tree
+  entry: pipelines-hook spec-graph-laws
+  language: python
+  files: ^specs/
+  pass_filenames: false
+  stages: [manual]
 - id: plan-conformance
   name: Plan conformance - specs/*/plan.md follows the plan template, names real rows and links real files
   entry: pipelines-hook plan-conformance

@@ -68,7 +68,10 @@ def test_a_failing_command_is_not_recorded_and_its_status_is_returned(repo: Repo
     assert _run(repo, sentinel, exit_code=3) == 3
     assert _run(repo, sentinel, exit_code=3) == 3
     assert runs(sentinel) == 2
-    assert not list((repo.root / ".git" / "pipelines-results").glob("**/*.json"))
+    # A record lives at <store>/<check>/<key>.json; the digest memo
+    # .digests.json is the key machinery's input cache, written whether the
+    # command passes or fails, and is not a record of the result.
+    assert not list((repo.root / ".git" / "pipelines-results").glob("*/*.json"))
 
 
 def test_the_hook_dispatcher_reuses_a_declared_gate_until_the_gates_own_code_changes(

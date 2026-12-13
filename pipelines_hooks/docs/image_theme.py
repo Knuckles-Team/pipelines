@@ -35,6 +35,7 @@ from urllib.parse import unquote, urlparse
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
+from pipelines_hooks.core.settings import process_environment
 from pipelines_hooks.docs.gate_io import Result, finish, line_of, load_json, read, require, safe_path, sha, strict_keys
 
 GATE = "image-theme"
@@ -54,6 +55,28 @@ f.addEventListener('load',()=>{const finish=()=>{const d=f.contentDocument;const
 imgs:[...d.images].map(i=>{const r=i.getBoundingClientRect();return{src:i.getAttribute('src')||'',currentSrc:i.currentSrc,alt:i.alt,
 loaded:i.complete&&i.naturalWidth>0,width:Math.round(r.width),height:Math.round(r.height)}})};
 document.body.setAttribute('data-probe',JSON.stringify(out))};setTimeout(finish,300)});f.src=p;</script>"""
+
+#: The environment a browser render receives, and nothing else: an allowlist
+#: keeps host variables (a session bus, a proxy, a display) from reaching the
+#: browser, so the check is bounded and the same on any host. The Windows
+#: names are kept when the host carries them.
+BROWSER_ENV_ALLOWLIST = frozenset(
+    {
+        "PATH",
+        "HOME",
+        "TMPDIR",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "XDG_DATA_HOME",
+        "XDG_RUNTIME_DIR",
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "COMSPEC",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -389,6 +412,16 @@ def _serve(site: Path) -> Iterator[str]:
         thread.join(timeout=5)
 
 
+def browser_environment() -> dict[str, str]:
+    """The scrubbed environment a browser render runs under: the allowlist only.
+
+    Every other ambient variable — a session bus address, a proxy, a locale
+    hook — is dropped, so the render cannot hang on or observe the host.
+    """
+    ambient = process_environment()
+    return {name: value for name, value in ambient.items() if name in BROWSER_ENV_ALLOWLIST}
+
+
 def _browse(browser: str, url: str, mode: str, shot: Path) -> dict:
     flags = [
         "--headless=new",
@@ -406,6 +439,7 @@ def _browse(browser: str, url: str, mode: str, shot: Path) -> dict:
             capture_output=True,
             text=True,
             timeout=240,
+            env=browser_environment(),
             check=True,
         )
     except (OSError, subprocess.SubprocessError) as exc:

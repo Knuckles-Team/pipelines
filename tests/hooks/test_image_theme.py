@@ -149,6 +149,31 @@ def test_image_theme_wiring(tmp_path: Path) -> None:
     assert repo.run("image-theme", "--site", str(site)) == 0
 
 
+# spec: PIPE-PAGES-R020.69
+def test_the_browser_runs_under_a_scrubbed_allowlist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The render receives only the allowlisted environment, on any host.
+
+    A fake browser stands in for the real one: planted host variables must
+    not reach it, and the render stays bounded.
+    """
+    dump = tmp_path / "browser-env.txt"
+    browser = tmp_path / "fake-browser"
+    browser.write_text(
+        f"#!/bin/sh\nenv > '{dump}'\necho '<div data-probe=\"{{&quot;loaded&quot;:&quot;yes&quot;}}\"></div>'\n"
+    )
+    browser.chmod(0o755)
+    monkeypatch.setenv("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1/bus")
+    monkeypatch.setenv("HTTP_PROXY", "http://proxy.invalid:9")
+    monkeypatch.setenv("NO_PROXY", "proxy.invalid")
+    probe = it._browse(str(browser), "http://127.0.0.1:1/", "light", tmp_path / "shot.png")
+    assert probe["loaded"] == "yes"
+    handed = dump.read_text()
+    assert "PATH=" in handed
+    assert "DBUS_SESSION_BUS_ADDRESS" not in handed
+    assert "HTTP_PROXY" not in handed
+    assert "NO_PROXY" not in handed
+
+
 # spec: PIPE-PAGES-R020.70
 def test_image_theme_refusal(tmp_path: Path) -> None:
     assert build(tmp_path / "ok").run("image-theme") == 0

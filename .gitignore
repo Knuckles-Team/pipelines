@@ -158,3 +158,6 @@ htmlcov/
 # Spec status is computed at read time (pipelines-hook spec-status --write), never committed.
 specs/*/status.json
 .pipelines-results/
+
+# Lean build output of the formal project (formal/.lake is produced by lake build).
+formal/.lake/

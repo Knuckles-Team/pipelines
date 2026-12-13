@@ -29,8 +29,10 @@ from pipelines_hooks.core.gitenv import git_text, repo_root, run_git, sanitized_
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.specs.bindings import test_bindings
 from pipelines_hooks.specs.engine_state import compare_engine_state
-from pipelines_hooks.specs.git_log import checked_attributions
+from pipelines_hooks.specs.formal_field import FORMAL_CHECK_FAILED, validate
 from pipelines_hooks.specs.generator import freeze_legacy, generate, render
+from pipelines_hooks.specs.git_log import checked_attributions
+from pipelines_hooks.specs.requirements_doc import parse_rows
 from pipelines_hooks.states_publish import collect_states, publish_states
 from pipelines_hooks.verdict_publish import target_from_environment
 
@@ -49,6 +51,22 @@ def _leaf_tally(generated: dict[Path, dict]) -> dict[str, int]:
 def tracked_status_files(root: Path) -> list[str]:
     """Committed ``specs/*/status.json`` paths: generated data that must not be tracked."""
     return [p for p in git_text(root, ("ls-files", "--", "specs/*/status.json")).splitlines() if p]
+
+
+def _formal_field_findings(root: Path) -> list[str]:
+    """One finding per row whose ``Formal:`` clause is malformed or names not one theorem.
+
+    The typed formal field (PIPE-CONNSPEC-R191.1): a malformed clause is
+    refused by name instead of being ignored, so a row can never carry an
+    unread formal field through the status computation.
+    """
+    findings: list[str] = []
+    for path in sorted(root.glob("specs/*/requirements.md")):
+        for row in parse_rows(path.read_text(encoding="utf-8")):
+            message = validate(row.id, row.formal)
+            if message is not None:
+                findings.append(message)
+    return findings
 
 
 def _parse_args(argv: list[str]) -> argparse.Namespace:
@@ -140,6 +158,11 @@ def main(argv: list[str]) -> int:
         print("FAIL: spec-landing-attributions refused (these rows do not count as landed):")
         for line in refused:
             print(f"    {line}")
+    formal_findings = _formal_field_findings(root)
+    if formal_findings:
+        print(f"FAIL: the formal field is malformed ({FORMAL_CHECK_FAILED}):")
+        for line in formal_findings:
+            print(f"    {line}")
     generated = generate(root, head)
     if arguments.write:
         for path, document in generated.items():
@@ -158,4 +181,4 @@ def main(argv: list[str]) -> int:
         print("FAIL: generated spec status differs from the engine's served state for these rows:")
         for row_id in differing:
             print(f"    {row_id}")
-    return 1 if refused or differing else 0
+    return 1 if refused or formal_findings or differing else 0

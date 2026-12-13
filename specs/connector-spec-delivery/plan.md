@@ -45,14 +45,14 @@ This plan serves the rows of `PIPE-CONNSPEC` in requirements.md. It keeps the ea
 ## Project Structure
 
 ```text
-specs/connector-spec-delivery/        existing: spec.md, plan.md, requirements.md, tasks.md, test-spec.md
+specs/connector-spec-delivery/        existing: spec.md, plan.md, requirements.md, tasks.md, test-spec.md, research.md
 ```
 
 Code paths are named per row in requirements.md. This plan adds no path of its own.
 
 ## Phase 0: Research
 
-No unknowns; no research.md.
+No open unknowns. The grounding citations and the digest provenance of the formal pin live in `research.md`; every assumption is closed there (no `open` entry).
 
 ## Phase 1: Design
 

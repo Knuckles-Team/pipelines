@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
+from pipelines_hooks.specs.formal_field import clauses
 from pipelines_hooks.specs.ids import ID, ROW_RE
 
 _TITLE_RE = re.compile(r"\*\*(.+?)\*\*")
@@ -17,12 +18,15 @@ _TICKED_RE = re.compile(r"`([^`]+)`")
 
 
 class Row(NamedTuple):
-    """One requirement row: its ID, title, and retirement reason if retired."""
+    """One requirement row: its ID, title, retirement reason, dependencies and formal field."""
 
     id: str
     title: str
     retired_reason: str | None
     depends_on: tuple[str, ...] = ()
+    #: The ``Formal:`` clause payloads the row body carries (PIPE-CONNSPEC-R191.1);
+    #: a clean row holds none or exactly one well-formed clause.
+    formal: tuple[str, ...] = ()
 
 
 def _row_title(body: str) -> str:
@@ -143,6 +147,7 @@ def parse_rows(text: str) -> list[Row]:
                 title,
                 _retired_reason(title),
                 _declared_ids(body, match.group(1)),
+                clauses(body),
             )
         )
     return rows
