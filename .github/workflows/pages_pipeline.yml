@@ -82,6 +82,18 @@ on:
         required: false
         type: string
         default: markdown-mirror-manifest.json
+      repo_video_enabled:
+        description: >-
+          Opt in to rendering the repository's committed narrated video
+          source during the Pages build: <content-source>/video/script.json
+          and scene.json are synthesized with a cached offline voice model
+          and encoded into the site at /video/. Off by default: a hosted
+          render costs tens of minutes of runner CPU per run, so a
+          repository pays for it only when it opts in and carries a video
+          source.
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -145,7 +157,7 @@ jobs:
           echo "build=$build" >> "$GITHUB_OUTPUT"
 
       - name: Checkout pipeline-owned scripts
-        if: inputs.shared_theme_enabled || inputs.agent_readiness_enabled || inputs.spec_dashboard_enabled || steps.explorer.outputs.enabled == 'true'
+        if: inputs.shared_theme_enabled || inputs.agent_readiness_enabled || inputs.spec_dashboard_enabled || inputs.repo_video_enabled || steps.explorer.outputs.enabled == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -155,6 +167,7 @@ jobs:
           sparse-checkout: |
             scripts/__init__.py
             scripts/pages_readiness.py
+            scripts/render_repo_video.py
             scripts/spec_dashboard.py
             scripts/spec_dashboard_render.py
             scripts/spec_dashboard_sources.py
@@ -187,6 +200,58 @@ jobs:
             pipelines_hooks/hygiene/config_inventory.py
             pipelines_hooks/hygiene/config_inventory_docs.py
             pipelines_hooks/hygiene/mermaid_rules.py
+            templates/video
+
+      # PIPE-PAGES-R068: the narrated video renders offline from the repository's
+      # committed source; the voice model and the browser are cached across runs.
+      - name: Install video render dependencies
+        if: inputs.repo_video_enabled
+        run: |
+          set -euo pipefail
+          python -m pip install kokoro-onnx==0.6.1 playwright==1.65.3
+
+      - name: Cache the voice model
+        if: inputs.repo_video_enabled
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/oc-video-models
+          key: ${{ runner.os }}-oc-video-models-v1-kokoro-v1.0
+
+      - name: Fetch the voice model once
+        if: inputs.repo_video_enabled
+        run: |
+          set -euo pipefail
+          dir="$HOME/.cache/oc-video-models"
+          mkdir -p "$dir"
+          base="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
+          for file in kokoro-v1.0.onnx voices-v1.0.bin; do
+            if [ ! -f "$dir/$file" ]; then
+              curl -fsSL --retry 3 -o "$dir/$file" "$base/$file"
+            fi
+          done
+
+      - name: Cache the Chromium build
+        if: inputs.repo_video_enabled
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-ms-playwright-1.65.3-chromium
+
+      - name: Install Chromium
+        if: inputs.repo_video_enabled
+        run: python -m playwright install chromium
+
+      - name: Render repository video
+        if: inputs.repo_video_enabled
+        env:
+          CONTENT_SOURCE: ${{ inputs.content_source }}
+        run: |
+          set -euo pipefail
+          python .pipeline-contract/scripts/render_repo_video.py \
+            --repo-root "$GITHUB_WORKSPACE" \
+            --content-source "$CONTENT_SOURCE" \
+            --out-dir "$RUNNER_TEMP/video" \
+            --model-dir "$HOME/.cache/oc-video-models"
 
       - name: Validate declared content source
         if: inputs.shared_theme_enabled || inputs.agent_readiness_enabled
@@ -259,6 +324,21 @@ jobs:
             # source -- never assume the historical docs/ default.
             python3 -c "import sys, pathlib; content_source = sys.argv[1]; pathlib.Path('mkdocs.yml').write_text('site_name: Project Documentation\ndocs_dir: ' + content_source + '\ntheme:\n  name: material\nmarkdown_extensions:\n  - pymdownx.highlight:\n      anchor_linenums: true\n  - pymdownx.superfences:\n      custom_fences:\n        - name: mermaid\n          class: mermaid\n          format: !!python/name:pymdownx.superfences.fence_code_format\n', encoding='utf-8')" "$CONTENT_SOURCE"
             mkdocs build
+          fi
+
+      # PIPE-PAGES-R068: the rendered video and its poster ride along in the
+      # Pages artifact, served at /video/ on the repository's own site.
+      - name: Publish video artifacts into the site
+        if: inputs.repo_video_enabled
+        run: |
+          set -euo pipefail
+          if [ -f "$RUNNER_TEMP/video/final.mp4" ]; then
+            mkdir -p site/video
+            cp "$RUNNER_TEMP/video/final.mp4" site/video/final.mp4
+            cp "$RUNNER_TEMP/video/poster.png" site/video/poster.png
+            cp "$RUNNER_TEMP/video/audit.jpg" site/video/audit.jpg
+          else
+            echo "no rendered video: the repository carries no video source"
           fi
 
       - name: Publish readiness assets, then run the offline Agent Readiness TCK

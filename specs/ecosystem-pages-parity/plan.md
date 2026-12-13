@@ -65,6 +65,14 @@ The findings are in [research.md](research.md).
 
 The design is four shared pieces. All other rows consume them.
 
+- **Owner:** this repository owns the gates, the Pages generator and the site templates; every consumer repository owns its own spec content, and the video narration source (`docs/video/script.json`, `docs/video/scene.json`) belongs to the consumer, never to pipelines.
+- **Cohesion:** one self-contained renderer module (`scripts/render_repo_video.py`) plus one scene template; the heavy voice and browser imports stay inside the functions that use them, so the module imports and its tests run without them.
+- **Dependency direction:** consumers depend on this repository (workflow reference, hook catalogue); this repository imports nothing from any consumer and vendors no consumer script.
+- **Interface depth:** None new. The render surface is a workflow boolean input (`repo_video_enabled`, forwarded by connectors as `pages-video-enabled`), the two committed JSON source files, and one CLI; no new abstraction, trait or wrapper is introduced.
+- **Special cases:** a repository without a video source renders nothing and exits zero; the opt-in defaults to false; a cache miss fetches the voice model and browser once per runner, a cache hit reuses them offline.
+- **State:** no durable state. Rendering happens in the run temp directory; only the published Pages artifacts (`final.mp4`, `poster.png`, `audit.jpg`) persist, and a rendered artifact is never committed.
+- **Environment:** offline rendering with a cached local voice model; the frame capture loop makes no network request; hosted runners are 4-core, and the measured render cost is recorded in the lane report that accompanies this amendment.
+
 ### View state and export
 
 A view is `mode`, `filters`, `release`, `part` and `row`. The hash grammar is `#mode=<architecture|delivery|sdd|priority|dependency>&filter=<research,plan,ready,verify>&release=<id>&part=<id>&row=<ID>`. `part` is an alias of `node`. The export writes the same view as `export/rows.json` and `export/rows.md`. Each row lists exact repository-relative paths for requirements, spec, plan, tasks, test-spec, research and checklists.
@@ -868,3 +876,17 @@ none
 - The organization site workflow must check out `releases/` and publish the export files: ORG-FRONT-R010.1, ORG-FRONT-R010.2 and ORG-FRONT-R010.3 in the organization repository, consumed by PIPE-PAGES-R056.3 and PIPE-PAGES-R057.3. The contract is [organization-site-publishing.md](contracts/organization-site-publishing.md).
 - Profile component links: PIPE-PAGES-R014.5 produces the level-1 links that ORG-FRONT-R002.2 in the organization repository writes into its profile. The contract is [profile-links.md](contracts/profile-links.md).
 - Coverage evidence for proposal admission: PIPE-PAGES-R040.2 judges the evidence that MERISTEM-HARNESS-CYCLE-R001.13 admits proposals on. The contract is [coverage-admission.md](contracts/coverage-admission.md).
+
+#### 2026-12-11 — the Pages video renderer (PIPE-PAGES-R068)
+
+A repository may commit `<content-source>/video/script.json` and `scene.json`;
+`scripts/render_repo_video.py` renders them offline with a cached local voice
+model and publishes the MP4 and poster into the Pages artifact at `/video/`.
+The wiring is the opt-in input `repo_video_enabled` (default false): a hosted
+render was measured at 30 minutes of wall time and 2.3 GiB peak RSS on a
+24-core host for a 62-second video, dominated by per-frame browser capture,
+so no repository pays for it unless it opts in and carries a video source.
+The fleet-scale alternative -- publishing lane-rendered MP4s as release
+assets -- is measured and argued in the video-pilot lane report for the
+orchestrator's decision. Bound tests: `tests/test_render_repo_video.py` and
+the three `repo_video` contracts in `tests/test_pages_pipeline_contract.py`.

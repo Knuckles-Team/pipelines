@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explainer scene</title>
+<!--
+  Flat vector explainer scene for the pipelines Pages video renderer
+  (scripts/render_repo_video.py, PIPE-PAGES-R068).
+
+  Contract:
+  - window.__ASSETS_READY is true once the embedded manifest is parsed.
+  - window.renderAtTime(t) paints the frame for time t (seconds) as a pure
+    function of t: no clock reads, no unseeded randomness, no timers.
+  - The manifest is embedded by the renderer in place of __MANIFEST_JSON__:
+    {"title", "duration", "beats": [{"start","end","text","words"}], "palette"}
+-->
+</head>
+<body>
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px;
+    overflow: hidden; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px;
+    font-family: "DejaVu Sans", "Verdana", sans-serif; overflow: hidden; }
+  #sky { position: absolute; inset: 0;
+    background: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%); }
+  .star { position: absolute; width: 4px; height: 4px; border-radius: 50%;
+    background: #ffffff; }
+  #glow { position: absolute; left: 50%; top: 44%; width: 900px; height: 900px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 62%); }
+  #subject { position: absolute; left: 50%; top: 44%; width: 460px; height: 460px;
+    transform: translate(-50%, -50%); border-radius: 50%;
+    background: radial-gradient(circle at 38% 34%, var(--subject) 0%, var(--subject) 52%, rgba(0,0,0,0.25) 100%);
+    box-shadow: 0 0 120px 40px rgba(255,255,255,0.10); }
+  #title { position: absolute; top: 84px; width: 100%; text-align: center;
+    color: var(--text); font-size: 76px; font-weight: 700; letter-spacing: 1px; }
+  #caption { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%);
+    max-width: 1240px; padding: 22px 34px; border-radius: 14px;
+    background: rgba(4, 8, 20, 0.72); color: var(--text);
+    font-size: 40px; line-height: 1.42; text-align: center; }
+  #caption .word { color: rgba(245, 247, 255, 0.42); border-radius: 6px;
+    padding: 0 4px; }
+  #caption .word.spoken { color: var(--text); }
+  #caption .word.active { background: var(--accent); color: #10140a; }
+  #bar { position: absolute; left: 0; bottom: 0; height: 6px; width: 0;
+    background: var(--accent); }
+</style>
+<div id="stage">
+  <div id="sky"></div>
+  <div id="stars"></div>
+  <div id="glow"></div>
+  <div id="subject"></div>
+  <div id="title"></div>
+  <div id="caption"></div>
+  <div id="bar"></div>
+</div>
+<script>
+  "use strict";
+  const MANIFEST = __MANIFEST_JSON__;
+  const PALETTE = MANIFEST.palette;
+  const BEATS = MANIFEST.beats;
+  const DURATION = MANIFEST.duration;
+  const stage = document.getElementById("stage");
+  const sky = document.getElementById("sky");
+  const stars = document.getElementById("stars");
+  const glow = document.getElementById("glow");
+  const subject = document.getElementById("subject");
+  const title = document.getElementById("title");
+  const caption = document.getElementById("caption");
+  const bar = document.getElementById("bar");
+
+  stage.style.setProperty("--bg1", PALETTE.bg1);
+  stage.style.setProperty("--bg2", PALETTE.bg2);
+  stage.style.setProperty("--accent", PALETTE.accent);
+  stage.style.setProperty("--subject", PALETTE.subject);
+  stage.style.setProperty("--text", PALETTE.text);
+  title.textContent = MANIFEST.title;
+
+  // Star field: fixed positions from index arithmetic; twinkle is a pure
+  // function of t, so the same time always paints the same frame.
+  const STAR_COUNT = 72;
+  const starNodes = [];
+  for (let i = 0; i < STAR_COUNT; i += 1) {
+    const node = document.createElement("div");
+    node.className = "star";
+    node.style.left = ((i * 137.508) % 100).toFixed(3) + "%";
+    node.style.top = ((i * 61.803 + 7) % 88).toFixed(3) + "%";
+    stars.appendChild(node);
+    starNodes.push(node);
+  }
+
+  function clamp01(value) { return Math.min(1, Math.max(0, value)); }
+  function ease(value) { return value * value * (3 - 2 * value); }
+
+  function beatAt(t) {
+    for (let i = 0; i < BEATS.length; i += 1) {
+      if (t < BEATS[i].end) return BEATS[i];
+    }
+    return BEATS[BEATS.length - 1];
+  }
+
+  function paintCaption(beat) {
+    caption.textContent = "";
+    const words = beat.words;
+    for (let i = 0; i < words.length; i += 1) {
+      const word = words[i];
+      const node = document.createElement("span");
+      node.className = "word";
+      node.textContent = word.word + (i < words.length - 1 ? " " : "");
+      if (t >= word.start) node.classList.add("spoken");
+      if (t >= word.start && t < word.end) node.classList.add("active");
+      caption.appendChild(node);
+    }
+  }
+
+  let t = 0;
+  function renderAtTime(time) {
+    t = time;
+    for (let i = 0; i < STAR_COUNT; i += 1) {
+      const twinkle = 0.30 + 0.30 * Math.sin(time * 0.8 + i * 1.7);
+      starNodes[i].style.opacity = twinkle.toFixed(3);
+    }
+    const grow = ease(clamp01(time / 5));
+    const scale = 0.55 + 0.45 * grow;
+    const bob = 10 * Math.sin(time * 0.6);
+    subject.style.transform =
+      "translate(-50%, -50%) translateY(" + bob.toFixed(2) + "px) scale(" + scale.toFixed(4) + ")";
+    glow.style.opacity = (0.35 + 0.45 * grow).toFixed(3);
+    const titleIn = clamp01((time - 0.15) / 0.6);
+    const titleOut = 1 - clamp01((time - 3.4) / 0.8);
+    title.style.opacity = (titleIn * titleOut).toFixed(3);
+    paintCaption(beatAt(time));
+    bar.style.width = (100 * clamp01(time / DURATION)).toFixed(2) + "%";
+  }
+
+  renderAtTime(0);
+  window.renderAtTime = renderAtTime;
+  window.__ASSETS_READY = true;
+</script>
+</body>
+</html>
