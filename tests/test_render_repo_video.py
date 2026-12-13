@@ -31,6 +31,10 @@ def _script(**over):
     return data
 
 
+# Spec: PIPE-PAGES-R068.1 -- the renderer validates the committed video source
+# and refuses every defect it can name; the row's row-test entry in
+# specs/ecosystem-pages-parity/test-spec.md maps every validation test.
+# spec: PIPE-PAGES-R068.1
 def test_validate_script_accepts_the_committed_shape() -> None:
     sentences = rrv.validate_script(_script())
     assert [s["text"] for s in sentences] == ["One sentence.", "Another sentence here."]
@@ -84,6 +88,10 @@ def test_validate_scene_checks_every_palette_slot() -> None:
         rrv.validate_scene({"palette": {}})
 
 
+# Spec: PIPE-PAGES-R068.2 -- every beat is measured from the synthesized voice,
+# and the scene paints as a pure function of time; the row's row-test entry maps
+# the beat, bed and scene tests.
+# spec: PIPE-PAGES-R068.2
 def test_word_spans_cover_the_sentence_and_follow_syllables() -> None:
     spans = rrv.word_spans("Ships broadcast where they are.", 1.0, 3.0)
     assert spans[0]["start"] == 1.0
