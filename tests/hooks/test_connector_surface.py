@@ -63,7 +63,10 @@ class Api(ApiBase):
 """
 
 SOURCES = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="demo_list_incidents", source_id="incidents", record_type="Incident")]
+SOURCES = [
+    source_meta(tool="demo_list_incidents", source_id="incidents", record_type="Incident"),
+    source_meta(tool="demo_close_incident", source_id="closed_incidents", record_type="Incident"),
+]
 """
 
 CONTRACTS = """from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract
@@ -184,6 +187,30 @@ def test_no_tools_and_no_resources_are_gaps(tmp_path: Path) -> None:
     assert _gaps(record, "served")
 
 
+@pytest.mark.spec("PIPE-GATES-R014.2")
+def test_a_derived_surface_serves_the_tool_names_its_sources_declare(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    root = _connector(tmp_path / "demo-mcp")
+    sources = root / "demo_mcp" / "connector_sources.py"
+    sources.write_text(
+        "from scion_sdk.ingest.live_declaration import source_meta\n"
+        'SOURCES = [source_meta(tool="demo_incidents", source_id="incidents", record_type="Incident")]\n'
+    )
+    record = audit.audit_connector(root, parents)
+    # The condensed read: the served names are the source declarations' tool names,
+    # never the client's method names; the contracts and the links answer to them.
+    assert record["tools"]["names"] == ["demo_incidents"]
+    assert "contracts: 1 tool(s) with no tool-use contract: demo_incidents" in record["gaps"]
+    assert "links: 1 tool(s) no skill or prompt links: demo_incidents" in record["gaps"]
+    # A derived surface whose sources declare no tool keeps the method read.
+    sources.write_text(
+        "from scion_sdk.ingest.live_declaration import source_meta\n"
+        'SOURCES = [source_meta(source_id="incidents", record_type="Incident")]\n'
+    )
+    record = audit.audit_connector(root, parents)
+    assert record["tools"]["names"] == ["demo_close_incident", "demo_list_incidents"]
+
+
 @pytest.mark.spec("PIPE-GATES-R014.3")
 def test_prompts_must_be_complete_agent_definitions(tmp_path: Path) -> None:
     root = _connector(tmp_path / "demo-mcp")
@@ -249,11 +276,11 @@ GEOSPATIAL = """@prefix : <https://knuckles-team.github.io/ontology/core#> .
 """
 
 SOURCES_HINTED = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="EarthquakeEvent")]
+SOURCES = [source_meta(tool="demo_list_incidents", source_id="usgs", record_type="EarthquakeEvent", ontology_class="EarthquakeEvent")]
 """
 
 SOURCES_UNMAPPED = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="Dragon")]
+SOURCES = [source_meta(tool="demo_list_incidents", source_id="usgs", record_type="EarthquakeEvent", ontology_class="Dragon")]
 """
 
 
@@ -279,7 +306,7 @@ def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> No
     root = _connector(tmp_path / "b" / "demo-mcp", connector_sources__py=SOURCES_UNMAPPED)
     record = audit.audit_connector(root, parents, geospatial=_geospatial(tmp_path))
     assert _gaps(record, "geospatial") == [
-        "geospatial: stream seismic_get_summary_feed maps onto 'Dragon', which the geospatial ontology does not declare"
+        "geospatial: stream demo_list_incidents maps onto 'Dragon', which the geospatial ontology does not declare"
     ]
     assert "geospatial" in record["missing"]
     assert record["geospatial"]["unresolved"] == ["Dragon"]
@@ -289,7 +316,8 @@ def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> No
     unmapped = _connector(tmp_path / "c" / "demo-mcp")
     record = audit.audit_connector(unmapped, parents, geospatial=_geospatial(tmp_path))
     assert _gaps(record, "geospatial") == [
-        "geospatial: stream demo_list_incidents declares no ontology_class hint (the mapping contract maps every stream)"
+        "geospatial: stream demo_list_incidents declares no ontology_class hint (the mapping contract maps every stream)",
+        "geospatial: stream demo_close_incident declares no ontology_class hint (the mapping contract maps every stream)",
     ]
 
     # Without the option the part never fires: the audit's shape is unchanged.

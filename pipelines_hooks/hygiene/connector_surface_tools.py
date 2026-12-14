@@ -64,6 +64,7 @@ class Surface:
     own_knobs: list[str] = field(default_factory=list)
     api_class: str | None = None
     tool_prefix: str | None = None
+    source_tools: list[str] = field(default_factory=list)
     classes: dict[str, tuple[list[str], list[str]]] = field(default_factory=dict)
 
 
@@ -130,6 +131,9 @@ def _scan_call(node: ast.Call, rel: str, surface: Surface) -> None:
             surface.tool_prefix = prefix.value
     if name == "source_meta":
         surface.resources.append(f"source_meta ({rel})")
+        declared = keywords.get("tool")
+        if isinstance(declared, ast.Constant) and isinstance(declared.value, str):
+            surface.source_tools.append(declared.value)
     flag = keywords.get("action_dispatch")
     if isinstance(flag, ast.Constant) and flag.value is True:
         surface.action_dispatch.append(rel)
@@ -163,11 +167,17 @@ _SUFFIXES = ("-mcp", "-agent", "-api", "-server")
 def tool_names(surface: Surface, connector: str) -> list[str]:
     """The tool names the package serves, as far as a static read can tell.
 
-    Decorated tools keep their names. Derived tools are ``<prefix>_<method>`` for
-    each public method of the declared client class and its package bases.
+    Decorated tools keep their names. A derived surface serves the tool names its
+    ``source_meta(...)`` declarations carry — the served names the SDK conformance
+    checks against the registered tools, so the condensed standard names every
+    served tool in the source declarations. Only a derived surface whose sources
+    declare no tool keeps the ``<prefix>_<method>`` read of the declared client
+    class and its package bases.
     """
     names = set(surface.decorated_tools)
-    if surface.api_class:
+    if surface.source_tools and surface.derived_tools:
+        names.update(surface.source_tools)
+    elif surface.api_class:
         prefix = surface.tool_prefix
         if prefix is None:
             prefix = connector
@@ -201,6 +211,7 @@ def scan(sources: Iterable[Path], root: Path) -> Surface:
     surface.resources.sort()
     surface.action_dispatch.sort()
     surface.undeclared.sort()
+    surface.source_tools = sorted(set(surface.source_tools))
     surface.own_knobs = sorted(set(surface.own_knobs))
     return surface
 

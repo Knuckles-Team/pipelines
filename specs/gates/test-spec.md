@@ -73,7 +73,7 @@ These checks prove static AST behavior, not dynamic runtime isolation.
 | Row | Test |
 |---|---|
 | `PIPE-GATES-R014.1` | `tests/hooks/test_connector_surface.py::test_complete_connector_has_no_gaps` |
-| `PIPE-GATES-R014.2` | `tests/hooks/test_connector_surface.py::test_routed_tools_are_the_standard_shape_and_action_dispatch_is_a_gap`, `tests/hooks/test_connector_surface.py::test_no_tools_and_no_resources_are_gaps` |
+| `PIPE-GATES-R014.2` | `tests/hooks/test_connector_surface.py::test_routed_tools_are_the_standard_shape_and_action_dispatch_is_a_gap`, `tests/hooks/test_connector_surface.py::test_no_tools_and_no_resources_are_gaps`, `tests/hooks/test_connector_surface.py::test_a_derived_surface_serves_the_tool_names_its_sources_declare` |
 | `PIPE-GATES-R014.3` | `tests/hooks/test_connector_surface.py::test_prompts_must_be_complete_agent_definitions`, `tests/hooks/test_connector_surface.py::test_a_connector_needs_an_operator_prompt`, `tests/hooks/test_connector_surface.py::test_every_business_role_needs_a_business_role_prompt` |
 | `PIPE-GATES-R014.4` | `tests/hooks/test_connector_surface.py::test_orphans_and_imports_of_core_are_ontology_gaps`, `tests/hooks/test_connector_surface.py::test_without_parent_files_the_core_namespace_is_the_parent` |
 | `PIPE-GATES-R014.5` | `tests/hooks/test_connector_surface.py::test_missing_contract_parts_are_gaps`, `tests/hooks/test_connector_surface.py::test_no_declarations_lists_every_missing_part_and_tool` |
