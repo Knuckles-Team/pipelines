@@ -414,3 +414,18 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T496 PIPE-PAGES-R068.2 Every beat is measured from the synthesized voice, and the scene paints as a pure function of time. Bind spans, the seeded bed and the template purity to their tests.
 - [ ] T497 PIPE-PAGES-R068.3 The Pages deploy renders the video only when the caller opts in, and the rendered video rides the Pages artifact. Bind the input, the gating and the caches to the contract tests.
 - [x] T498 PIPE-PAGES-R020.69 The browser check launches under a scrubbed allowlist environment on any host. Bind the scrub case to the bounded test in `tests/hooks/test_image_theme.py`.
+- [ ] T499 PIPE-PAGES-R069 Every Pages site carries one shared front-door navigation, and Canopy and the repository sites link to each other (rollup).
+- [ ] T500 PIPE-PAGES-R069.1 Render the shared seven-link top navigation in the theme from the theme configuration. Bind the render test.
+- [ ] T501 PIPE-PAGES-R069.2 Honour #repo=<name> in the explorer route grammar: open the repository part. Bind the route test.
+- [ ] T502 PIPE-PAGES-R069.3 Show the Pages and GitHub links of the repository in the panel header of every repository part. Bind the panel test.
+- [ ] T503 PIPE-PAGES-R069.4 Feed the navigation the calling repository's slug from the Pages job. Bind the workflow test.
+- [ ] T504 PIPE-PAGES-R069.5 Build repository links only from the scan slugs; refuse a repository outside the scan set. Bind the refusal test.
+- [ ] T505 PIPE-PAGES-R069.6 Add the offline link check over the theme, the theme configuration, the built page and its llms.txt. Bind the check.
+- [ ] T506 PIPE-PAGES-R069.7 Bind the browser proof of the deep link and the panel links, and the theme navigation render test.
+- [ ] T507 PIPE-PAGES-R070 Every repository README opens with one front-door header line (rollup).
+- [ ] T508 PIPE-PAGES-R070.1 Write reference/readme-front-door.md: the one-line header, the three pointers, the placement and the regeneration command. Bind the standard test.
+- [ ] T509 PIPE-PAGES-R070.2 Add pipelines_hooks/docs/front_door_header.py: the gate that requires the three pointers in the README header line. Bind each refusal to its test.
+- [ ] T510 PIPE-PAGES-R070.3 Register front-door-header in the CLI mapping, the published hook catalogue and the README example. Bind the catalogue test.
+- [ ] T511 PIPE-PAGES-R070.4 Refuse an unknown or ambiguous repository identity with exit 2. Bind the refusal test.
+- [ ] T512 PIPE-PAGES-R070.5 Emit the header line, the resolved destinations and each missing pointer in the gate result. Bind the evidence test.
+- [ ] T513 PIPE-PAGES-R070.6 Bind the CLI subprocess test of pipelines-hook front-door-header on a generated README fixture.
