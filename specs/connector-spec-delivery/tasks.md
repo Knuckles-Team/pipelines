@@ -496,3 +496,6 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T469 [US1] PIPE-CONNSPEC-R194 Add the two rule sections to the connector standard reference and bind the standard test.
 - [ ] T470 [US1] PIPE-CONNSPEC-R195 Add the overlap search section (fewest connectors wins) to the connector standard reference and bind the standard test.
 - [ ] T471 [US1] PIPE-CONNSPEC-R196 Bind the duplicate-ID refusal to `tests/hooks/test_spec_decomposition.py::test_duplicate_id_in_requirements_fires` and the clean pass to `::test_clean_spec_passes`.
+- [ ] T472 [US1] PIPE-CONNSPEC-R197 State the fewest-connectors rule, the overlap test and the hard-cutover merge procedure in the Connectors row and a `## Connector consolidation` section of `reference/ecosystem-boundaries.md`, and bind the standard test.
+- [ ] T473 [US1] PIPE-CONNSPEC-R198 Add the `## Merging overlapping connectors` section (hard cutover, RETIRED rows with pointers) to `reference/connector-surface.md` and bind the standard test.
+- [ ] T474 [US1] PIPE-CONNSPEC-R199 Add the Overlap check refusal to the spec-standard gate (`pipelines_hooks/specs/overlap_check.py`) and bind its tests.
