@@ -182,6 +182,8 @@ def test_pipeline_checkout_includes_the_split_readiness_package() -> None:
     assert checkout["with"]["sparse-checkout"].splitlines() == [
         "scripts/__init__.py",
         "scripts/pages_readiness.py",
+        "scripts/pages_tokens.py",
+        "scripts/pages-tokens.lock.json",
         "scripts/render_repo_video.py",
         "scripts/spec_dashboard.py",
         "scripts/spec_dashboard_render.py",
@@ -471,3 +473,36 @@ def test_video_render_pins_and_caches_its_heavy_inputs() -> None:
     assert cache == 2  # the voice model and the Chromium build both cache
     assert "~/.cache/oc-video-models" in text
     assert "~/.cache/ms-playwright" in text
+
+
+@pytest.mark.spec("PIPE-PAGES-R071.4")
+def test_sparse_checkout_carries_the_token_resolver_and_its_lock() -> None:
+    """Both generated Pages surfaces resolve the theme from the pinned package.
+
+    The dashboard and the explorer build from the sparse ``.pipeline-contract``
+    checkout, so the resolver and the lock beside it must travel with it: the
+    lock path is module-relative, the two consumers import the resolver, and
+    the build steps run from that checkout.
+    """
+    from scripts import pages_tokens
+
+    root = Path(__file__).parents[1]
+    document = _workflow()["document"]
+    checkout = next(
+        step for step in document["jobs"]["deploy"]["steps"] if step.get("name") == "Checkout pipeline-owned scripts"
+    )
+    declared = checkout["with"]["sparse-checkout"].splitlines()
+    assert "scripts/pages_tokens.py" in declared
+    assert "scripts/pages-tokens.lock.json" in declared
+    # The lock is resolved next to the resolver, never from the working directory.
+    assert pages_tokens.LOCK_PATH.name == "pages-tokens.lock.json"
+    assert pages_tokens.LOCK_PATH.parent == Path(pages_tokens.__file__).resolve().parent
+    # Both consumers import the resolver: the dashboard bare, the explorer packaged.
+    render = (root / "scripts/spec_dashboard_render.py").read_text(encoding="utf-8")
+    assert "from pages_tokens import token_css" in render
+    builder = (root / "scripts/architecture_explorer/build.py").read_text(encoding="utf-8")
+    assert "from ..pages_tokens import explorer_theme_css" in builder
+    # The build steps run from the sparse checkout.
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "python .pipeline-contract/scripts/spec_dashboard.py" in text
+    assert "python .pipeline-contract/scripts/architecture_explorer/build.py --mode github" in text

@@ -167,6 +167,8 @@ jobs:
           sparse-checkout: |
             scripts/__init__.py
             scripts/pages_readiness.py
+            scripts/pages_tokens.py
+            scripts/pages-tokens.lock.json
             scripts/render_repo_video.py
             scripts/spec_dashboard.py
             scripts/spec_dashboard_render.py
