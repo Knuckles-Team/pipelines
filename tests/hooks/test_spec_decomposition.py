@@ -20,6 +20,7 @@ def test_clean_spec_passes(repo: Repo) -> None:
     assert repo.run("spec-decomposition") == 0
 
 
+# spec: PIPE-CONNSPEC-R196
 def test_duplicate_id_in_requirements_fires(repo: Repo) -> None:
     _clean(repo)
     repo.commit({"specs/foo/requirements.md": REQ_CLEAN + "| `FOO-001` | **Root again.** Dup row. | Verified. |\n"})
