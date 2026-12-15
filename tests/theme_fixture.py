@@ -9,6 +9,7 @@ real pinned download lives only in CI (see ``scripts/pages_tokens.py``).
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
 import io
 import json
@@ -107,18 +108,25 @@ def tarball(
     *,
     members: tuple[str, ...] = ("tokens.css", "tokens.json"),
 ) -> bytes:
-    """A gzipped tarball shaped like the registry package, built in test."""
+    """A gzipped tarball shaped like the registry package, built in test.
+
+    Deterministic (zeroed gzip and member timestamps): two builds of the
+    fixture are byte-identical, so an integrity pinned in one test verifies
+    the payload another test built.
+    """
     buffer = io.BytesIO()
     payloads = {
         "tokens.css": css.encode("utf-8"),
         "tokens.json": json.dumps(tokens if tokens is not None else FIXTURE_TOKENS).encode("utf-8"),
     }
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        for member in members:
-            data = payloads[member]
-            info = tarfile.TarInfo(f"package/{member}")
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
+    with gzip.GzipFile(fileobj=buffer, mode="wb", mtime=0) as gzipped:
+        with tarfile.open(fileobj=gzipped, mode="w") as archive:
+            for member in members:
+                data = payloads[member]
+                info = tarfile.TarInfo(f"package/{member}")
+                info.size = len(data)
+                info.mtime = 0
+                archive.addfile(info, io.BytesIO(data))
     return buffer.getvalue()
 
 

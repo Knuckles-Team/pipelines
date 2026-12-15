@@ -4,6 +4,10 @@ import html
 import re
 from urllib.parse import quote
 
+# The inventory table's columns, in order; each cell carries its label so the
+# phone card layout can caption every value (PIPE-PAGES-R071.2).
+INVENTORY_COLUMNS = ("ID / source", "Kind", "Parent", "State", "Commit / test evidence")
+
 
 def safe_link(url, label):
     if not str(url).startswith("https://github.com/"):
@@ -36,7 +40,10 @@ def inventory_rows(snapshot):
             '<tr id="req-'
             + quote(item["id"], safe="")
             + '">'
-            + "".join("<td>" + cell + "</td>" for cell in cells)
+            + "".join(
+                f'<td data-col="{label}">' + cell + "</td>"
+                for label, cell in zip(INVENTORY_COLUMNS, cells)
+            )
             + "</tr>"
         )
     return "".join(rows)
@@ -48,7 +55,9 @@ def inventory_panel(snapshot):
         "<p>Each status file gives one spec row. Each requirement gives one more row. "
         "A record without a valid state shows INVALID. Expand a Definition to read the canonical requirement and verification text.</p>"
         f'<details open><summary>All documented records <span class="mono">({count} rows)</span></summary>'
-        '<div class="scroll"><table class="inventory"><thead><tr><th>ID / source</th><th>Kind</th><th>Parent</th><th>State</th><th>Commit / test evidence</th></tr></thead><tbody>'
+        '<div class="scroll"><table class="inventory"><thead><tr>'
+        + "".join(f"<th>{label}</th>" for label in INVENTORY_COLUMNS)
+        + "</tr></thead><tbody>"
         + inventory_rows(snapshot)
         + "</tbody></table></div></details>"
     )

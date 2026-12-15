@@ -4,6 +4,7 @@ import html
 from pathlib import PurePosixPath
 
 if __package__:
+    from .pages_tokens import token_css
     from .spec_dashboard_records import blob_link, github_sections, inventory_panel, safe_link
     from .spec_dashboard_panels import definitions_panel, distribution, specs_panel, states_panel
     from .spec_dashboard_architecture import architecture_panel, relationships_panel
@@ -11,6 +12,7 @@ if __package__:
     from .spec_dashboard_structure import structure_panel
     from .spec_dashboard_style import STYLE, panel, zones
 else:
+    from pages_tokens import token_css
     from spec_dashboard_records import blob_link, github_sections, inventory_panel, safe_link
     from spec_dashboard_panels import definitions_panel, distribution, specs_panel, states_panel
     from spec_dashboard_architecture import architecture_panel, relationships_panel
@@ -118,7 +120,9 @@ def render(snapshot):
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<meta name="color-scheme" content="light dark"><title>{title}</title>{STYLE}</head><body>'
+        f'<meta name="color-scheme" content="light dark"><title>{title}</title>'
+        f"<style>{token_css()}</style>"
+        f"{STYLE}</head><body>"
         + skip_link()
         + site_nav(snapshot["repository"])
         + f'<div class="frame">{zones()}<main id="main" class="sheet">'

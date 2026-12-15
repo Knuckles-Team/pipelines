@@ -34,3 +34,36 @@ def _no_ambient_git_routing(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     for key in ROUTING:
         monkeypatch.delenv(key, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _pinned_token_package(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Serve the fabricated design-token package: no suite run reaches a registry.
+
+    Both Pages generators resolve the pinned package through
+    ``scripts.pages_tokens`` (the dashboard renderer and the explorer build).
+    The seam swaps two things and nothing else: the download serves the
+    fabricated tarball, and the committed lock's integrity is re-pinned to
+    that payload, so the resolver runs end to end — lock shape, constant-time
+    verification, extraction, the fleet theme contract and the Canopy
+    derivation — with its real code paths. A lock the test points elsewhere
+    at is read and validated untouched. The real download is proved by the
+    Pages workflows, not here.
+    """
+    from pathlib import Path
+
+    from scripts import pages_tokens
+    from tests import theme_fixture
+
+    real_load_lock = pages_tokens.load_lock
+    payload = theme_fixture.tarball()
+    fixture_lock = theme_fixture.lock(payload)
+
+    def load(path: Path = pages_tokens.LOCK_PATH) -> dict:
+        lock = real_load_lock(path)
+        if Path(path) == pages_tokens.LOCK_PATH:
+            lock = {**lock, "integrity": fixture_lock["integrity"]}
+        return lock
+
+    monkeypatch.setattr(pages_tokens, "fetch_payload", lambda pin, **kwargs: payload)
+    monkeypatch.setattr(pages_tokens, "load_lock", load)

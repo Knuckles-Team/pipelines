@@ -28,7 +28,7 @@ def snapshot(*states):
 @pytest.mark.spec("PIPE-PAGES-R017.1")
 def test_legend_has_three_states():
     legend = definitions_panel()
-    assert re.findall(r'<td class="mono">([A-Z_]+)</td>', legend) == ["SPECIFIED", "LANDED", "VERIFIED"]
+    assert re.findall(r'<td class="mono" data-col="State">([A-Z_]+)</td>', legend) == ["SPECIFIED", "LANDED", "VERIFIED"]
     assert "ACCEPTED" not in legend and "CLOSED" not in legend
 
 

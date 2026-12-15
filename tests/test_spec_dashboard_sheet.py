@@ -58,7 +58,7 @@ def test_states_use_glyph_and_word_not_colour_alone():
 def test_spec_table_counts_landed_and_done_from_requirements():
     rows = specs_panel(snapshot(), lambda item, label: label)
     assert "S-1" in rows and "Spec one" in rows
-    assert '<td class="n">2</td><td class="n">1/2</td><td class="n">1</td>' in rows
+    assert '<td class="n" data-col="Req.">2</td><td class="n" data-col="Landed">1/2</td><td class="n" data-col="Done">1</td>' in rows
     assert specs_panel({"records": []}, None) == "<p>No documented records.</p>"
 
 
@@ -92,6 +92,6 @@ def test_package_labels_keep_readable_size_inside_local_scroll():
     page = render(snapshot())
     assert '<div class="scroll"><svg class="package-diagram"' in page
     assert ".package-diagram{min-width:680px}" in page
-    assert ".package-diagram text{font-size:13px}" in page
+    assert ".package-diagram text{font-size:var(--text-ui)}" in page
     assert ".scroll{max-width:100%;overflow-x:auto}" in page
     assert "overflow-x:hidden" not in page

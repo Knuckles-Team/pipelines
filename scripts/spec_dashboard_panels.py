@@ -71,7 +71,10 @@ def states_panel(records):
 
 
 def definitions_panel(records=()):
-    rows = [f'<tr><td class="mono">{name}</td><td>{html.escape(text)}</td></tr>' for name, _, text in DEFINITIONS]
+    rows = [
+        f'<tr><td class="mono" data-col="State">{name}</td><td data-col="Definition">{html.escape(text)}</td></tr>'
+        for name, _, text in DEFINITIONS
+    ]
     return (
         '<div class="scroll"><table class="legend"><thead><tr><th>State</th><th>Definition</th></tr></thead>'
         "<tbody>" + "".join(rows) + '</tbody></table></div><div class="note">'
@@ -86,9 +89,9 @@ def spec_row(spec, children, link, *, repo=""):
     state = mark(True, spec["delivery_state"]) if spec["done"] else html.escape(spec["delivery_state"])
     cell = code_links(spec.get("code_refs", []))
     return (
-        f'<tr id="spec-{html.escape(spec["id"])}"><td><span class="mono">{link(spec, spec["id"])}</span><small>{html.escape(spec["title"])}</small></td>'
-        f'<td class="n">{len(children)}</td><td class="n">{landed}/{len(children)}</td>'
-        f'<td class="n">{done}</td><td class="mono">{state}</td><td>{cell}</td></tr>'
+        f'<tr id="spec-{html.escape(spec["id"])}"><td data-col="Spec / title"><span class="mono">{link(spec, spec["id"])}</span><small>{html.escape(spec["title"])}</small></td>'
+        f'<td class="n" data-col="Req.">{len(children)}</td><td class="n" data-col="Landed">{landed}/{len(children)}</td>'
+        f'<td class="n" data-col="Done">{done}</td><td class="mono" data-col="Spec state">{state}</td><td data-col="Code references">{cell}</td></tr>'
     )
 
 
