@@ -29,6 +29,7 @@ def test_stubs_fires_on_an_empty_body_and_a_deferred_work_comment(repo: Repo) ->
     assert repo.run("stubs") == 1
 
 
+# spec: PIPE-GATES-R120
 def test_swallowed_errors_fires_on_an_added_silent_handler_and_accepts_logged_cause(repo: Repo) -> None:
     logged = "import logging\nlog = logging.getLogger(__name__)\n\n\ndef f():\n    try:\n        return 1\n    except OSError as exc:\n        log.warning('failed: %s', exc)\n"
     repo.commit({"pkg/io.py": logged})
@@ -37,11 +38,13 @@ def test_swallowed_errors_fires_on_an_added_silent_handler_and_accepts_logged_ca
     assert repo.run("swallowed-errors") == 1
 
 
+# spec: PIPE-GATES-R120
 def test_swallowed_errors_holds_bare_except_at_an_absolute_zero(repo: Repo) -> None:
     repo.commit({"pkg/bare.py": "def f():\n    try:\n        return 1\n    except:\n        raise\n"})
     assert repo.run("swallowed-errors") == 1
 
 
+# spec: PIPE-GATES-R121
 def test_event_loop_blocking_fires_on_time_sleep_and_accepts_a_thread_hop(repo: Repo) -> None:
     hopped = "import asyncio\n\n\nasync def f(path):\n    def read():\n        return open(path).read()\n    return await asyncio.to_thread(read)\n"
     repo.commit({"pkg/aio.py": hopped})

@@ -63,6 +63,7 @@ def test_sprawl_fires_on_clones_artifacts_and_merge_markers_but_not_quoted_marke
     assert repo.run("sprawl") == 1
 
 
+# spec: PIPE-GATES-R122
 def test_patch_safety_fires_while_a_parked_patch_holds_live_work(repo: Repo, tmp_path: Path) -> None:
     repo.write("pkg/__init__.py", '"""Fixture package, edited."""\n')
     patches = tmp_path / "cache"

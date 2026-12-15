@@ -343,3 +343,6 @@
 - [ ] T348 [US1] PIPE-GATES-R046.1.1 Retry transient index reads with bounded exponential backoff and bind the fake-HTTP tests.
 - [ ] T349 [US1] PIPE-GATES-R046.1.2 Add the per-repository resume checkpoint beside the index and bind the rerun test.
 - [ ] T350 [US1] PIPE-GATES-R014.17 The static declaration reader follows the package's aggregator imports, refuses cycles, star imports, unresolvable names, missing modules and dynamic construction at their module and line, and the bound tests prove the single-file, aggregator, stray-module and refusal behaviour.
+- [x] T351 [US1] PIPE-GATES-R120 File the swallowed-errors gate row (diff-scoped cause-dropping refusal with the bare-except absolute zero) and bind its two tests.
+- [x] T352 [US1] PIPE-GATES-R121 File the event-loop-blocking gate row (no blocking call added in async code without a thread hop, with the time.sleep absolute zero) and bind its test.
+- [x] T353 [US1] PIPE-GATES-R122 File the patch-safety gate row (live unapplied work parked in the patch cache fails the run and is never destroyed) and bind its test.
