@@ -15,6 +15,10 @@ links in running text are reading material, and the surface's controls are
 what the phone contract sizes. Elements outside the viewport horizontally
 (an off-screen skip link) and hit areas inside the SVG diagram are not
 controls either.
+
+The Canopy build needs the pinned layout engine, so the test carries the
+same layout skip the explorer tests use; the visual validation workflow
+installs the engine, runs this module and retains the pixels as artifacts.
 """
 
 from __future__ import annotations
@@ -129,6 +133,11 @@ def _chrome() -> str | None:
 
 _CHROME = _chrome()
 
+_NEEDS_LAYOUT = pytest.mark.skipif(
+    shutil.which("node") is None or not (ROOT / "scripts/architecture_explorer/node_modules/elkjs").exists(),
+    reason="layout engine not installed",
+)
+
 
 def _dashboard_page(directory: Path, monkeypatch) -> Path:
     """The dashboard built through its ``main()`` entry point, offline."""
@@ -155,9 +164,12 @@ def _dashboard_page(directory: Path, monkeypatch) -> Path:
         json.dumps({"version": 1, "sources": [{"glob": "specs/*/status.json"}]}), encoding="utf-8"
     )
     directory.mkdir(parents=True, exist_ok=True)
-    assert spec_dashboard.main(
-        ["--root", str(root), "--config", "cfg.json", "--output", "site", "--repository", "fixture/repo"]
-    ) == 0
+    assert (
+        spec_dashboard.main(
+            ["--root", str(root), "--config", "cfg.json", "--output", "site", "--repository", "fixture/repo"]
+        )
+        == 0
+    )
     return root / "site" / "index.html"
 
 
@@ -273,6 +285,7 @@ def _meta_px(meta: str) -> float:
 
 # spec: PIPE-PAGES-R071.6
 @pytest.mark.skipif(_CHROME is None, reason="no headless Chrome available")
+@_NEEDS_LAYOUT
 def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch):
     dash = _dashboard_page(tmp_path / "dashboard", monkeypatch)
     canopy = _canopy_page(tmp_path / "canopy", monkeypatch)
@@ -339,3 +352,13 @@ def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch
 # spec: PIPE-PAGES-R071.6
 def test_screenshots_stay_out_of_the_repository():
     assert "build/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
+
+
+# spec: PIPE-PAGES-R071.6
+def test_the_visual_workflow_runs_the_proof_and_retains_its_pixels():
+    """The screenshots are CI artifacts: the visual workflow runs the proof
+    (with the layout engine installed) and keeps the pixels, never the tree."""
+    workflow = (ROOT / ".github/workflows/architecture_visual.yml").read_text(encoding="utf-8")
+    assert "tests/test_pages_theme_render.py" in workflow
+    assert "path: build/render-shots/" in workflow
+    assert "npm ci --prefix scripts/architecture_explorer" in workflow
