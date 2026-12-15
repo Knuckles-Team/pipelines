@@ -434,3 +434,9 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T514 PIPE-PAGES-R071.3 Add `scripts/video_digest.py` with `compute_digest` and `check`; the digest is the SHA-256 of the canonical JSON of the two scene sources.
 - [ ] T517 PIPE-PAGES-R071.4 Wire the digest check into the release procedure in `reference/video-hosting.md`; the CLI prints the digest and exits non-zero on a refusal.
 - [ ] T518 PIPE-PAGES-R071.5 Add the CLI pass and refusal tests to `tests/test_video_hosting.py`.
+- [ ] T519 [US1] PIPE-PAGES-R072.1 Add the pinned token resolver module and its lock, with the dark-block re-expression.
+- [ ] T520 [US1] PIPE-PAGES-R072.2 Render the spec-delivery dashboard from the shared theme: emitted token block, variable-only stylesheet, card tables, fluid width and touch targets.
+- [ ] T521 [US1] PIPE-PAGES-R072.3 Render Canopy from the shared theme: emitted token block plus the derived concrete palette, and a template free of colour literals.
+- [ ] T522 [US1] PIPE-PAGES-R072.4 Extend the Pages workflow sparse checkout with the resolver and its lock.
+- [ ] T523 [US1] PIPE-PAGES-R072.5 Refuse an unpinned or tampered package in the resolver, with the bound refusal tests.
+- [ ] T524 [US1] PIPE-PAGES-R072.6 Bind the browser render proofs for the dashboard and Canopy at every viewport.
