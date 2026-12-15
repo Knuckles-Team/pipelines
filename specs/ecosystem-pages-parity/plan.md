@@ -890,3 +890,18 @@ The fleet-scale alternative -- publishing lane-rendered MP4s as release
 assets -- is measured and argued in the video-pilot lane report for the
 orchestrator's decision. Bound tests: `tests/test_render_repo_video.py` and
 the three `repo_video` contracts in `tests/test_pages_pipeline_contract.py`.
+
+#### 2026-12-15 — the render-proof floors are per surface (PIPE-PAGES-R071.6)
+
+The row as first filed required one shared font floor ("no visible text below
+the token meta size") and one shared multi-column layout at 2560 for both
+generated surfaces. That over-specified the Canopy explorer: PIPE-PAGES-R071.3
+scopes Canopy to colour only, so its type scale is unchanged by this work and
+its smallest visible labels sit below the package meta size (0.75rem); and the
+explorer's wide layout is a drawing sheet beside the ledger panel, not a card
+grid. The amended row keeps every assertion and scopes each floor to what the
+surface declares: the dashboard is proved against the package meta size and its
+multi-column grid; Canopy against its smallest declared label size (10 px) and
+the sheet-plus-panel layout. No assertion was dropped; both surfaces still have
+to hold no horizontal overflow, resolving token variables, one column with at
+least 44 px touch targets at phone width, and width use at 2560.
