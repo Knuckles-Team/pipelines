@@ -217,3 +217,4 @@ commit).
 - [x] T143 [US1] PIPE-RELEASE-R034.3 The select job refuses a red tip and a batch older than one week of main.
 - [x] T144 [US1] PIPE-RELEASE-R034.4 The reusable release_train.yml workflow ships with the bump-on-green tag ordering.
 - [x] T145 [US1] PIPE-RELEASE-R034.5 The lane carries only the run's own token into every publish step.
+- [x] T146 [US1] PIPE-RELEASE-R035 File the desktop release workflow row (contract bootstrap for an external caller) and bind its four contract tests.

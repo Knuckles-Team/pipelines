@@ -14,6 +14,7 @@ WORKFLOW = ROOT / ".github/workflows/desktop_release_pipeline.yml"
 SETUP_ACTION = ROOT / ".github/actions/setup-python-uv/action.yml"
 
 
+# spec: PIPE-RELEASE-R035
 def test_desktop_workflow_bootstraps_contract_for_an_external_caller(tmp_path: Path) -> None:
     caller = external_caller(
         tmp_path,
@@ -42,18 +43,21 @@ def test_desktop_workflow_bootstraps_contract_for_an_external_caller(tmp_path: P
                 assert (caller / action[2:]).exists()
 
 
+# spec: PIPE-RELEASE-R035
 def test_desktop_setup_binds_caller_and_contract_commits() -> None:
     text = SETUP_ACTION.read_text(encoding="utf-8")
 
     assert "./.pipeline-contract/.github/actions/checkout-verified-source" in text
 
 
+# spec: PIPE-RELEASE-R035
 def test_windows_installer_compiles_the_packaging_script() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     assert '"/DMyAppVersion=$VERSION" packaging\\windows\\setup.iss' in text
     assert " setup.iss" not in text.replace("packaging\\windows\\setup.iss", "")
 
 
+# spec: PIPE-RELEASE-R035
 def test_source_checkout_keeps_the_contract_checkout() -> None:
     """actions/checkout empties a fresh workspace, so the contract is parked around it."""
     action = ROOT / ".github/actions/checkout-verified-source/action.yml"
