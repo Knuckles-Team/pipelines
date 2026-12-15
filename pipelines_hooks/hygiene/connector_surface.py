@@ -10,7 +10,9 @@ Each record lists its gaps under the part they belong to:
 
 * ``entry-points``: one ``scion_sdk.connector`` entry point; no provider group
   the SDK replaced by convention and no plugin group outside the SDK namespace;
-* ``tools``: one typed tool per upstream operation, none routed by ``action``;
+* ``tools``: one typed tool per resource; a hand-written tool routed by
+  ``action`` or ``method`` is the preserved standard shape, and a registration
+  that passes ``action_dispatch=True`` is the retired per-operation mode;
 * ``resources``: at least one declared data resource;
 * ``prompts`` and ``skills``: packaged where the SDK serves them (a ``SKILL.md``
   inside a packaged skill folder is a file of that skill, not a stray skill);
@@ -54,6 +56,7 @@ from pathlib import Path
 from typing import Any
 
 from pipelines_hooks.connector import declaration as connector_declaration
+from pipelines_hooks.connector.served_tools import ServedSurface
 from pipelines_hooks.hygiene import connector_surface_contracts as contracts
 from pipelines_hooks.hygiene import connector_surface_prompts as prompts
 from pipelines_hooks.hygiene import connector_surface_tools as tools
@@ -455,25 +458,18 @@ def _linked_prompts(declared: contracts.Declared) -> set[str]:
     return named
 
 
-def _routes_action(declared: contracts.Declared, name: str) -> bool:
-    for entry in declared.upstream_tools:
-        schema = entry.get("input_schema")
-        if contracts.upstream_name(entry) == name and isinstance(schema, dict):
-            props = schema.get("properties")
-            return isinstance(props, dict) and bool(set(props) & tools.ROUTING_PARAMETERS)
-    return False
-
-
 def audit_connector(
     root: Path,
     parents: set[str] | None = None,
-    served: list[Any] | None = None,
+    served: ServedSurface | None = None,
     geospatial: set[str] | None = None,
 ) -> dict[str, Any]:
     """The surface record of the connector checkout at ``root``.
 
-    ``served`` holds the tools the built server registers (``served_tools``); when given they replace the
-    static tool read, so SDK-derived tools count and an ``action`` input property marks a routed tool.
+    ``served`` holds the tools the built server registers and the census it carries
+    (``served_tools.served_surface``); when given they replace the static tool read, so
+    SDK-derived tools count. A hand-written tool routed by ``action`` or ``method`` is the
+    preserved standard shape, not a gap.
     ``geospatial`` holds the class terms the geospatial ontology declares; when given, every stream's
     ``ontology_class`` hint is checked against them (the geospatial rollup part).
     """
@@ -491,11 +487,8 @@ def audit_connector(
     surface = tools.scan(sources, root)
     tool_names = tools.tool_names(surface, connector)
     if served is not None:
-        tool_names = sorted(t.name for t in served)
+        tool_names = sorted(t.name for t in served.tools)
         surface.decorated_tools, surface.derived_tools = tool_names, bool(tool_names)
-        surface.routed_tools = sorted(
-            f"{t.name} (served)" for t in served if set(t.properties) & tools.ROUTING_PARAMETERS
-        )
     reports = [ontology_report(p, root, parents) for p in content.ontologies]
     declared = _declared(pkg, reports)
     upstream = contracts.upstream_names(declared)
@@ -503,9 +496,6 @@ def audit_connector(
     # A proxy connector registers no tool offline: its declared upstream tools count as served.
     tool_names = sorted(set(tool_names) | set(upstream))
     surface.decorated_tools = sorted(set(surface.decorated_tools) | set(upstream))
-    surface.routed_tools = sorted(
-        {*surface.routed_tools, *(f"{n} (declared)" for n in upstream if _routes_action(declared, n))}
-    )
     counts = content.counts()
     skill_names = [p.parent.name for p in content.skills]
     known = prompts.Known(
@@ -559,7 +549,6 @@ def audit_connector(
             "names": tool_names,
             "decorated": len(surface.decorated_tools),
             "derived": surface.derived_tools,
-            "routed": surface.routed_tools,
             "source": "served" if served is not None else "static",
             "upstream": upstream,
         },

@@ -63,7 +63,10 @@ class Api(ApiBase):
 """
 
 SOURCES = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="demo_list_incidents", source_id="incidents", record_type="Incident")]
+SOURCES = [
+    source_meta(tool="demo_list_incidents", source_id="incidents", record_type="Incident"),
+    source_meta(tool="demo_close_incident", source_id="closed_incidents", record_type="Incident"),
+]
 """
 
 CONTRACTS = """from scion_sdk.surface_contracts import BusinessRole, DataLocation, Refusal, SurfaceLink, ToolStep, ToolUseContract
@@ -161,15 +164,16 @@ def test_complete_connector_has_no_gaps(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-GATES-R014.2")
-def test_action_routed_tools_and_action_dispatch_are_gaps(tmp_path: Path) -> None:
+def test_routed_tools_are_the_standard_shape_and_action_dispatch_is_a_gap(tmp_path: Path) -> None:
     server = (
         "@mcp.tool(tags={'x'})\nasync def demo_incidents(action: str, params_json: str = '{}'): ...\n"
+        "@mcp.tool()\nasync def demo_page(method: str, page_id: str = ''): ...\n"
         "register_tool_surface(mcp, action_dispatch=True)\n"
     )
     record = audit.audit_connector(_connector(tmp_path / "demo-mcp", mcp_server__py=server), _parents(tmp_path))
     tools = _gaps(record, "tools")
-    assert "tools: action-routed tool demo_incidents (demo_mcp/mcp_server.py)" in tools
-    assert "tools: action_dispatch=True in demo_mcp/mcp_server.py" in tools
+    assert tools == ["tools: action_dispatch=True in demo_mcp/mcp_server.py"]
+    assert "routed" not in record["tools"]
 
 
 @pytest.mark.spec("PIPE-GATES-R014.2")
@@ -181,6 +185,30 @@ def test_no_tools_and_no_resources_are_gaps(tmp_path: Path) -> None:
     assert _gaps(record, "tools")[0].startswith("tools: no tool registered")
     assert _gaps(record, "resources")[0].startswith("resources: no data resource")
     assert _gaps(record, "served")
+
+
+@pytest.mark.spec("PIPE-GATES-R014.2")
+def test_a_derived_surface_serves_the_tool_names_its_sources_declare(tmp_path: Path) -> None:
+    parents = _parents(tmp_path)
+    root = _connector(tmp_path / "demo-mcp")
+    sources = root / "demo_mcp" / "connector_sources.py"
+    sources.write_text(
+        "from scion_sdk.ingest.live_declaration import source_meta\n"
+        'SOURCES = [source_meta(tool="demo_incidents", source_id="incidents", record_type="Incident")]\n'
+    )
+    record = audit.audit_connector(root, parents)
+    # The condensed read: the served names are the source declarations' tool names,
+    # never the client's method names; the contracts and the links answer to them.
+    assert record["tools"]["names"] == ["demo_incidents"]
+    assert "contracts: 1 tool(s) with no tool-use contract: demo_incidents" in record["gaps"]
+    assert "links: 1 tool(s) no skill or prompt links: demo_incidents" in record["gaps"]
+    # A derived surface whose sources declare no tool keeps the method read.
+    sources.write_text(
+        "from scion_sdk.ingest.live_declaration import source_meta\n"
+        'SOURCES = [source_meta(source_id="incidents", record_type="Incident")]\n'
+    )
+    record = audit.audit_connector(root, parents)
+    assert record["tools"]["names"] == ["demo_close_incident", "demo_list_incidents"]
 
 
 @pytest.mark.spec("PIPE-GATES-R014.3")
@@ -248,11 +276,11 @@ GEOSPATIAL = """@prefix : <https://knuckles-team.github.io/ontology/core#> .
 """
 
 SOURCES_HINTED = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="EarthquakeEvent")]
+SOURCES = [source_meta(tool="demo_list_incidents", source_id="usgs", record_type="EarthquakeEvent", ontology_class="EarthquakeEvent")]
 """
 
 SOURCES_UNMAPPED = """from scion_sdk.ingest.live_declaration import source_meta
-SOURCES = [source_meta(tool="seismic_get_summary_feed", source_id="usgs", record_type="EarthquakeEvent", ontology_class="Dragon")]
+SOURCES = [source_meta(tool="demo_list_incidents", source_id="usgs", record_type="EarthquakeEvent", ontology_class="Dragon")]
 """
 
 
@@ -278,7 +306,7 @@ def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> No
     root = _connector(tmp_path / "b" / "demo-mcp", connector_sources__py=SOURCES_UNMAPPED)
     record = audit.audit_connector(root, parents, geospatial=_geospatial(tmp_path))
     assert _gaps(record, "geospatial") == [
-        "geospatial: stream seismic_get_summary_feed maps onto 'Dragon', which the geospatial ontology does not declare"
+        "geospatial: stream demo_list_incidents maps onto 'Dragon', which the geospatial ontology does not declare"
     ]
     assert "geospatial" in record["missing"]
     assert record["geospatial"]["unresolved"] == ["Dragon"]
@@ -288,7 +316,8 @@ def test_an_unresolved_or_missing_geospatial_hint_is_a_gap(tmp_path: Path) -> No
     unmapped = _connector(tmp_path / "c" / "demo-mcp")
     record = audit.audit_connector(unmapped, parents, geospatial=_geospatial(tmp_path))
     assert _gaps(record, "geospatial") == [
-        "geospatial: stream demo_list_incidents declares no ontology_class hint (the mapping contract maps every stream)"
+        "geospatial: stream demo_list_incidents declares no ontology_class hint (the mapping contract maps every stream)",
+        "geospatial: stream demo_close_incident declares no ontology_class hint (the mapping contract maps every stream)",
     ]
 
     # Without the option the part never fires: the audit's shape is unchanged.
@@ -521,10 +550,11 @@ def test_incomplete_data_location_is_a_gap(tmp_path: Path) -> None:
     ]
 
 
-def fake_python(tmp_path: Path, tools: list[dict]) -> Path:
-    """An interpreter stand-in that answers the served-tools probe with ``tools``."""
+def fake_python(tmp_path: Path, tools: list[dict], census: dict | None = None) -> Path:
+    """An interpreter stand-in that answers the served-tools probe with ``tools`` and ``census``."""
     script = tmp_path / "fake-python"
-    script.write_text(f"#!/bin/sh\necho '{served_tools.MARKER}{json.dumps(tools)}'\n")
+    payload = json.dumps({"tools": tools, "census": census or {}})
+    script.write_text(f"#!/bin/sh\necho '{served_tools.MARKER}{payload}'\n")
     script.chmod(0o755)
     return script
 
@@ -555,10 +585,10 @@ def test_the_surface_member_checks_the_served_tool_list(tmp_path: Path, monkeypa
     ]
     monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(fake_python(tmp_path, served)))
     root = _connector(tmp_path / "demo-mcp")
-    record = audit.audit_connector(root, served=served_tools.served_tools(root))
+    record = audit.audit_connector(root, served=served_tools.served_surface(root))
     assert record["tools"]["source"] == "served"
     assert record["tools"]["names"] == ["demo_close_incident", "demo_export", "demo_list_incidents", "demo_route"]
-    assert "tools: action-routed tool demo_route (served)" in record["gaps"]
+    assert _gaps(record, "tools") == []
     assert "contracts: 2 tool(s) with no tool-use contract: demo_export, demo_route" in record["gaps"]
 
 
@@ -569,7 +599,7 @@ def test_a_server_that_does_not_build_is_unavailable_not_empty(tmp_path: Path, m
     broken.chmod(0o755)
     monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(broken))
     with pytest.raises(Unavailable, match="did not build: ImportError: no scion_sdk"):
-        served_tools.served_tools(_connector(tmp_path / "demo-mcp"))
+        served_tools.served_surface(_connector(tmp_path / "demo-mcp"))
     monkeypatch.delenv("CI", raising=False)
     monkeypatch.chdir(tmp_path / "demo-mcp")
     assert standard._run("surface", surface, []) == 0
@@ -675,9 +705,9 @@ UPSTREAM_TOOLS = (
         "tools: upstream tool demo_list_incidents has no object input schema",
         "tools: upstream tool demo_list_incidents is declared twice",
         "tools: upstream tool demo_close_incident has no boolean destructive annotation",
-        "tools: action-routed tool demo_close_incident (declared)",
     ):
         assert expected in gaps
+    assert not any("action-routed" in g for g in gaps)
 
 
 @pytest.mark.spec("PIPE-GATES-R014.12")
@@ -738,13 +768,13 @@ def _content_only(root: Path, *, pyproject: str = CONTENT_ONLY_PYPROJECT, shapes
 @pytest.mark.spec("PIPE-GATES-R014.14")
 def test_a_content_only_connector_needs_skills_ontology_and_shapes_but_no_tool_surface(tmp_path: Path) -> None:
     root, parents = _content_only(tmp_path / "demo-skills"), _parents(tmp_path)
-    record = audit.audit_connector(root, parents, served=[])
+    record = audit.audit_connector(root, parents, served=served_tools.ServedSurface(tools=(), census={}))
     assert record["gaps"] == [] and record["complete"]
     assert record["profile"] == "content-only" and record["skills"] == ["demo-read"]
     (root / "demo_skills" / "ontology" / "shapes" / "demo.ttl").unlink()
     (root / "demo_skills" / "skills" / "demo-read" / "SKILL.md").unlink()
     (root / "demo_skills" / "ontology" / "demo.ttl").write_text(ORPHAN)
-    record = audit.audit_connector(root, parents, served=[])
+    record = audit.audit_connector(root, parents, served=served_tools.ServedSurface(tools=(), census={}))
     assert _gaps(record, "skills") == ["skills: no packaged skill (<package>/skills/<name>/SKILL.md)"]
     ontology = _gaps(record, "ontology")
     assert any("do not roll up to a core class: Widget" in g for g in ontology)
@@ -755,7 +785,7 @@ def test_a_content_only_connector_needs_skills_ontology_and_shapes_but_no_tool_s
 @pytest.mark.spec("PIPE-GATES-R014.14")
 def test_a_content_only_connector_that_serves_a_tool_is_a_gap(tmp_path: Path) -> None:
     root = _content_only(tmp_path / "demo-skills")
-    served = [served_tools.ServedTool("demo_list_incidents", ())]
+    served = served_tools.ServedSurface(tools=(served_tools.ServedTool("demo_list_incidents", ()),), census={})
     record = audit.audit_connector(root, _parents(tmp_path), served=served)
     assert _gaps(record, "tools") == [
         "tools: the content-only profile serves no tool, but 1 are registered: demo_list_incidents"
@@ -784,11 +814,11 @@ def test_vendored_paths_and_skill_folder_files_are_not_stray_skills(tmp_path: Pa
     template.mkdir(parents=True)
     (template / "SKILL.md").write_text(SKILL)
     parents = _parents(tmp_path)
-    record = audit.audit_connector(root, parents, served=[])
+    record = audit.audit_connector(root, parents, served=served_tools.ServedSurface(tools=(), census={}))
     assert record["stray_skills"] == ["demo_skills/upstream/kit/skills/kit-read/SKILL.md"]
     vendored = CONTENT_ONLY_PYPROJECT + 'vendored = ["demo_skills/upstream/"]\n'
     (root / "pyproject.toml").write_text(vendored)
-    record = audit.audit_connector(root, parents, served=[])
+    record = audit.audit_connector(root, parents, served=served_tools.ServedSurface(tools=(), census={}))
     assert record["stray_skills"] == [] and record["vendored"] == ["demo_skills/upstream"] and record["complete"]
 
 

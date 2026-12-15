@@ -12,7 +12,7 @@ from pipelines_hooks.cli import GATES, run_gate
 from pipelines_hooks.connector.served_tools import MARKER
 from pipelines_hooks.connector import api_parity, files, security
 from pipelines_hooks.connector import cli as connector_cli
-from pipelines_hooks.core.errors import CannotRun
+from pipelines_hooks.core.errors import CannotRun, Unavailable
 from tests.git_fixture_environment import fixture_git_environment
 
 PYPROJECT = '[project]\nname = "demo-mcp"\nversion = "1.2.3"\n'
@@ -281,13 +281,71 @@ def test_parity_counts_the_tools_the_built_server_registers(tmp_path: Path, monk
     result = api_parity.measure(root, (), served)
     assert result is not None and result["coverage"] == 100.0 and result["served"] == 4
     probe = tmp_path / "fake-python"
-    payload = json.dumps([{"name": n, "properties": []} for n in served[:2]])
+    payload = json.dumps({"tools": [{"name": n, "properties": []} for n in served[:2]], "census": {}})
     probe.write_text(f"#!/bin/sh\necho '{MARKER}{payload}'\n")
     probe.chmod(0o755)
     monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(probe))
     assert api_parity.main(["--root", str(root)]) == 0
     out = capsys.readouterr().out
     assert "2/4 API methods reach a tool: 50.0%" in out and "served tools: 2" in out and "get_c" in out
+
+
+@pytest.mark.spec("PIPE-VALIDATION-R001.12.1")
+@pytest.mark.spec("PIPE-CONNSPEC-R201")
+def test_parity_counts_the_tools_a_served_census_declares(tmp_path: Path, monkeypatch, capsys) -> None:
+    root = _repo(
+        tmp_path, PYPROJECT + '[project.entry-points."scion_sdk.connector"]\ndemo-mcp = "demo_mcp:connector"\n'
+    )
+    _write(root, "demo_mcp/api_client.py", CLIENT)  # no mcp_server.py: every tool is SDK-derived
+    served = ["demo_page", "demo_get_c", "demo_get_d"]
+    census = {
+        "demo_page": {
+            "resource": "page",
+            "methods": ["get"],
+            "actions": [],
+            "operations": [["GET", "/a", "get_a"], ["GET", "/b", "get_b"]],
+        }
+    }
+    result = api_parity.measure(root, (), served, census)
+    assert result is not None and result["coverage"] == 100.0 and result["served"] == 3
+    probe = tmp_path / "fake-python"
+    payload = json.dumps({"tools": [{"name": n, "properties": []} for n in served], "census": census})
+    probe.write_text(f"#!/bin/sh\necho '{MARKER}{payload}'\n")
+    probe.chmod(0o755)
+    monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(probe))
+    assert api_parity.main(["--root", str(root)]) == 0
+    out = capsys.readouterr().out
+    assert "4/4 API methods reach a tool: 100.0%" in out and "served tools: 3" in out
+
+
+@pytest.mark.spec("PIPE-VALIDATION-R001.12.1")
+@pytest.mark.spec("PIPE-CONNSPEC-R201")
+def test_parity_refuses_a_malformed_served_census(tmp_path: Path, monkeypatch) -> None:
+    root = _repo(
+        tmp_path, PYPROJECT + '[project.entry-points."scion_sdk.connector"]\ndemo-mcp = "demo_mcp:connector"\n'
+    )
+    _write(root, "demo_mcp/api_client.py", CLIENT)
+    entry = {"resource": "page", "methods": ["get"], "actions": [], "operations": [["GET", "/a", "get_a"]]}
+    probes = (
+        {"demo_get_a": {**entry, "resource": ""}},  # an entry whose resource is not a non-empty string
+        {"demo_get_a": {**entry, "operations": [["GET", "/a"]]}},  # operations that are not string triples
+        {"demo_get_a": {**entry, "methods": "get"}},  # a method enum that is not a list of strings
+        {"demo_missing": entry},  # a census key the server does not serve as a tool
+    )
+    probe = tmp_path / "fake-python"
+    for census in probes:
+        payload = json.dumps({"tools": [{"name": "demo_get_a", "properties": []}], "census": census})
+        probe.write_text(f"#!/bin/sh\necho '{MARKER}{payload}'\n")
+        probe.chmod(0o755)
+        monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(probe))
+        with pytest.raises(Unavailable, match="served-tools"):
+            api_parity.main(["--root", str(root)])
+    payload = json.dumps({"tools": [{"name": "demo_get_a", "properties": []}], "census": ["not", "a", "mapping"]})
+    probe.write_text(f"#!/bin/sh\necho '{MARKER}{payload}'\n")
+    probe.chmod(0o755)
+    monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(probe))
+    with pytest.raises(Unavailable, match="not a mapping"):
+        api_parity.main(["--root", str(root)])
 
 
 @pytest.mark.spec("PIPE-VALIDATION-R001.12")
