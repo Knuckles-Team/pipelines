@@ -7,7 +7,6 @@ observe the two emitted blocks on a fixture build and prove the derivation
 oracle — every mapped colour is a documented function of the package tokens.
 """
 
-from pathlib import Path
 import copy
 import re
 
@@ -57,8 +56,14 @@ def test_build_emits_the_token_block_and_a_derived_palette_without_literals() ->
     assert source.count(injected) == 1
     assert "/*__TOKENS__*/" not in source
     # Both blocks: the verified package theme and the derived Canopy palette.
-    assert f"/* {theme_fixture.PACKAGE} {theme_fixture.VERSION}: verified against the lock; do not edit by hand. */" in source
-    assert f"/* canopy palette derived from {theme_fixture.PACKAGE} {theme_fixture.VERSION}; do not edit by hand. */" in source
+    assert (
+        f"/* {theme_fixture.PACKAGE} {theme_fixture.VERSION}: verified against the lock; do not edit by hand. */"
+        in source
+    )
+    assert (
+        f"/* canopy palette derived from {theme_fixture.PACKAGE} {theme_fixture.VERSION}; do not edit by hand. */"
+        in source
+    )
     # The derived palette is concrete: the canvas and the waves consume it.
     palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
     for theme in ("light", "dark"):
@@ -105,7 +110,9 @@ def test_the_derived_palette_follows_the_package_tokens() -> None:
         assert halo[:3] == _package_colour("color", halo_source, theme) and halo[3] == 0.70
         # Ocean and waves mix the atmosphere family; nodes carry the glass fills.
         assert _channels(out["--ocean-top"])[:3] == _mix(
-            _package_colour("color", "atmosphere-light", theme), _package_colour("color", "glass-field-blue", theme), 0.5
+            _package_colour("color", "atmosphere-light", theme),
+            _package_colour("color", "glass-field-blue", theme),
+            0.5,
         )
         assert _channels(out["--wave-2b"])[:3] == _mix(
             _package_colour("color", "ring", theme), _package_colour("color", "glass-field-blue", theme), 0.5
@@ -125,7 +132,11 @@ def test_the_derived_palette_follows_the_package_tokens() -> None:
             if theme == "dark"
             else theme_fixture.FIXTURE_TOKENS["material"]["glass-secondary"]["$value"]
         )
-        ladder = {"reading": 0.76 if theme == "light" else 0.80, "control": 0.68 if theme == "light" else 0.65, "chrome": 0.60}
+        ladder = {
+            "reading": 0.76 if theme == "light" else 0.80,
+            "control": 0.68 if theme == "light" else 0.65,
+            "chrome": 0.60,
+        }
         for level, alpha in ladder.items():
             glass = _channels(out[f"--glass-{level}"])
             source_fill = {"reading": control, "control": chrome, "chrome": secondary}[level]
@@ -157,7 +168,9 @@ def test_the_derived_palette_follows_the_package_tokens() -> None:
     assert "--glass-shadow:0 1px 2px rgb(30 52 41 / 8%),0 4px 16px rgb(30 52 41 / 6%);" in (
         pages_tokens.canopy_css(palette, version=theme_fixture.VERSION)
     )
-    dark_block = pages_tokens.canopy_css(palette, version=theme_fixture.VERSION).split(':root[data-theme="dark"]{', 1)[1]
+    dark_block = pages_tokens.canopy_css(palette, version=theme_fixture.VERSION).split(':root[data-theme="dark"]{', 1)[
+        1
+    ]
     assert "0 1px 2px rgb(0 8 4 / 30%)" in dark_block
 
 
