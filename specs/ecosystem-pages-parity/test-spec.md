@@ -419,7 +419,7 @@ This test is planned; this documentation change does not implement it.
 - `PIPE-PAGES-R072.3`: `tests/test_architecture_explorer_theme.py::test_build_emits_the_token_block_and_a_derived_palette_without_literals` observes the two emitted blocks on a fixture build; `::test_the_derived_palette_follows_the_package_tokens` observes the derivation oracle over a fixture package.
 - `PIPE-PAGES-R072.4`: `tests/test_pages_pipeline_contract.py::test_sparse_checkout_carries_the_token_resolver_and_its_lock` observes the workflow sparse list and the build steps.
 - `PIPE-PAGES-R072.5`: `tests/test_pages_tokens.py::test_a_tampered_tarball_or_an_unparsable_package_fails_the_fetch` observes the refusals of an unpinned lock, a digest mismatch and an unparsable package.
-- `PIPE-PAGES-R072.6` (planned): `tests/test_pages_theme_render.py::test_dashboard_and_canopy_render_within_every_viewport` observes the viewport contracts on both built surfaces: no horizontal overflow and resolving token variables everywhere; one column with at least 44 px touch targets at phone width on both; the dashboard's package-meta font floor and multi-column 2560 grid; Canopy's 10 px label floor and sheet-beside-panel 2560 layout.
+- `PIPE-PAGES-R072.6`: `tests/test_pages_theme_render.py::test_dashboard_and_canopy_render_within_every_viewport` observes the viewport contracts on both built surfaces: no horizontal overflow and resolving token variables everywhere; one column with at least 44 px touch targets at phone width on both; the dashboard's package-meta font floor and multi-column 2560 grid; Canopy's 10 px label floor and sheet-beside-panel 2560 layout.
 
 ## Failure modes
 

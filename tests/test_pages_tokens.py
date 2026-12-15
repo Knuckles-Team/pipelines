@@ -43,8 +43,11 @@ def test_the_lock_pins_the_package_and_the_dark_block_is_reexpressed():
     # The dark block is re-expressed under both selectors, values untouched.
     out = pages_tokens.theme_css(theme_fixture.FIXTURE_CSS, version="0.1.0")
     assert ":root{--background:#e9ede5;--foreground:#111111;" in out
-    assert ':root[data-theme="dark"]{--background:#121c17;--foreground:#f1f5eb;}' in out
+    assert ':root[data-theme="dark"]{--background:#121c17;--foreground:#f1f5eb;' in out
     assert "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--background:#121c17;" in out
+    # The fixture's dark colour surface rides along, values untouched.
+    assert "--muted-foreground:#c2d2bd;" in out
+    assert "--status-info:#a8d3e8;" in out
     assert "--motion-ease:cubic-bezier(0.2, 0, 0, 1);" in out
     assert f"/* {theme_fixture.PACKAGE} 0.1.0: verified against the lock" in out
 

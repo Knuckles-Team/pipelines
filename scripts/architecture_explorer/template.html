@@ -281,6 +281,11 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
   .fresh,.hint,.zoom .btn,.btn,.chip,.kids button,.links button,.badge,.goal,.prio,.crumbs button,.legend>span,.search input,select.sel{backdrop-filter:blur(var(--glass-control-blur)) saturate(115%)}
 }
 @media (max-width:980px){.app{padding:8px}.brand h1{font-size:20px}.canvas{border-radius:18px}}
+@media (max-width:620px){
+  a,button,summary{min-height:44px}
+  a{display:inline-flex;align-items:center}
+  button{display:inline-flex;align-items:center}
+}
 @media (prefers-reduced-transparency: reduce){
   body{background:var(--bg)}
   .ocean-scene{display:none}

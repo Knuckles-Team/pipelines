@@ -40,7 +40,8 @@ def test_the_dashboard_page_carries_the_token_block_and_no_raw_colour():
     # them. The suite serves the fabricated package offline.
     assert f"/* {theme_fixture.PACKAGE} {theme_fixture.VERSION}: verified against the lock" in css
     assert ":root{--background:#e9ede5;--foreground:#111111;" in css
-    assert ':root[data-theme="dark"]{--background:#121c17;--foreground:#f1f5eb;}' in css
+    assert ':root[data-theme="dark"]{--background:#121c17;--foreground:#f1f5eb;' in css
+    assert "--muted-foreground:#c2d2bd;" in css
     assert "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){" in css
 
     # The sheet's own vocabulary resolves through the package tokens.

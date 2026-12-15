@@ -172,7 +172,7 @@ def test_generator_entry_point_writes_architecture_and_metadata(tmp_path, monkey
     page = (generated / "index.html").read_text()
     assert "Spec architecture" in page
     assert "<th>Relationship</th>" in page
-    assert "<td>depends on</td>" in page and "MERISTEM-OTHER" in page
+    assert '<td data-col="Relationship">depends on</td>' in page and "MERISTEM-OTHER" in page
     assert "-->|depends on|" in (generated / "architecture.mmd").read_text()
     snapshot = json.loads((generated / "snapshot.json").read_text())
     control = next(row for row in snapshot["records"] if row["id"] == "MERISTEM-CONTROL")
@@ -235,7 +235,7 @@ def test_large_groups_keep_all_specs_and_relationships(tmp_path):
     architecture = architecture_panel(snapshot)
     relations = relationships_panel(snapshot)
     assert architecture.count("<svg") == 4
-    assert relations.count("<td>depends on</td>") == 46
+    assert relations.count('<td data-col="Relationship">depends on</td>') == 46
     assert mermaid(snapshot).count("-->|depends on|") == 46
     assert all(
         f'href="#spec-LARGE-{number}"' in architecture and f'href="#spec-LARGE-{number}"' in relations

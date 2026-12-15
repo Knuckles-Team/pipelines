@@ -24,6 +24,24 @@ FIXTURE_CSS = """\
   --background: #e9ede5;
   --foreground: #111111;
   --card: #f7f8f2;
+  --border: #c5cfc1;
+  --secondary: #e6ebe1;
+  --muted-foreground: #111111;
+  --destructive: #6b2b26;
+  --status-info: #1a3f53;
+  --status-info-surface: #e0ecdd;
+  --text-meta: 0.75rem;
+  --text-ui: 0.875rem;
+  --text-ui-leading: 1.25rem;
+  --text-title: 1.125rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-control: 0.5rem;
+  --target-comfortable: 2.75rem;
   --text-body: 1rem;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
@@ -31,6 +49,13 @@ FIXTURE_CSS = """\
 .dark {
   --background: #121c17;
   --foreground: #f1f5eb;
+  --card: #1c2a22;
+  --border: #405344;
+  --secondary: #16231c;
+  --muted-foreground: #c2d2bd;
+  --destructive: #f0b0a6;
+  --status-info: #a8d3e8;
+  --status-info-surface: #2b422d;
 }
 """
 
