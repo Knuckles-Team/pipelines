@@ -77,7 +77,7 @@ def relationships_panel(snapshot):
                 )
             for edge in relations:
                 cells.append(
-                    f"<tr><td data-col=\"Spec\">{source}</td><td data-col=\"Relationship\">{html.escape(edge['kind'])}</td><td data-col=\"Target\">{safe_link(edge['url'], edge['label'])}</td><td data-col=\"Evidence\">{html.escape(edge['repository'] + ': ' + edge['evidence'] + '; source: ' + edge.get('declared_in', 'unknown'))}</td></tr>"
+                    f'<tr><td data-col="Spec">{source}</td><td data-col="Relationship">{html.escape(edge["kind"])}</td><td data-col="Target">{safe_link(edge["url"], edge["label"])}</td><td data-col="Evidence">{html.escape(edge["repository"] + ": " + edge["evidence"] + "; source: " + edge.get("declared_in", "unknown"))}</td></tr>'
                 )
         sections.append(
             f'<details open><summary>{html.escape(repo + " / " + component)}</summary><div class="scroll"><table><thead><tr><th>Spec</th><th>Relationship</th><th>Target</th><th>Evidence</th></tr></thead><tbody>{"".join(cells)}</tbody></table></div></details>'

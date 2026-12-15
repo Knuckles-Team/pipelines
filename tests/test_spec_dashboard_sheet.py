@@ -58,7 +58,10 @@ def test_states_use_glyph_and_word_not_colour_alone():
 def test_spec_table_counts_landed_and_done_from_requirements():
     rows = specs_panel(snapshot(), lambda item, label: label)
     assert "S-1" in rows and "Spec one" in rows
-    assert '<td class="n" data-col="Req.">2</td><td class="n" data-col="Landed">1/2</td><td class="n" data-col="Done">1</td>' in rows
+    assert (
+        '<td class="n" data-col="Req.">2</td><td class="n" data-col="Landed">1/2</td><td class="n" data-col="Done">1</td>'
+        in rows
+    )
     assert specs_panel({"records": []}, None) == "<p>No documented records.</p>"
 
 

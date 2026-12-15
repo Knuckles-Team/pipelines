@@ -40,10 +40,7 @@ def inventory_rows(snapshot):
             '<tr id="req-'
             + quote(item["id"], safe="")
             + '">'
-            + "".join(
-                f'<td data-col="{label}">' + cell + "</td>"
-                for label, cell in zip(INVENTORY_COLUMNS, cells)
-            )
+            + "".join(f'<td data-col="{label}">' + cell + "</td>" for label, cell in zip(INVENTORY_COLUMNS, cells))
             + "</tr>"
         )
     return "".join(rows)
