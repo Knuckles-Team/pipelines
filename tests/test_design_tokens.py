@@ -399,3 +399,39 @@ def test_axil_tokens_match_the_canonical_source(tmp_path: Path) -> None:
     artifact = tmp_path / "tokens.json"
     artifact.write_text(mirror_text, encoding="utf-8")
     assert tokens_main(["--root", str(ROOT), "--artifact", f"axil={artifact}"]) == 0
+
+
+@pytest.mark.spec("PIPE-DESIGN-R017")
+def test_the_explorer_surface_refuses_a_returned_literal_and_a_missing_reference(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repository = tmp_path / "repo"
+    (repository / "templates" / "design-language").mkdir(parents=True)
+    (repository / "templates" / "mkdocs-theme").mkdir(parents=True)
+    (repository / "scripts" / "architecture_explorer").mkdir(parents=True)
+    shutil.copyfile(SOURCE, repository / TOKENS_REL)
+    shutil.copyfile(ROOT / THEME_REL, repository / THEME_REL)
+    template = repository / "scripts" / "architecture_explorer" / "template.html"
+    clean = EXPLORER.read_text(encoding="utf-8")
+    template.write_text(clean, encoding="utf-8")
+    assert tokens_main(["--root", str(repository)]) == 0
+    # A returned colour literal fails and names the template and the literal.
+    template.write_text(clean.replace(".canvas{background:", ".canvas{color:#e8e9e9;background:", 1), encoding="utf-8")
+    assert tokens_main(["--root", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "template.html" in captured.err and "#e8e9e9" in captured.err
+    # A build-owned variable declared in the template fails as drift.
+    template.write_text(clean.replace(":root{", ":root{--sheet:#f0f2ec;", 1), encoding="utf-8")
+    assert tokens_main(["--root", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "--sheet" in captured.err
+    # A removed palette reference fails closed, naming the reference.
+    template.write_text(clean.replace("var(--glass-shadow)", "none"), encoding="utf-8")
+    assert tokens_main(["--root", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "var(--glass-shadow)" in captured.err
+    # The build-time injection marker is part of the contract.
+    template.write_text(clean.replace("/*__TOKENS__*/", "", 1), encoding="utf-8")
+    assert tokens_main(["--root", str(repository)]) == 1
+    captured = capsys.readouterr()
+    assert "__TOKENS__" in captured.err

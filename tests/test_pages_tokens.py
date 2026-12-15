@@ -42,12 +42,9 @@ def test_the_lock_pins_the_package_and_the_dark_block_is_reexpressed():
                 pages_tokens.load_lock(lock_path)
     # The dark block is re-expressed under both selectors, values untouched.
     out = pages_tokens.theme_css(theme_fixture.FIXTURE_CSS, version="0.1.0")
-    assert ":root{--background:#000000;--foreground:#fafafa;" in out
-    assert ':root[data-theme="dark"]{--background:#010101;--foreground:#fefefe;}' in out
-    assert (
-        "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){"
-        "--background:#010101;" in out
-    )
+    assert ":root{--background:#e9ede5;--foreground:#111111;" in out
+    assert ':root[data-theme="dark"]{--background:#121c17;--foreground:#f1f5eb;}' in out
+    assert "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--background:#121c17;" in out
     assert "--motion-ease:cubic-bezier(0.2, 0, 0, 1);" in out
     assert f"/* {theme_fixture.PACKAGE} 0.1.0: verified against the lock" in out
 
@@ -59,8 +56,8 @@ def test_fetch_extracts_the_token_css_from_the_tarball():
     downloaded = pages_tokens.fetch_payload(lock, opener=theme_fixture.opener(payload))
     assert downloaded == payload
     css, tokens = pages_tokens.extract_tokens(payload, integrity=lock["integrity"])
-    assert "--background: #000000;" in css
-    assert tokens["color"]["ring"]["$value"] == "#000080"
+    assert "--background: #e9ede5;" in css
+    assert tokens["color"]["ring"]["$value"] == "#173f4d"
     # The whole pipeline from the lock to the emitted blocks, offline.
     block = pages_tokens.token_css(lock, opener=theme_fixture.opener(payload))
     assert ':root[data-theme="dark"]{' in block
@@ -105,14 +102,11 @@ def test_a_tampered_tarball_or_an_unparsable_package_fails_the_fetch():
     # instead of quietly reusing light values in the dark theme.
     light_only = {
         section: {
-            name: {"$type": entry.get("$type", "color"), "$value": entry["$value"]}
-            for name, entry in entries.items()
+            name: {"$type": entry.get("$type", "color"), "$value": entry["$value"]} for name, entry in entries.items()
         }
         for section, entries in theme_fixture.FIXTURE_TOKENS.items()
     }
     light_only_package = theme_fixture.tarball(tokens=light_only)
-    _, stripped = pages_tokens.extract_tokens(
-        light_only_package, integrity=theme_fixture.integrity(light_only_package)
-    )
+    _, stripped = pages_tokens.extract_tokens(light_only_package, integrity=theme_fixture.integrity(light_only_package))
     with pytest.raises(pages_tokens.TokenError, match="no dark value"):
         pages_tokens.derive_canopy(stripped)

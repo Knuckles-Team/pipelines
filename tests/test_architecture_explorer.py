@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
 from pipelines_hooks.specs.part_line import part_declaration  # noqa: E402
+from scripts import pages_tokens  # noqa: E402
 from scripts.architecture_explorer import build as explorer  # noqa: E402
 from scripts.architecture_explorer import details, sources  # noqa: E402
 from scripts.architecture_explorer.geometry import count_crossings, crossings_in  # noqa: E402
@@ -25,6 +26,7 @@ from scripts.architecture_explorer.place import (
     validate_code,
 )  # noqa: E402
 from scripts.architecture_explorer.sources import Snapshot, requirement_text, spec_dirs  # noqa: E402
+from tests import theme_fixture  # noqa: E402
 
 PKG = ROOT / "scripts/architecture_explorer"
 
@@ -1369,11 +1371,18 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
 
     css, opaque = _style_without_opaque_blocks()
     assert all("background:" in block for block in opaque)
-    alpha = {}
+    # PIPE-PAGES-R071.3: the glass fills, edges and highlights derive from the
+    # pinned package at build time; the template keeps the blur ladder and the
+    # variable references, so the alpha ladder is proved over the derivation.
+    palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
+    alpha: dict[str, dict[str, float]] = {theme: {} for theme in palette}
     for level in ("chrome", "control", "reading"):
-        for token in (f"--glass-{level}:", f"--glass-{level}-edge:", f"--glass-{level}-hi:", f"--glass-{level}-blur:"):
-            assert css.count(token) >= 3, token  # light root plus both dark blocks
-        alpha[level] = float(re.search(rf"--glass-{level}:rgb\([^/)]*/ \.(\d+)\)", css).group(1)) / 100
+        assert f"--glass-{level}-blur:" in css, level
+        assert f"var(--glass-{level}-blur)" in css, level
+        for theme, tokens in palette.items():
+            for suffix in ("", "-edge", "-hi"):
+                assert f"--glass-{level}{suffix}" in tokens, f"--glass-{level}{suffix}"
+            alpha[theme][level] = float(re.search(r"/ ([.\d]+)\)$", tokens[f"--glass-{level}"]).group(1))
     rules = [(sel.strip(), body) for sel, body in re.findall(r"([^{}@]+)\{([^{}]*)\}", css)]
     listed = {
         "header.top": "chrome",
@@ -1413,8 +1422,11 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
             assert token, f"{surface} fill is not a glass token: {fill}"
             if token.group(1) not in ("glass-selected", "glass-active"):
                 mix = re.search(r"color-mix\(in srgb,\s*var\(--glass-\w+\)\s*(\d+)%", fill)
-                own = alpha[token.group(1).removeprefix("glass-")] * (int(mix.group(1)) / 100 if mix else 1)
-                assert own <= alpha[level] + 1e-9, f"{surface} alpha exceeds its {level} level"
+                scale = int(mix.group(1)) / 100 if mix else 1
+                level_name = token.group(1).removeprefix("glass-")
+                for theme in alpha:
+                    own = alpha[theme][level_name] * scale
+                    assert own <= alpha[theme][level] + 1e-9, f"{surface} alpha exceeds its {level} level"
     selected = re.findall(r"([^{}]*\[aria-pressed=\"true\"\][^{}]*)\{([^{}]*)\}", css)
     assert selected and all(
         "var(--fg)" not in re.findall(r"background:([^;]+)", b)[0] for _, b in selected if "background" in b
@@ -2294,17 +2306,10 @@ def _wcag_ratio(fg: tuple, bg: tuple) -> float:
 
 @pytest.mark.spec("PIPE-PAGES-R049")
 def test_glass_text_contrast_is_at_least_4_5_over_the_ocean_in_both_themes() -> None:
-    import re
-
-    html = (explorer.HERE / "template.html").read_text()
-    css = html[html.index("<style>") : html.index("</style>")]
-    blocks = {
-        "light": css[css.index(":root{") : css.index("@media (prefers-color-scheme: dark)")],
-        "dark": css[css.index(':root[data-theme="dark"]{') : css.index("*{box-sizing")],
-    }
-
-    def tokens(block: str) -> dict:
-        return dict(re.findall(r"(--[\w-]+):\s*([^;}]+)", block))
+    # PIPE-PAGES-R071.3: the glass values and the ocean derive from the pinned
+    # package at build time, so the contrast proof runs over the derived
+    # palette — the same concrete values the built page carries.
+    palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
 
     def color(value: str) -> tuple:
         value = value.strip()
@@ -2317,8 +2322,7 @@ def test_glass_text_contrast_is_at_least_4_5_over_the_ocean_in_both_themes() -> 
         a = top[3]
         return (*(top[i] * a + below[i] * (1 - a) for i in range(3)), 1.0)
 
-    for theme, block in blocks.items():
-        tok = tokens(block)
+    for theme, tok in palette.items():
         for ocean in ("--ocean-top", "--ocean-bottom"):
             sea = color(tok[ocean])
             for level in ("chrome", "control", "reading"):

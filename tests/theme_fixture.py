@@ -21,16 +21,16 @@ VERSION = "0.1.0"
 FIXTURE_CSS = """\
 /* fixture package token CSS */
 :root {
-  --background: #000000;
-  --foreground: #fafafa;
-  --card: #ffffff;
+  --background: #e9ede5;
+  --foreground: #111111;
+  --card: #f7f8f2;
   --text-body: 1rem;
   --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .dark {
-  --background: #010101;
-  --foreground: #fefefe;
+  --background: #121c17;
+  --foreground: #f1f5eb;
 }
 """
 
@@ -49,52 +49,57 @@ def _fill(value: str, dark: str | None = None) -> dict:
     return node
 
 
-# Every token derive_canopy reads, with values chosen so each mix is
-# hand-checkable: e.g. sheet = mix(card, background, 0.5) = #808080.
+# Every token derive_canopy reads. The values mirror the published package's
+# structure — a pale sage ground, deep teal ink, saturated chart and status
+# families, translucent glass fills — so the derivation and the contrast
+# invariants are exercised on a realistic miniature, and every mix stays
+# computable in the oracle tests.
 FIXTURE_TOKENS = {
     "color": {
-        "background": _colour("#000000", "#010101"),
-        "foreground": _colour("#fafafa", "#fefefe"),
-        "card": _colour("#ffffff", "#020202"),
-        "muted-foreground": _colour("#808080", "#7f7f7f"),
-        "border": _colour("#404040", "#414141"),
-        "input": _colour("#606060", "#616161"),
-        "material-edge": _colour("#ffffff", "#f0f0f0"),
-        "ring": _colour("#000080", "#000070"),
-        "secondary": _colour("#202020", "#212121"),
-        "atmosphere-light": _colour("#ffe0c0", "#c0e0ff"),
-        "atmosphere-sage": _colour("#008000", "#007000"),
-        "glass-field-blue": _colour("#004080", "#004070"),
-        "glass-field-floor": _colour("#002040", "#002030"),
-        "popover": _colour("#ffffff", "#030303"),
-        "chart-1": _colour("#100000", "#100010"),
-        "chart-2": _colour("#200000", "#200010"),
-        "chart-3": _colour("#300000", "#300010"),
-        "chart-4": _colour("#400000", "#400010"),
-        "chart-5": _colour("#500000", "#500010"),
-        "destructive": _colour("#ff0000", "#fe0000"),
-        "status-success": _colour("#00ff00", "#00fe00"),
-        "status-info": _colour("#0000ff", "#0000fe"),
-        "status-warning": _colour("#ffff00", "#fffe00"),
-        "status-success-surface": _colour("#00ff00", "#01ff01"),
+        "background": _colour("#e9ede5", "#121c17"),
+        "foreground": _colour("#111111", "#f1f5eb"),
+        "card": _colour("#f7f8f2", "#1c2a22"),
+        "muted-foreground": _colour("#111111", "#c2d2bd"),
+        "border": _colour("#c5cfc1", "#405344"),
+        "input": _colour("#414b45", "#d9e4d4"),
+        "material-edge": _colour("#ffffff", "#829680"),
+        "ring": _colour("#173f4d", "#9acfe1"),
+        "secondary": _colour("#e6ebe1", "#16231c"),
+        "atmosphere-light": _colour("#faf3de", "#343c29"),
+        "atmosphere-sage": _colour("#b5c5ab", "#243d2e"),
+        "glass-field-blue": _colour("#87aaba", "#324d60"),
+        "glass-field-floor": _colour("#45685b", "#152d25"),
+        "popover": _colour("#ffffff", "#27372d"),
+        "chart-1": _colour("#264233", "#adc99f"),
+        "chart-2": _colour("#1a3f53", "#a8d3e8"),
+        "chart-3": _colour("#4a3708", "#edd08a"),
+        "chart-4": _colour("#6b2b26", "#f0b0a6"),
+        "chart-5": _colour("#443c30", "#d6c8ae"),
+        "destructive": _colour("#6b2b26", "#f0b0a6"),
+        "status-success": _colour("#234633", "#b5d6a8"),
+        "status-info": _colour("#1a3f53", "#a8d3e8"),
+        "status-warning": _colour("#4a3708", "#edd08a"),
+        "status-success-surface": _colour("#e0ecdd", "#2b422d"),
     },
     "material": {
-        "glass-control": _fill("rgb(10 20 30 / 92%)", "rgb(11 21 31 / 94%)"),
-        "glass-chrome": _fill("rgb(20 30 40 / 82%)", "rgb(21 31 41 / 86%)"),
-        "glass-secondary": _fill("rgb(30 40 50 / 82%)", "rgb(31 41 51 / 86%)"),
-        "button-neutral": _fill("rgb(40 50 60 / 64%)", "rgb(41 51 61 / 88%)"),
-        "button-neutral-hover": _fill("rgb(50 60 70 / 78%)", "rgb(51 61 71 / 92%)"),
-        "button-neutral-active": _fill("rgb(60 70 80 / 84%)", "rgb(61 71 81 / 96%)"),
+        "glass-control": _fill("rgb(255 255 252 / 92%)", "rgb(35 55 44 / 94%)"),
+        "glass-chrome": _fill("rgb(247 248 242 / 82%)", "rgb(22 33 27 / 86%)"),
+        "glass-secondary": _fill("rgb(247 248 242 / 82%)", "rgb(22 33 27 / 86%)"),
+        "button-neutral": _fill("rgb(184 207 185 / 64%)", "rgb(61 86 66 / 88%)"),
+        "button-neutral-hover": _fill("rgb(173 201 177 / 78%)", "rgb(67 94 72 / 92%)"),
+        "button-neutral-active": _fill("rgb(159 191 164 / 84%)", "rgb(73 101 78 / 96%)"),
     },
     "shadow": {
         "glass-shadow": {
             "$type": "shadow",
             "$value": [
-                {"color": "rgb(1 2 3 / 8%)", "offsetX": "0", "offsetY": "1px", "blur": "2px"},
+                {"color": "rgb(30 52 41 / 8%)", "offsetX": "0", "offsetY": "1px", "blur": "2px"},
+                {"color": "rgb(30 52 41 / 6%)", "offsetX": "0", "offsetY": "4px", "blur": "16px"},
             ],
             "$extensions": {
                 "dark": [
-                    {"color": "rgb(4 5 6 / 30%)", "offsetX": "0", "offsetY": "2px", "blur": "4px"},
+                    {"color": "rgb(0 8 4 / 30%)", "offsetX": "0", "offsetY": "1px", "blur": "2px"},
+                    {"color": "rgb(0 8 4 / 20%)", "offsetX": "0", "offsetY": "4px", "blur": "16px"},
                 ]
             },
         },

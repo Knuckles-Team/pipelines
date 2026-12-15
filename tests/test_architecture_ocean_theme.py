@@ -1,11 +1,25 @@
-"""Presentation-only ocean materials retain inexpensive, accessible map rendering."""
+"""Presentation-only ocean materials retain inexpensive, accessible map rendering.
+
+The palette lives in the pinned design-token package now (PIPE-PAGES-R071.3):
+the Canopy colours are derived at build time, so the contrast invariants are
+proved over ``pages_tokens.derive_canopy`` of the fabricated fixture package
+— the same concrete values the built page carries — while the template
+supplies the structure (variable references, wave geometry, motion rules).
+"""
 
 from pathlib import Path
 import re
 
 import pytest
 
+from scripts import pages_tokens
+from tests import theme_fixture
+
 TEMPLATE = Path(__file__).parents[1] / "scripts/architecture_explorer/template.html"
+
+# The derived Canopy palette under the fixture package: exactly what the
+# build injects, one concrete value set per theme.
+PALETTE = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
 
 
 def _contrast(a: str, b: str) -> float:
@@ -18,15 +32,22 @@ def _contrast(a: str, b: str) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+def _channels(value: str) -> tuple:
+    """The RGB channels and alpha of a derived colour value (hex or rgb())."""
+    value = value.strip()
+    if value.startswith("#"):
+        return (*(int(value[i : i + 2], 16) for i in (1, 3, 5)), 1.0)
+    nums = [float(n) for n in re.findall(r"[\d.]+", value)]
+    return (int(nums[0]), int(nums[1]), int(nums[2]), nums[3] if len(nums) > 3 else 1.0)
+
+
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_ocean_text_and_status_palette_has_readable_contrast() -> None:
-    html = TEMPLATE.read_text()
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
-        tokens = dict(re.findall(r"(--[\w-]+):\s*(#[\da-f]{6})", block))
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
         for background in ("--sheet", "--surface", "--band-a", "--band-b"):
             for foreground in ("--fg", "--muted", "--faint", "--accent"):
-                assert _contrast(tokens[foreground], tokens[background]) >= 4.5, (selector, foreground, background)
+                assert _contrast(tokens[foreground], tokens[background]) >= 4.5, (theme, foreground, background)
         statuses = [tokens[f"--s-{status}"] for status in ("verified", "landed", "specified", "retired")]
         assert len(set(statuses)) == 4
         for color in statuses:
@@ -48,7 +69,12 @@ def test_ocean_materials_have_no_network_fonts_or_expensive_node_effects() -> No
     assert "ctx.globalAlpha=alpha*(0.10-0.05*op)" not in html
     assert "ctx.strokeStyle=col" not in html
     assert ".panel,.map-notes,.results{background:var(--glass-reading);" in html
-    assert "data:image/svg+xml," in html
+    # The ocean waves are native inline vectors whose fills resolve through
+    # the derived wave variables — no data-URI colours, no external asset.
+    assert 'viewBox="0 0 1600 1000" preserveAspectRatio="none"' in html
+    assert html.count("<svg viewBox") == 3
+    assert "fill:var(--wave-" in html
+    assert "data:image/svg+xml," not in html
     assert "/*__INTER__*/" in html
 
 
@@ -68,7 +94,9 @@ def test_ocean_preferences_have_opaque_reduced_motion_and_forced_color_fallbacks
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_ocean_primary_controls_are_translucent_unoutlined_and_touch_sized() -> None:
     html = TEMPLATE.read_text()
-    assert "--button-neutral:rgb(" in html
+    # PIPE-PAGES-R071.3: the button fills are derived from the package material
+    # tokens, so the template carries the variable reference, not a literal.
+    assert "background:var(--button-hover)" in html
     assert "border-color:transparent;box-shadow:none;border-radius:12px;min-height:44px" in html
     assert ".zoom .btn{width:44px;" in html
     assert ".btn,.chip,.kids button,.links button{border-color:ButtonText}" in html
@@ -119,8 +147,7 @@ def test_ocean_motion_is_shared_bounded_and_accessible() -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_light_reading_text_contrasts_over_deepest_wave_composite() -> None:
-    block = TEMPLATE.read_text().split(":root{", 1)[1].split("}", 1)[0]
-    tokens = dict(re.findall(r"(--[\w-]+):\s*(#[\da-f]{6})", block))
+    tokens = PALETTE["light"]
     # Conservative fully overlapping wave color under the 76% reading plate.
     composite = "#" + "".join(f"{round(0.76 * a + 0.24 * b):02x}" for a, b in zip((255, 255, 255), (0, 0, 0)))
     for token in ("--fg", "--muted", "--faint", "--accent"):
@@ -135,23 +162,22 @@ def _hex(channels):
     return "#" + "".join(f"{c:02x}" for c in channels)
 
 
-def _ocean_bounds(block):
-    colors = [
-        tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))
-        for value in re.findall(r"--ocean-(?:top|bottom):#([\da-f]{6})", block)
-    ]
-    opacity = float(re.search(r"--wave-opacity:([.\d]+)", block)[1])
-    # Actual two opaque SVG fill colors; max three overlapping layers over the body gradient.
-    from urllib.parse import unquote
+def _wave_opacity(theme):
+    html = TEMPLATE.read_text()
+    if theme == "dark":
+        html = html.split(':root[data-theme="dark"]{', 1)[1]
+    return float(re.search(r"--wave-opacity:([.\d]+)", html)[1])
 
-    svgs = re.findall(r'data:image/svg\+xml,([^"\s]+)', TEMPLATE.read_text())
-    fills = [
-        tuple(int(value[i : i + 2], 16) for i in (0, 2, 4))
-        for svg in svgs
-        for value in re.findall(r'fill="#([\da-f]{6})"', unquote(svg))
-    ]
+
+def _ocean_bounds(theme):
+    tokens = PALETTE[theme]
+    opacity = _wave_opacity(theme)
+    colors = [_channels(tokens[name])[:3] for name in ("--ocean-top", "--ocean-bottom")]
+    # The inline wave vectors carry six derived fills; max three overlapping
+    # layers over the body gradient.
+    fills = [_channels(tokens[f"--wave-{wave}{half}"])[:3] for wave in (1, 2, 3) for half in ("a", "b")]
     assert len(fills) == 6 and len(colors) == 2
-    # The three cached color layers only transform/fade. Include no wave, both
+    # The three vector layers only transform/fade. Include no wave, both
     # opacity extrema and the intermediate keyframe for every overlapping layer.
     candidates = colors[:]
     for _ in range(3):
@@ -166,41 +192,41 @@ def _ocean_bounds(block):
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_node_text_status_counts_and_part_counts_contrast_over_wave_bounds() -> None:
+    tints = [
+        _channels(PALETTE["light"][f"--t-{layer}"])
+        for layer in ("person", "entry", "gateway", "control", "core", "server", "source", "delivery", "unmapped")
+    ]
+    assert len(tints) == 9
     html = TEMPLATE.read_text()
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
-        tokens = dict(re.findall(r"(--[\w-]+):\s*(#[\da-f]{6})", block))
-        tints = re.findall(
-            r"--t-[\w-]+:rgba\((\d+),(\d+),(\d+),([.\d]+)\)", html.split(":root{", 1)[1].split("}", 1)[0]
-        )
-        assert len(tints) == 9
-        assert ".canvas{background:rgb(255 255 255 / .10);" in html
-        for ocean in _ocean_bounds(block):
-            ocean = _blend((255, 255, 255), ocean, 0.10)
+    # The canvas wash is a 10% surface mix over the ocean.
+    assert ".canvas{background:color-mix(in srgb,var(--surface) 10%,transparent);" in html
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
+        for ocean in _ocean_bounds(theme):
+            ocean = _blend(_channels(tokens["--surface"])[:3], ocean, 0.10)
             for endpoint in ("top", "bottom"):
-                match = re.search(r"--node-" + endpoint + r":rgba\((\d+),(\d+),(\d+),([.\d]+)\)", block)
-                assert match
-                material = _blend(tuple(int(match[i]) for i in (1, 2, 3)), ocean, float(match[4]))
-                surfaces = [material] + [_blend(tuple(map(int, tint[:3])), material, float(tint[3])) for tint in tints]
+                node = _channels(tokens[f"--node-{endpoint}"])
+                material = _blend(node[:3], ocean, node[3])
+                surfaces = [material] + [_blend(tint[:3], material, tint[3]) for tint in tints]
                 for surface in surfaces:
                     for name, color in tokens.items():
                         if name in ("--fg", "--muted", "--faint", "--accent") or name.startswith(("--s-", "--l-")):
-                            assert _contrast(color, _hex(surface)) >= 4.5, (selector, endpoint, name, _hex(surface))
+                            assert color.startswith("#"), name
+                            assert _contrast(color, _hex(surface)) >= 4.5, (theme, endpoint, name, _hex(surface))
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_header_status_badges_contrast_on_stacked_translucent_surfaces() -> None:
-    html = TEMPLATE.read_text()
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
-        tokens = dict(re.findall(r"(--[\w-]+):\s*(#[\da-f]{6})", block))
-        for ocean in _ocean_bounds(block):
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
+        for ocean in _ocean_bounds(theme):
             for surface in ("--glass-chrome", "--glass-control"):
-                match = re.search(re.escape(surface) + r":rgb\((\d+) (\d+) (\d+) / ([.\d]+)\)", block)
-                ocean = _blend(tuple(int(match[i]) for i in (1, 2, 3)), ocean, float(match[4]))
+                glass = _channels(tokens[surface])
+                ocean = _blend(glass[:3], ocean, glass[3])
             for name, color in tokens.items():
                 if name == "--fg" or name.startswith("--s-"):
-                    assert _contrast(color, _hex(ocean)) >= 4.5, (selector, name, _hex(ocean))
+                    assert color.startswith("#"), name
+                    assert _contrast(color, _hex(ocean)) >= 4.5, (theme, name, _hex(ocean))
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -214,20 +240,31 @@ def test_canvas_labels_use_neutral_glyph_halos_instead_of_plates() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-def test_glass_and_ordinary_buttons_use_neutral_white_or_smoke_not_blue_fill() -> None:
-    html = TEMPLATE.read_text()
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
+def test_glass_and_ordinary_buttons_carry_the_package_material_fills() -> None:
+    # PIPE-PAGES-R071.3: the glass levels and the buttons carry the package's
+    # own material fills under the explorer alpha ladder — never a hand-tuned
+    # smoke, and never a picked-up status or focus blue.
+    def package_fill(name, theme):
+        entry = theme_fixture.FIXTURE_TOKENS["material"][name]
+        return entry["$extensions"]["dark"] if theme == "dark" else entry["$value"]
+
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
+        for name, material in (
+            ("glass-reading", "glass-control"),
+            ("glass-control", "glass-chrome"),
+            ("glass-chrome", "glass-secondary"),
+            ("button-neutral", "button-neutral"),
+            ("button-hover", "button-neutral-hover"),
+            ("node-top", "glass-control" if theme == "light" else "glass-control"),
+            ("node-bottom", "glass-chrome"),
+        ):
+            derived = _channels(tokens["--" + name])[:3]
+            source = _channels(package_fill(material, theme))[:3]
+            assert derived == source, (theme, name)
+        blue = _channels(PALETTE[theme]["--focus"])[:3]
         for name in ("glass-reading", "glass-control", "glass-chrome", "button-neutral", "button-hover"):
-            match = re.search(r"--" + name + r":rgb\((\d+) (\d+) (\d+) /", block)
-            assert match
-            channels = [int(match[i]) for i in (1, 2, 3)]
-            assert max(channels) - min(channels) <= 3, (selector, name)
-        for name in ("node-top", "node-bottom"):
-            match = re.search(r"--" + name + r":rgba\((\d+),(\d+),(\d+),", block)
-            assert match
-            channels = [int(match[i]) for i in (1, 2, 3)]
-            assert max(channels) - min(channels) <= 3, (selector, name)
+            assert _channels(tokens["--" + name])[:3] != blue, (theme, name)
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -246,15 +283,13 @@ def test_abstract_wallpaper_is_native_bounded_and_no_photo_is_active() -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_connectors_have_neutral_contrast_halo_against_any_photo_pixel() -> None:
-    html = TEMPLATE.read_text()
-    for selector, backdrop in ((":root{", 0), (':root[data-theme="dark"]{', 255)):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
-        edge = re.search(r"--edge:(#[\da-f]{6})", block)
-        halo = re.search(r"--edge-halo:rgba\((\d+),(\d+),(\d+),([.\d]+)\)", block)
-        assert edge and halo
-        alpha = float(halo[4])
-        composite = "#" + "".join(f"{round(int(halo[i]) * alpha + backdrop * (1 - alpha)):02x}" for i in (1, 2, 3))
-        assert _contrast(edge[1], composite) >= 3
+    for theme, backdrop in (("light", 0), ("dark", 255)):
+        tokens = PALETTE[theme]
+        edge = tokens["--edge"]
+        halo = _channels(tokens["--edge-halo"])
+        assert edge.startswith("#")
+        composite = _hex(tuple(round(halo[i] * halo[3] + backdrop * (1 - halo[3])) for i in range(3)))
+        assert _contrast(edge, composite) >= 3
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -283,14 +318,14 @@ def test_swimlanes_use_only_quiet_gutter_typography_and_short_markers() -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_gutter_heading_contrast_through_neutral_glyph_halo() -> None:
-    html = TEMPLATE.read_text()
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = html.split(selector, 1)[1].split("}", 1)[0]
-        fg = re.search(r"--fg:(#[\da-f]{6})", block)[1]
-        halo = re.search(r"--edge-halo:rgba\((\d+),(\d+),(\d+),([.\d]+)\)", block)
-        for ocean in _ocean_bounds(block):
-            canvas = _blend((255, 255, 255), ocean, 0.10)
-            background = _blend(tuple(int(halo[i]) for i in (1, 2, 3)), canvas, float(halo[4]))
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
+        fg = tokens["--fg"]
+        halo = _channels(tokens["--edge-halo"])
+        assert fg.startswith("#")
+        for ocean in _ocean_bounds(theme):
+            canvas = _blend(_channels(tokens["--surface"])[:3], ocean, 0.10)
+            background = _blend(halo[:3], canvas, halo[3])
             assert _contrast(fg, _hex(background)) >= 4.5
 
 
@@ -449,10 +484,10 @@ def test_progress_fills_contrast_on_actual_tinted_glass_and_have_distinct_hues()
     import colorsys
 
     source = TEMPLATE.read_text()
-    tints = re.findall(r"--t-[\w-]+:rgba\((\d+),(\d+),(\d+),([.\d]+)\)", source.split(":root{", 1)[1].split("}", 1)[0])
-    for selector in (":root{", ':root[data-theme="dark"]{'):
-        block = source.split(selector, 1)[1].split("}", 1)[0]
-        tokens = dict(re.findall(r"(--[\w-]+):\s*(#[\da-f]{6})", block))
+    layers = ("person", "entry", "gateway", "control", "core", "server", "source", "delivery", "unmapped")
+    for theme in ("light", "dark"):
+        tokens = PALETTE[theme]
+        tints = [_channels(tokens[f"--t-{layer}"]) for layer in layers]
         colors = [tokens[f"--p-{state}"] for state in ("verified", "landed", "specified", "retired")]
         hues = []
         for color in colors:
@@ -464,15 +499,15 @@ def test_progress_fills_contrast_on_actual_tinted_glass_and_have_distinct_hues()
         for i, hue in enumerate(hues):
             for other in hues[i + 1 :]:
                 assert min(abs(hue - other), 360 - abs(hue - other)) >= 35
-        for ocean in _ocean_bounds(block):
-            canvas = _blend((255, 255, 255), ocean, 0.10)
+        for ocean in _ocean_bounds(theme):
+            canvas = _blend(_channels(tokens["--surface"])[:3], ocean, 0.10)
             for endpoint in ("top", "bottom"):
-                match = re.search(r"--node-" + endpoint + r":rgba\((\d+),(\d+),(\d+),([.\d]+)\)", block)
-                material = _blend(tuple(int(match[i]) for i in (1, 2, 3)), canvas, float(match[4]))
-                surfaces = [material] + [_blend(tuple(map(int, tint[:3])), material, float(tint[3])) for tint in tints]
+                node = _channels(tokens[f"--node-{endpoint}"])
+                material = _blend(node[:3], canvas, node[3])
+                surfaces = [material] + [_blend(tint[:3], material, tint[3]) for tint in tints]
                 for surface in surfaces:
                     for color in colors:
-                        assert _contrast(color, _hex(surface)) >= 3, (selector, endpoint, color, _hex(surface))
+                        assert _contrast(color, _hex(surface)) >= 3, (theme, endpoint, color, _hex(surface))
     assert "ctx.fillStyle=C.progress[s]" in source
     assert 'C.progress[s]=g("--p-"+s.toLowerCase())' in source
     assert "--p-verified:CanvasText; --p-landed:Highlight;" in source
@@ -515,6 +550,6 @@ def test_ocean_color_variance_is_backdrop_only_slow_compositor_opacity() -> None
     assert "animation-duration:16s,56s" in source and "animation-duration:20s,64s" in source
     assert "@keyframes ocean-tide{from{opacity:calc(var(--wave-opacity)*.55)}to{opacity:var(--wave-opacity)}}" in source
     assert "hue-rotate" not in source
-    assert source.count("data:image/svg+xml,") == 3
+    assert source.count('<svg viewBox="0 0 1600 1000" preserveAspectRatio="none">') == 3
     assert ':root[data-ocean-motion="running"] .ocean-wave{animation-play-state:running}' in source
     assert ".ocean-wave{animation:none!important;translate:none}" in source

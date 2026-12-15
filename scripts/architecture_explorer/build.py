@@ -473,7 +473,15 @@ def build_with_sources(
 
 
 def template_source() -> str:
-    """Inline licensed font: abstract ocean uses small native SVG/CSS, without a CDN."""
+    """Inline licensed font: abstract ocean uses small native SVG/CSS, without a CDN.
+
+    The ``/*__TOKENS__*/`` marker carries the verified design-token block and
+    the derived Canopy palette (PIPE-PAGES-R071.3): both are resolved at
+    build time from the pinned package, verified against the lock, and the
+    template itself holds no colour literal.
+    """
+    from ..pages_tokens import explorer_theme_css  # noqa: PLC0415
+
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
     notice = html.escape((HERE / "assets/Inter-LICENSE.txt").read_text()).replace("--", "-&#45;")
     return (
@@ -485,6 +493,7 @@ def template_source() -> str:
             .read_text()
             .replace("/*__INTER__*/", font)
             .replace("/*__SEARCH__*/", (HERE / "search.cjs").read_text())
+            .replace("/*__TOKENS__*/", explorer_theme_css())
         )
     )
 

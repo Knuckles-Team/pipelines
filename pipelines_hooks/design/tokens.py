@@ -5,7 +5,9 @@ surface. This module loads the source, renders the shared theme's design-languag
 block, and compares each surface artifact against the source value by value:
 
 - built-in surfaces checked inside this repository: the Canopy explorer template
-  (the material reference) and the shared MkDocs theme stylesheet;
+  — a structural derivation check under PIPE-DESIGN-R017 (no colour literal,
+  the build-time injection marker and every palette reference present) — and the
+  shared MkDocs theme stylesheet, compared value by value against the source;
 - consumer surfaces supplied as already-fetched artifacts (``--artifact
   name=path``): the overstory stylesheet, the tuig palette and the axil token
   mirror. The gate never touches the network; the fetch is the caller's job, the
@@ -40,19 +42,122 @@ BLOCK_END = "/* design-language:end */"
 
 LEVELS = ("chrome", "control", "reading")
 
-#: (artifact token, token-source path, additional accepted values): every accepted
-#: value must appear among the artifact's normalized values for the token. The
-#: explorer fills, edges and highlights carry a light and a dark value; both
-#: must appear in the template.
-_EXPLORER_EXPECTED: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = (
-    [(f"--glass-{level}", ("material", "levels", level, "fill_light"), ("fill_dark",)) for level in LEVELS]
-    + [(f"--glass-{level}-edge", ("material", "levels", level, "edge_light"), ("edge_dark",)) for level in LEVELS]
-    + [
-        (f"--glass-{level}-hi", ("material", "levels", level, "highlight_light"), ("highlight_dark",))
-        for level in LEVELS
-    ]
-    + [(f"--glass-{level}-blur", ("material", "levels", level, "blur"), ()) for level in LEVELS]
+#: PIPE-DESIGN-R017: the explorer template holds no colour literal — every
+#: colour arrives from the published token package through the build-time
+#: injection at the marker. The gate's explorer surface is therefore a
+#: structural check: the marker must survive, no colour literal may appear,
+#: the template may declare only its non-colour statics, and every palette
+#: reference the built page consumes must be present.
+_EXPLORER_MARKER = "/*__TOKENS__*/"
+
+#: The custom properties the template legitimately declares: the fonts, the
+#: wave opacity, the per-wave parallax factors and the blur ladder. Every
+#: other declaration is build-owned.
+_EXPLORER_STATIC = frozenset(
+    {
+        "--font-display",
+        "--font-body",
+        "--font-mono",
+        "--wave-opacity",
+        "--ocean-par",
+        "--glass-chrome-blur",
+        "--glass-control-blur",
+        "--glass-reading-blur",
+    }
 )
+
+#: The palette references the stylesheet and the canvas consume, each one a
+#: real wiring of the derived palette; removing any of them is drift.
+_EXPLORER_REFERENCES = (
+    "var(--surface)",
+    "var(--fg)",
+    "var(--muted)",
+    "var(--faint)",
+    "var(--line)",
+    "var(--edge)",
+    "var(--accent)",
+    "var(--focus)",
+    "var(--ocean-top)",
+    "var(--ocean-bottom)",
+    "var(--wave-opacity)",
+    "var(--wave-1a)",
+    "var(--wave-2b)",
+    "var(--wave-3a)",
+    "var(--glass-reading)",
+    "var(--glass-control)",
+    "var(--glass-chrome)",
+    "var(--glass-shadow)",
+    "var(--glass-edge)",
+    "var(--glass-selected)",
+    "var(--glass-active)",
+    "var(--button-hover)",
+    'g("--sheet"',
+    'g("--band-b"',
+    'g("--edge-halo"',
+    'g("--node-top"',
+    'g("--node-bottom"',
+    'g("--node-edge"',
+    'g("--node-shadow"',
+    'g("--l-"',
+    'g("--t-"',
+    'g("--p-"',
+    'g("--s-"',
+    'g("--sdd-"',
+)
+
+#: A hex, rgb()/rgba() with numeric channels or a percent-encoded hex: the
+#: colour-literal shapes a returned hand-tuned value would take.
+_EXPLORER_LITERAL = re.compile(r"(?<!&)\#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*\d|%23[0-9a-fA-F]{3,8}")
+
+
+def _without_media_blocks(text: str, markers: tuple[str, ...]) -> str:
+    """Remove balanced ``@media`` blocks so a check sees only the base rules."""
+    css = text
+    for marker in markers:
+        while marker in css:
+            start = css.index(marker)
+            depth = 0
+            end = start
+            for i in range(css.index("{", start), len(css)):
+                depth += css[i] == "{"
+                depth -= css[i] == "}"
+                if depth == 0:
+                    end = i
+                    break
+            css = css[:start] + css[end + 1 :]
+    return css
+
+
+#: The accessibility overrides that legitimately remap palette names onto
+#: system colors; they are not build-owned declarations.
+_EXPLORER_OVERRIDE_BLOCKS = (
+    "@media (forced-colors: active){",
+    "@media (prefers-reduced-transparency: reduce){",
+)
+
+
+def _explorer_findings(text: str) -> list[str]:
+    """The structural explorer check: derivation wiring, not value comparison."""
+    findings: list[str] = []
+    if _EXPLORER_MARKER not in text:
+        findings.append(
+            f"the {_EXPLORER_MARKER} injection marker is absent; the template no longer receives the verified token block"
+        )
+    for match in _EXPLORER_LITERAL.finditer(text):
+        line = text.count("\n", 0, match.start()) + 1
+        findings.append(
+            f"line {line}: raw colour literal {match.group(0)!r}; colours arrive from the published package at build time"
+        )
+    base = _without_media_blocks(text, _EXPLORER_OVERRIDE_BLOCKS)
+    for name in sorted(set(css_properties(base)) - _EXPLORER_STATIC):
+        findings.append(
+            f"{name}: the template declares a build-owned variable; the derivation emits it from the package"
+        )
+    for reference in _EXPLORER_REFERENCES:
+        if reference not in text:
+            findings.append(f"the required palette reference {reference} is absent")
+    return findings
+
 
 _THEME_EXPECTED: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ("--dl-brand-accent", ("color", "brand_anchor", "accent"), ()),
@@ -352,6 +457,11 @@ def main(argv: list[str] | None = None) -> int:
         except OSError as exc:
             print(f"design-tokens: CANNOT RUN: the {name} artifact is unreadable: {exc}", file=sys.stderr)
             return 2
+        if name == "explorer":
+            # PIPE-DESIGN-R017: the explorer surface is the structural
+            # derivation check; the theme surface keeps its value comparison.
+            findings += [f"explorer {EXPLORER_REL}: {finding}" for finding in _explorer_findings(text)]
+            continue
         try:
             values = _extract(kind, text)
         except DriftFinding as exc:
@@ -373,7 +483,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _surface_expected(name: str) -> list:
     if name == "explorer":
-        return _EXPLORER_EXPECTED
+        return []  # PIPE-DESIGN-R017: the structural check owns the explorer surface.
     if name == "theme":
         return _THEME_EXPECTED
     raise CannotRun(f"unknown built-in surface: {name}")

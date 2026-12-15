@@ -75,9 +75,7 @@ def verify_integrity(data: bytes, integrity: str) -> None:
 
 def fetch_payload(lock: dict, *, opener=urllib.request.urlopen) -> bytes:
     """Download the pinned tarball once."""
-    request = urllib.request.Request(
-        lock["tarball"], headers={"User-Agent": "pipelines-pages-tokens/1.0"}
-    )
+    request = urllib.request.Request(lock["tarball"], headers={"User-Agent": "pipelines-pages-tokens/1.0"})
     with opener(request, timeout=30) as response:
         return response.read()
 
@@ -177,6 +175,7 @@ def token_css(lock: dict | None = None, *, opener=urllib.request.urlopen) -> str
 # colours as #rrggbb, translucent ones as rgb(r g b / a).
 # ---------------------------------------------------------------------------
 
+
 def _value(tokens: dict, section: str, name: str) -> str:
     """The light value of one DTCG token, refusing anything else."""
     try:
@@ -237,7 +236,10 @@ def _hex(rgb: tuple[int, int, int]) -> str:
 
 
 def _rgba(rgb: tuple[int, int, int], alpha: float) -> str:
-    return f"rgb({rgb[0]} {rgb[1]} {rgb[2]} / {alpha:g})"
+    value = f"{alpha:g}"
+    if value.startswith("0."):
+        value = value[1:]
+    return f"rgb({rgb[0]} {rgb[1]} {rgb[2]} / {value})"
 
 
 def _fill_rgb(value: str) -> tuple[int, int, int]:
@@ -279,9 +281,7 @@ def _shadow_css(tokens: dict, section: str, name: str, theme: str) -> str:
         raise TokenError(f"the package shadow {section}.{name} holds no dark value")
     parts = []
     for layer in layers:
-        parts.append(
-            f"{layer['offsetX']} {layer['offsetY']} {layer['blur']} {layer['color']}"
-        )
+        parts.append(f"{layer['offsetX']} {layer['offsetY']} {layer['blur']} {layer['color']}")
     if not parts:
         raise TokenError(f"the package shadow {section}.{name} holds no layers")
     return ",".join(parts)
@@ -307,11 +307,15 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
         out["--surface"] = _hex(pick("color", "card"))
         out["--fg"] = _hex(pick("color", "foreground"))
         out["--muted"] = _hex(pick("color", "muted-foreground"))
-        out["--faint"] = _hex(_mix(pick("color", "muted-foreground"), pick("color", "background"), 0.4))
+        out["--faint"] = _hex(_mix(pick("color", "muted-foreground"), pick("color", "background"), 0.2))
         out["--line"] = _hex(pick("color", "border"))
         out["--grid"] = _hex(_mix(pick("color", "border"), pick("color", "background"), 0.5))
         out["--edge"] = _hex(pick("color", "input"))
-        out["--edge-halo"] = _rgba(pick("color", "material-edge"), 0.70)
+        # The glyph halo pairs with the edge per theme: a light halo carries
+        # the dark light-theme edge, a dark one the light dark-theme edge, so
+        # both stay readable over any backdrop.
+        halo = pick("color", "material-edge") if theme == "light" else pick("color", "glass-field-floor")
+        out["--edge-halo"] = _rgba(halo, 0.70)
         accent_rgb = _mix(pick("color", "ring"), pick("color", "foreground"), 0.45)
         out["--accent"] = _hex(accent_rgb)
         out["--focus"] = _hex(pick("color", "ring"))
@@ -333,10 +337,16 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
         # Nodes: package glass fills under the canvas alpha ladder, the node
         # rim from the material edge and a floor-tinted drop shadow. The
         # control fill has no dark variant in the package, so dark nodes take
-        # the chrome fill instead.
-        control_fill = _material_glass(tokens, "glass-control", theme) if _has_dark(tokens, "material", "glass-control") else _material_glass(tokens, "glass-chrome", theme)
+        # the chrome fill instead; the light theme keeps its own value.
+        control_fill = (
+            _material_glass(tokens, "glass-control", theme)
+            if theme == "light" or _has_dark(tokens, "material", "glass-control")
+            else _material_glass(tokens, "glass-chrome", theme)
+        )
         out["--node-top"] = _rgba(_fill_rgb(control_fill), 0.86 if theme == "light" else 0.76)
-        out["--node-bottom"] = _rgba(_fill_rgb(_material_glass(tokens, "glass-chrome", theme)), 0.63 if theme == "light" else 0.70)
+        out["--node-bottom"] = _rgba(
+            _fill_rgb(_material_glass(tokens, "glass-chrome", theme)), 0.63 if theme == "light" else 0.70
+        )
         out["--node-edge"] = _rgba(pick("color", "material-edge"), 0.90)
         out["--node-shadow"] = _rgba(pick("color", "glass-field-floor"), 0.12 if theme == "light" else 0.25)
 
@@ -349,16 +359,24 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
         for level, (fill, alpha) in fills.items():
             out[f"--glass-{level}"] = _rgba(_fill_rgb(fill), alpha)
         out["--glass-edge"] = _rgba(pick("color", "material-edge"), 0.80 if theme == "light" else 0.32)
-        edges = {"chrome": 0.80, "control": 0.70, "reading": 0.85} if theme == "light" else {
-            "chrome": 0.30,
-            "control": 0.24,
-            "reading": 0.34,
-        }
-        highs = {"chrome": 0.70, "control": 0.60, "reading": 0.75} if theme == "light" else {
-            "chrome": 0.16,
-            "control": 0.12,
-            "reading": 0.18,
-        }
+        edges = (
+            {"chrome": 0.80, "control": 0.70, "reading": 0.85}
+            if theme == "light"
+            else {
+                "chrome": 0.30,
+                "control": 0.24,
+                "reading": 0.34,
+            }
+        )
+        highs = (
+            {"chrome": 0.70, "control": 0.60, "reading": 0.75}
+            if theme == "light"
+            else {
+                "chrome": 0.16,
+                "control": 0.12,
+                "reading": 0.18,
+            }
+        )
         for level, alpha in edges.items():
             out[f"--glass-{level}-edge"] = _rgba(pick("color", "material-edge"), alpha)
         for level, alpha in highs.items():
@@ -400,7 +418,7 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
             "verified": ("status-success", None),
             "landed": ("status-info", None),
             "specified": ("status-warning", None),
-            "retired": ("muted-foreground", ("ring", 0.4)),
+            "retired": ("destructive", ("chart-2", 0.25)),
         }
         state_rgb: dict[str, tuple[int, int, int]] = {}
         for state, (source, blend) in state_sources.items():
@@ -433,8 +451,8 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
 
 def canopy_css(palette: dict[str, dict[str, str]], *, package: str = PACKAGE, version: str) -> str:
     """Emit the derived palette under the fleet theme contract, concretely."""
-    light = "".join(f"--{name}:{value};" for name, value in palette["light"].items())
-    dark = "".join(f"--{name}:{value};" for name, value in palette["dark"].items())
+    light = "".join(f"{name}:{value};" for name, value in palette["light"].items())
+    dark = "".join(f"{name}:{value};" for name, value in palette["dark"].items())
     if not light or not dark:
         raise TokenError("the derived Canopy palette holds no declarations")
     header = f"/* canopy palette derived from {package} {version}; do not edit by hand. */"
@@ -452,9 +470,7 @@ def explorer_theme_css(lock: dict | None = None, *, opener=urllib.request.urlope
     tarball = fetch_payload(lock, opener=opener)
     raw_css, tokens = extract_tokens(tarball, integrity=lock["integrity"])
     theme = theme_css(raw_css, package=lock["package"], version=lock["version"])
-    derived = canopy_css(
-        derive_canopy(tokens), package=lock["package"], version=lock["version"]
-    )
+    derived = canopy_css(derive_canopy(tokens), package=lock["package"], version=lock["version"])
     return f"{theme}\n{derived}"
 
 
