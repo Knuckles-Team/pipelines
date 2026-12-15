@@ -92,6 +92,7 @@ def _write_spec(
         checker.write_text(_STUB_CHECKER, encoding="utf-8")
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_requirements_md_row_names_a_dependency_and_ignores_a_look_alike(
     tmp_path: Path,
 ) -> None:
@@ -112,6 +113,7 @@ def test_requirements_md_row_names_a_dependency_and_ignores_a_look_alike(
     assert dependency_edges(reqs) == [("X-DEMO-R002", "X-DEMO-R001")]
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_tasks_md_bold_id_names_a_dependency_and_counts_unchecked_lines(
     tmp_path: Path,
 ) -> None:
@@ -133,6 +135,7 @@ def test_tasks_md_bold_id_names_a_dependency_and_counts_unchecked_lines(
     assert reqs["X-DEMO-R001"].unchecked_tasks == 2
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_cross_repo_heading_section_creates_a_cross_repo_edge(tmp_path: Path) -> None:
     producer_status = _status("MEDULLA-DEMO", "medulla", [_entry("MEDULLA-DEMO-R010")])
     producer_spec_md = (
@@ -156,6 +159,7 @@ def test_cross_repo_heading_section_creates_a_cross_repo_edge(tmp_path: Path) ->
     assert ("MEDULLA-DEMO-R010", "MERISTEM-DEMO-R001") in edges
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_frontier_orders_by_dependents_then_score(tmp_path: Path) -> None:
     # R002, R003 and R004 all name R001 as a dependency (three transitive
     # dependents, counted regardless of the dependent's own delivery state);
@@ -188,6 +192,7 @@ def test_frontier_orders_by_dependents_then_score(tmp_path: Path) -> None:
     assert [row["id"] for row in rows] == ["X-DEMO-R001"]
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_size_score_matches_the_published_point_table(tmp_path: Path) -> None:
     status = _status(
         "X-DEMO",
@@ -222,6 +227,7 @@ def test_size_score_matches_the_published_point_table(tmp_path: Path) -> None:
     assert needs_split(req, size_score(req, delivery_states))
 
 
+# spec: PIPE-CONNSPEC-R200
 def test_split_basis_prefers_code_roots_then_repo_then_fallback(tmp_path: Path) -> None:
     status = _status(
         "X-DEMO",
@@ -269,6 +275,7 @@ def test_split_basis_prefers_code_roots_then_repo_then_fallback(tmp_path: Path) 
     ]
 
 
+# spec: PIPE-CONNSPEC-R201
 def test_write_applies_one_split_with_child_ids_and_depends_on(tmp_path: Path) -> None:
     status = _status("X-DEMO", "demo", [_entry("X-DEMO-R001"), _entry("X-DEMO-R999")])
     requirements_md = (
@@ -310,6 +317,7 @@ def test_write_applies_one_split_with_child_ids_and_depends_on(tmp_path: Path) -
     assert "X-DEMO-R001.2" in tasks_text
 
 
+# spec: PIPE-CONNSPEC-R201
 def test_write_refuses_a_requirement_under_the_threshold(tmp_path: Path) -> None:
     status = _status("X-DEMO", "demo", [_entry("X-DEMO-R001")])
     requirements_md = "| ID | Requirement | Verification |\n|---|---|---|\n| `X-DEMO-R001` | Small. | Check. |\n"
