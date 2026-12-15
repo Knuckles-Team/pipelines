@@ -41,6 +41,7 @@ Governing spec: [spec.md](spec.md).
 | `PIPE-DESIGN-R014` | n/a: deferred; no input reaches it | `PIPE-DESIGN-R001`, `PIPE-DESIGN-R003`, `PIPE-DESIGN-R004`, `PIPE-DESIGN-R005`, `PIPE-DESIGN-R006` | n/a | n/a | n/a | n/a | n/a | n/a: deferred with the surface |
 | `PIPE-DESIGN-R015` | `PIPE-DESIGN-R015` (a redefined absorbed ID fails the test) | n/a: the mapping states a rule, not a prerequisite | n/a | n/a | n/a | n/a | n/a | `PIPE-DESIGN-R015` (the rule itself governs renames) |
 | `PIPE-DESIGN-R016` | `PIPE-DESIGN-R016` (planted drift exits 1; unparsable source exits 2) | `PIPE-DESIGN-R001` | n/a: single-pass deterministic run | n/a: one missing surface artifact fails closed | n/a: re-run changes nothing | n/a | n/a: read-only fetch of public repositories | `PIPE-DESIGN-R016` (an empty surface set fails, never passes) |
+| `PIPE-DESIGN-R017` | `PIPE-DESIGN-R017` (a literal returned to the template exits 1 and names the template) | `PIPE-DESIGN-R016` (the canonical source stays the theme surface's prerequisite) | n/a: single-pass deterministic run | n/a: a missing required reference fails closed, never passes | n/a: re-run changes nothing | n/a: the check reads committed files and sets no bound of its own | n/a: read-only check of committed files | `PIPE-DESIGN-R017` (the structural check replaces the value comparison; the theme surface keeps its comparison) |
 
 ## Negative and boundary cases
 
@@ -62,3 +63,7 @@ Governing spec: [spec.md](spec.md).
 - Theme: `python scripts/sync_mkdocs_theme.py check` green after any theme edit.
 - Consumer lanes record revision, environment, output link and pass/fail per surface in their own repositories; a source test is not served acceptance.
 - pipelines is not released; a merge to `main` is the delivery.
+
+## Row test entries
+
+- `PIPE-DESIGN-R017`: `tests/test_design_tokens.py::test_the_explorer_surface_refuses_a_returned_literal_and_a_missing_reference` observes the structural explorer check: a planted colour literal in the template and a removed token reference each exit 1 naming the template, and the clean template exits 0.

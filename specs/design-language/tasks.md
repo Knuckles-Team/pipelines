@@ -25,3 +25,4 @@ Each task line reads `- [ ] T001 [P] [US1] <ID>-R012.4 description`. The task nu
 - [ ] T018 PIPE-DESIGN-R014 Keep the arbora-city lane deferred; revisit when the owner lifts the deferral; no engine change before then.
 - [x] T019 PIPE-DESIGN-R001 Register the family: `specs/README.md` index row and bullet and declare its `Part:` line.
 - [x] T020 PIPE-DESIGN-R001 Fill `checklists/requirements.md`, run the spec gates on every changed file, and land with `Spec:` trailers.
+- [ ] T021 [US1] PIPE-DESIGN-R017 Redefine the design-tokens gate explorer surface as the structural derivation check over the published package and bind the planted-literal test.
