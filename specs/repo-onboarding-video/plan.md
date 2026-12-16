@@ -33,7 +33,7 @@ hosting path publishes release assets and never rides a Pages artifact._
 
 ```text
 specs/repo-onboarding-video/
-docs/video/
+reference/video/
 ```
 
 ### Source Code (this feature)

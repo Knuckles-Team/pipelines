@@ -16,9 +16,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "docs/video/script.json"
-SCENE = ROOT / "docs/video/scene.json"
-DIGEST = ROOT / "docs/video/digest.json"
+SCRIPT = ROOT / "reference/video/script.json"
+SCENE = ROOT / "reference/video/scene.json"
+DIGEST = ROOT / "reference/video/digest.json"
 README = ROOT / "README.md"
 MAX_SENTENCES = 40
 MAX_WORDS = 32
@@ -39,7 +39,7 @@ def _script() -> dict:
 def _canonical_digest() -> str:
     digest = hashlib.sha256()
     for name in SCENE_FILES:
-        data = json.loads((ROOT / "docs/video" / name).read_text(encoding="utf-8"))
+        data = json.loads((ROOT / "reference/video" / name).read_text(encoding="utf-8"))
         digest.update(json.dumps(data, sort_keys=True, separators=(",", ":")).encode("utf-8"))
     return digest.hexdigest()
 
