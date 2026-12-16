@@ -20,6 +20,61 @@ FILES = (
     "status.json",
 )
 
+#: The readiness clauses every fixture row carries (PIPE-READINESS-R002): a staged spec is new,
+#: so the gate blocks every finding of the directory unless the fixture is thick.
+ROW_CLAUSES = "Trigger: When the gate runs. Outcome: the gate passes. Refuses: none."
+
+FM_HEADER = (
+    "| Row | Invalid input | Missing dependency | Concurrency or race | Partial failure "
+    "| Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |\n"
+    "|---|---|---|---|---|---|---|---|---|\n"
+)
+
+
+def _fm_row(row_id: str) -> str:
+    """One failure-mode matrix row for a fixture row: every cell is an n/a with its reason."""
+    return f"| `{row_id}` | " + " | ".join(["n/a: a test row"] * 8) + " |\n"
+
+
+RESEARCH = """# {id} — Research
+
+## Grounding
+
+- The gate under test is `pipelines_hooks/specs/standard.py:1`.
+
+## Assumptions
+
+- The fixture is a self-contained temporary repository.
+
+## Gap sweep
+
+- crud: n/a: the fixture moves no data.
+- consumers: n/a: the fixture has no consumers.
+- config: n/a: the fixture holds no configuration.
+- docs: n/a: the fixture is a test fixture.
+- observability: n/a: the fixture has no runtime.
+- security-privacy: n/a: the fixture holds no secrets.
+- performance: n/a: the fixture has no performance path.
+- deploy: n/a: the fixture is never deployed.
+- non-goals: n/a: the fixture proves one gate.
+
+## Contradictions
+
+- same-repo: none found.
+- cross-repo-index: none found.
+- constitution: none found.
+- ecosystem-boundaries: none found.
+
+## Alternatives
+
+No alternative was considered: the fixture mirrors the standard's own template.
+
+## Review
+
+Author: the spec author.
+Reviewer: an independent reviewer agent.
+"""
+
 
 NARRATIVE = """# {id} — Title
 
@@ -106,10 +161,14 @@ def _spec(root: Path, name: str = "foo", spec_id: str = "FOO") -> Path:
         (d / f).write_text(f'{{"spec_id": "{spec_id}"}}\n' if f.endswith(".json") else "x\n")
     (d / "spec.md").write_text(NARRATIVE.format(id=spec_id))
     (d / "requirements.md").write_text(
-        f"| `{spec_id}-R001` | req Caller chain: a to b. Shape: edit b. Depends: none. | `tests/t.py::test_a` |\n"
+        f"| `{spec_id}-R001` | req {ROW_CLAUSES} Caller chain: a to b. Shape: edit b. Depends: none. "
+        f"| `tests/t.py::test_a` |\n"
     )
     (d / "tasks.md").write_text(f"- [ ] T001 {spec_id}-R001 do it\n")
-    (d / "test-spec.md").write_text(f"| T-001 | {spec_id}-R001 | Unit | x | y |\n")
+    (d / "test-spec.md").write_text(
+        f"| T-001 | {spec_id}-R001 | Unit | x | y |\n\n## Failure modes\n\n{FM_HEADER}{_fm_row(f'{spec_id}-R001')}"
+    )
+    (d / "research.md").write_text(RESEARCH.format(id=spec_id))
     (d / "plan.md").write_text(_clean_plan())
     (d / "checklists").mkdir(exist_ok=True)
     (d / "checklists" / "requirements.md").write_text("- [x] done\n")
@@ -243,6 +302,7 @@ def test_optional_artifact_of_the_wrong_kind_is_a_finding(root, capsys):
     # spec: PIPE-GATES-R022
     d = _spec(root)
     (d / "contracts").write_text("x\n")
+    (d / "research.md").unlink()
     (d / "research.md").mkdir()
     code, out = _run(root, capsys)
     assert code == 1 and "contracts/ must be a directory" in out and "research.md must be a file" in out
@@ -462,7 +522,15 @@ def test_analysis_row_without_test(root, capsys):
 def test_analysis_test_by_label_is_enough(root, capsys):
     # spec: PIPE-GATES-R029
     d = _spec(root)
-    _touch(root, d, "test-spec.md", "| T-001 | FR-001 | Unit | x | y |\n")
+    _touch(
+        root,
+        d,
+        "test-spec.md",
+        "| T-001 | FR-001 | Unit | x | y |\n\n"
+        "## Row test entries\n\n"
+        "- `FOO-R001`: `tests/t.py::test_a` observes the bound test.\n\n"
+        f"## Failure modes\n\n{FM_HEADER}{_fm_row('FOO-R001')}",
+    )
     assert _run(root, capsys)[0] == 0
 
 
@@ -486,10 +554,16 @@ def test_analysis_rollup_parent_is_covered_by_children(root, capsys):
     # spec: PIPE-GATES-R029
     d = _spec(root)
     (d / "requirements.md").write_text(
-        "| `FOO-R001` | parent |\n| `FOO-R001.1` | child Caller chain: a. Shape: b. | `t.py::test_a` |\n"
+        "| `FOO-R001` | parent |\n"
+        f"| `FOO-R001.1` | child {ROW_CLAUSES} Caller chain: a. Shape: b. Depends: none. | `t.py::test_a` |\n"
     )
     _touch(root, d, "tasks.md", "- [ ] T001 FOO-R001.1 do\n")
-    _touch(root, d, "test-spec.md", "| T-001 | FOO-R001.1 | Unit | x | y |\n")
+    _touch(
+        root,
+        d,
+        "test-spec.md",
+        f"| T-001 | FOO-R001.1 | Unit | x | y |\n\n## Failure modes\n\n{FM_HEADER}{_fm_row('FOO-R001.1')}",
+    )
     assert _run(root, capsys)[0] == 0
 
 
@@ -684,9 +758,13 @@ def test_the_standard_and_the_constitution_require_a_depends_clause():
 def _committed_spec_with_old_findings(root):
     """A spec whose two rows both lack a Shape sentence, committed as the base revision."""
     d = _spec(root)
-    row = "| `FOO-R00{n}` | req Caller chain: a to b. Depends on: none. | `tests/t.py::test_a` |\n"
+    row = f"| `FOO-R00{{n}}` | req {ROW_CLAUSES} Caller chain: a to b. Depends on: none. | `tests/t.py::test_a` |\n"
     (d / "requirements.md").write_text(row.format(n=1) + row.format(n=2))
     (d / "tasks.md").write_text("- [ ] T001 FOO-R001 do it\n- [ ] T002 FOO-R002 do it\n")
+    (d / "test-spec.md").write_text(
+        "| T-001 | FOO-R001 | Unit | x | y |\n| T-002 | FOO-R002 | Unit | x | y |\n\n## Failure modes\n\n"
+        f"{FM_HEADER}{_fm_row('FOO-R001')}{_fm_row('FOO-R002')}"
+    )
     env = fixture_git_environment()
     git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com"]
     subprocess.run([*git, "add", "--", "."], env=env, check=True)
@@ -711,8 +789,8 @@ def test_a_row_changed_in_its_text_fails_on_its_findings_and_untouched_rows_stay
     text = (d / "requirements.md").read_text().replace("Depends on: none.", "Depends: none.")
     (d / "requirements.md").write_text(
         text.replace(
-            "req Caller chain: a to b. Depends: none. | `tests/t.py::test_a` |\n",
-            "changed Caller chain: a to b. Depends: none. | `tests/t.py::test_a` |\n",
+            "Trigger: When the gate runs.",
+            "Trigger: When the row is read.",
             1,
         )
     )

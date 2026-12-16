@@ -10,7 +10,7 @@ import pytest
 from pipelines_hooks.specs import connector_use_cases
 from pipelines_hooks.specs.standard import main
 from tests.git_fixture_environment import fixture_git_environment
-from tests.test_spec_standard import FILES, _clean_plan
+from tests.test_spec_standard import FILES, ROW_CLAUSES, FM_HEADER, RESEARCH, _clean_plan, _fm_row
 
 NARRATIVE = """# CONN-DEMO — Demo connector
 
@@ -65,10 +65,14 @@ def _connector(root: Path, section: str | None = None) -> Path:
     body = NARRATIVE + (ASSUMPTIONS if section is None else section + ASSUMPTIONS)
     (d / "spec.md").write_text(body)
     (d / "requirements.md").write_text(
-        "| `CONN-DEMO-R001` | req Caller chain: a to b. Shape: edit b. Depends: none. | `tests/t.py::test_a` |\n"
+        f"| `CONN-DEMO-R001` | req {ROW_CLAUSES} Caller chain: a to b. Shape: edit b. Depends: none. "
+        f"| `tests/t.py::test_a` |\n"
     )
     (d / "tasks.md").write_text("- [ ] T001 CONN-DEMO-R001 do it\n")
-    (d / "test-spec.md").write_text("| T-001 | CONN-DEMO-R001 | Unit | x | y |\n")
+    (d / "test-spec.md").write_text(
+        f"| T-001 | CONN-DEMO-R001 | Unit | x | y |\n\n## Failure modes\n\n{FM_HEADER}{_fm_row('CONN-DEMO-R001')}"
+    )
+    (d / "research.md").write_text(RESEARCH.format(id="CONN-DEMO"))
     (d / "plan.md").write_text(_clean_plan())
     (d / "checklists").mkdir(exist_ok=True)
     (d / "checklists" / "requirements.md").write_text("- [x] done\n")
