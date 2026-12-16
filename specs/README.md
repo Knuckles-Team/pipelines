@@ -28,4 +28,5 @@ Run `python scripts/check_public_specs.py` to validate local structure, status, 
 - [`PIPE-PAGES`](ecosystem-pages-parity/spec.md) — Ecosystem Pages parity and release receipt
 - [`PIPE-READINESS`](spec-readiness/spec.md) — Spec readiness
 - [`PIPE-RELEASE`](ordered-digest-release/spec.md) — Dependency-ordered digest release orchestration
+- [PIPE-VIDEO — Repo onboarding video](repo-onboarding-video/spec.md)
 - [`PIPE-TS-LINT`](ts-lint/spec.md) — Shared TypeScript lint preset contract for frontend repositories
