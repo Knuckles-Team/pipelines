@@ -17,7 +17,7 @@ cannot resolve ``color-mix()`` or ``var()`` chains itself.
 
 There is no vendored copy of the package and no hand-copied token value:
 the only source is the verified download, and every Canopy value is a
-function of the package tokens. Standard library only. See PIPE-PAGES-R071.1.
+function of the package tokens. Standard library only. See PIPE-PAGES-R072.1.
 """
 
 from __future__ import annotations

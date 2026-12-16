@@ -1,6 +1,6 @@
 """Presentation-only ocean materials retain inexpensive, accessible map rendering.
 
-The palette lives in the pinned design-token package now (PIPE-PAGES-R071.3):
+The palette lives in the pinned design-token package now (PIPE-PAGES-R072.3):
 the Canopy colours are derived at build time, so the contrast invariants are
 proved over ``pages_tokens.derive_canopy`` of the fabricated fixture package
 — the same concrete values the built page carries — while the template
@@ -94,7 +94,7 @@ def test_ocean_preferences_have_opaque_reduced_motion_and_forced_color_fallbacks
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_ocean_primary_controls_are_translucent_unoutlined_and_touch_sized() -> None:
     html = TEMPLATE.read_text()
-    # PIPE-PAGES-R071.3: the button fills are derived from the package material
+    # PIPE-PAGES-R072.3: the button fills are derived from the package material
     # tokens, so the template carries the variable reference, not a literal.
     assert "background:var(--button-hover)" in html
     assert "border-color:transparent;box-shadow:none;border-radius:12px;min-height:44px" in html
@@ -241,7 +241,7 @@ def test_canvas_labels_use_neutral_glyph_halos_instead_of_plates() -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_glass_and_ordinary_buttons_carry_the_package_material_fills() -> None:
-    # PIPE-PAGES-R071.3: the glass levels and the buttons carry the package's
+    # PIPE-PAGES-R072.3: the glass levels and the buttons carry the package's
     # own material fills under the explorer alpha ladder — never a hand-tuned
     # smoke, and never a picked-up status or focus blue.
     def package_fill(name, theme):

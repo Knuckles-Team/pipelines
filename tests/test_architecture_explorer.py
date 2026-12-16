@@ -1371,7 +1371,7 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
 
     css, opaque = _style_without_opaque_blocks()
     assert all("background:" in block for block in opaque)
-    # PIPE-PAGES-R071.3: the glass fills, edges and highlights derive from the
+    # PIPE-PAGES-R072.3: the glass fills, edges and highlights derive from the
     # pinned package at build time; the template keeps the blur ladder and the
     # variable references, so the alpha ladder is proved over the derivation.
     palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
@@ -2306,7 +2306,7 @@ def _wcag_ratio(fg: tuple, bg: tuple) -> float:
 
 @pytest.mark.spec("PIPE-PAGES-R049")
 def test_glass_text_contrast_is_at_least_4_5_over_the_ocean_in_both_themes() -> None:
-    # PIPE-PAGES-R071.3: the glass values and the ocean derive from the pinned
+    # PIPE-PAGES-R072.3: the glass values and the ocean derive from the pinned
     # package at build time, so the contrast proof runs over the derived
     # palette — the same concrete values the built page carries.
     palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)

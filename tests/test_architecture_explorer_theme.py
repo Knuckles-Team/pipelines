@@ -1,4 +1,4 @@
-"""The Canopy build carries the pinned design theme (PIPE-PAGES-R071.3).
+"""The Canopy build carries the pinned design theme (PIPE-PAGES-R072.3).
 
 The template holds no colour literal: ``build.template_source`` injects the
 verified token block and the derived Canopy palette, both resolved from the
@@ -49,7 +49,7 @@ def _package_colour(section: str, name: str, theme: str) -> tuple:
     return _channels(value)[:3]
 
 
-@pytest.mark.spec("PIPE-PAGES-R071.3")
+@pytest.mark.spec("PIPE-PAGES-R072.3")
 def test_build_emits_the_token_block_and_a_derived_palette_without_literals() -> None:
     source = explorer.template_source()
     injected = pages_tokens.explorer_theme_css()
@@ -78,7 +78,7 @@ def test_build_emits_the_token_block_and_a_derived_palette_without_literals() ->
         pytest.fail(f"raw colour literal {match.group(0)!r} at built-source line {line}")
 
 
-@pytest.mark.spec("PIPE-PAGES-R071.3")
+@pytest.mark.spec("PIPE-PAGES-R072.3")
 def test_the_derived_palette_follows_the_package_tokens() -> None:
     palette = pages_tokens.derive_canopy(theme_fixture.FIXTURE_TOKENS)
     for theme in ("light", "dark"):
@@ -174,7 +174,7 @@ def test_the_derived_palette_follows_the_package_tokens() -> None:
     assert "0 1px 2px rgb(0 8 4 / 30%)" in dark_block
 
 
-@pytest.mark.spec("PIPE-PAGES-R071.3")
+@pytest.mark.spec("PIPE-PAGES-R072.3")
 def test_a_dark_missing_control_fill_falls_back_to_the_dark_chrome_fill() -> None:
     # The published package's glass-control has no dark variant: the derivation
     # must fall back to the dark chrome fill instead of leaking the light value.

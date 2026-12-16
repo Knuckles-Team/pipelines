@@ -475,7 +475,7 @@ def test_video_render_pins_and_caches_its_heavy_inputs() -> None:
     assert "~/.cache/ms-playwright" in text
 
 
-@pytest.mark.spec("PIPE-PAGES-R071.4")
+@pytest.mark.spec("PIPE-PAGES-R072.4")
 def test_sparse_checkout_carries_the_token_resolver_and_its_lock() -> None:
     """Both generated Pages surfaces resolve the theme from the pinned package.
 

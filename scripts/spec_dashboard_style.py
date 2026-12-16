@@ -7,7 +7,7 @@ the alias layer below maps the drawing-sheet vocabulary onto them. The
 stylesheet itself holds no raw colour literal. The sheet grows with the
 viewport instead of capping at a fixed width, its tables render as cards on
 a phone-width screen, and its interactive targets reach the comfortable
-touch size. See PIPE-PAGES-R071.2.
+touch size. See PIPE-PAGES-R072.2.
 """
 
 ALIASES = (

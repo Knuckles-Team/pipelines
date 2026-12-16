@@ -41,7 +41,7 @@ VIEWPORTS = (
     ("360x800", 360, 800),
 )
 
-# The smallest label the Canopy template declares (PIPE-PAGES-R071.3 scopes
+# The smallest label the Canopy template declares (PIPE-PAGES-R072.3 scopes
 # Canopy to colour only, so its type scale is proved against itself).
 CANOPY_FONT_FLOOR = 10.0
 
@@ -283,7 +283,7 @@ def _meta_px(meta: str) -> float:
     return float(value[:-3]) * 16
 
 
-# spec: PIPE-PAGES-R071.6
+# spec: PIPE-PAGES-R072.6
 @pytest.mark.skipif(_CHROME is None, reason="no headless Chrome available")
 @_NEEDS_LAYOUT
 def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch):
@@ -349,12 +349,12 @@ def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch
             )
 
 
-# spec: PIPE-PAGES-R071.6
+# spec: PIPE-PAGES-R072.6
 def test_screenshots_stay_out_of_the_repository():
     assert "build/" in (ROOT / ".gitignore").read_text(encoding="utf-8")
 
 
-# spec: PIPE-PAGES-R071.6
+# spec: PIPE-PAGES-R072.6
 def test_the_visual_workflow_runs_the_proof_and_retains_its_pixels():
     """The screenshots are CI artifacts: the visual workflow runs the proof
     (with the layout engine installed) and keeps the pixels, never the tree."""

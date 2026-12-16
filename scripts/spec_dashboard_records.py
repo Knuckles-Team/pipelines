@@ -5,7 +5,7 @@ import re
 from urllib.parse import quote
 
 # The inventory table's columns, in order; each cell carries its label so the
-# phone card layout can caption every value (PIPE-PAGES-R071.2).
+# phone card layout can caption every value (PIPE-PAGES-R072.2).
 INVENTORY_COLUMNS = ("ID / source", "Kind", "Parent", "State", "Commit / test evidence")
 
 

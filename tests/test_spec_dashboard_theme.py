@@ -1,4 +1,4 @@
-"""The spec-delivery dashboard renders from the shared theme (PIPE-PAGES-R071.2).
+"""The spec-delivery dashboard renders from the shared theme (PIPE-PAGES-R072.2).
 
 The page carries the published token block, its own stylesheet holds no raw
 colour literal, and the phone contract — card tables, fluid sheet,
@@ -29,7 +29,7 @@ def snapshot():
     }
 
 
-# spec: PIPE-PAGES-R071.2
+# spec: PIPE-PAGES-R072.2
 def test_the_dashboard_page_carries_the_token_block_and_no_raw_colour():
     page = render(snapshot())
     css = page[page.index("<style>") : page.index("</head>")]
@@ -79,7 +79,7 @@ def test_the_dashboard_page_carries_the_token_block_and_no_raw_colour():
     assert ".inventory,.specs,.legend{min-width:0}" in css
 
 
-# spec: PIPE-PAGES-R071.2
+# spec: PIPE-PAGES-R072.2
 def test_the_dashboard_stylesheet_refuses_a_planted_colour_literal():
     """The gate over the sheet itself: a planted literal is a finding.
 

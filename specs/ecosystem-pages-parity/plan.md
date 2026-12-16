@@ -891,11 +891,11 @@ assets -- is measured and argued in the video-pilot lane report for the
 orchestrator's decision. Bound tests: `tests/test_render_repo_video.py` and
 the three `repo_video` contracts in `tests/test_pages_pipeline_contract.py`.
 
-#### 2026-12-15 — the render-proof floors are per surface (PIPE-PAGES-R071.6)
+#### 2026-12-15 — the render-proof floors are per surface (PIPE-PAGES-R072.6)
 
 The row as first filed required one shared font floor ("no visible text below
 the token meta size") and one shared multi-column layout at 2560 for both
-generated surfaces. That over-specified the Canopy explorer: PIPE-PAGES-R071.3
+generated surfaces. That over-specified the Canopy explorer: PIPE-PAGES-R072.3
 scopes Canopy to colour only, so its type scale is unchanged by this work and
 its smallest visible labels sit below the package meta size (0.75rem); and the
 explorer's wide layout is a drawing sheet beside the ledger panel, not a card

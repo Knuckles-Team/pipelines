@@ -1,4 +1,4 @@
-"""The pinned resolver and the fleet theme contract (PIPE-PAGES-R071.1, R071.5).
+"""The pinned resolver and the fleet theme contract (PIPE-PAGES-R072.1, R071.5).
 
 Every test here is network-free: the package payload is the fabricated
 fixture tarball and the opener seam serves it. The real registry fetch and
@@ -17,7 +17,7 @@ from scripts import pages_tokens
 from tests import theme_fixture
 
 
-# spec: PIPE-PAGES-R071.1
+# spec: PIPE-PAGES-R072.1
 def test_the_lock_pins_the_package_and_the_dark_block_is_reexpressed():
     lock = pages_tokens.load_lock()
     assert lock["package"] == "@knuckles-team/arbora-design-tokens"
@@ -52,7 +52,7 @@ def test_the_lock_pins_the_package_and_the_dark_block_is_reexpressed():
     assert f"/* {theme_fixture.PACKAGE} 0.1.0: verified against the lock" in out
 
 
-# spec: PIPE-PAGES-R071.1
+# spec: PIPE-PAGES-R072.1
 def test_fetch_extracts_the_token_css_from_the_tarball():
     payload = theme_fixture.tarball()
     lock = theme_fixture.lock(payload)
@@ -70,7 +70,7 @@ def test_fetch_extracts_the_token_css_from_the_tarball():
     assert "/* canopy palette derived from" in explorer
 
 
-# spec: PIPE-PAGES-R071.5
+# spec: PIPE-PAGES-R072.5
 def test_a_tampered_tarball_or_an_unparsable_package_fails_the_fetch():
     payload = theme_fixture.tarball()
     lock = theme_fixture.lock(payload)
