@@ -1,0 +1,42 @@
+{
+  "topic": "Pipelines repository onboarding video",
+  "voice": "af_heart",
+  "speed": 165,
+  "sentences": [
+    {
+      "beat": "hook",
+      "source": "README.md",
+      "text": "Pipelines carries the shared quality gates of the agent ecosystem."
+    },
+    {
+      "beat": "what",
+      "source": "README.md",
+      "text": "One hook command and repository-agnostic pre-commit gates every repository runs."
+    },
+    {
+      "beat": "what",
+      "source": "README.md",
+      "text": "Reusable GitHub Actions supply tested building blocks for Python, native, container, service, desktop and Pages delivery."
+    },
+    {
+      "beat": "evidence",
+      "source": "README.md",
+      "text": "Gates return zero for clean, one for findings, and two when they cannot produce a trustworthy verdict."
+    },
+    {
+      "beat": "connect",
+      "source": "README.md",
+      "text": "It is a git-referenced tool repository, never released to a package index."
+    },
+    {
+      "beat": "start",
+      "source": "README.md",
+      "text": "Consumers install it from git and configure gates in their own repository."
+    },
+    {
+      "beat": "callback",
+      "source": "README.md",
+      "text": "One gate standard. Every repository. Checked the same way."
+    }
+  ]
+}
