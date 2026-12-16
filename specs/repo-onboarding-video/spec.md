@@ -1,5 +1,8 @@
 # PIPE-VIDEO — Repo onboarding video
 
+Component: Repository documentation and onboarding
+Part: pipelines.video — Repository video
+
 Owner: pipelines. Cross-repo IDs: PIPE-PAGES-R071 (the video hosting rule that publishes this source as release assets).
 
 ## User Scenarios & Testing
@@ -14,7 +17,7 @@ come only from this repository's own documents.
 
 **Acceptance Scenarios**:
 
-1. **Given** the default branch carries `reference/video/script.json`, `reference/video/scene.json` and `reference/video/digest.json`, **When** the video release `video-0.1.0` is cut from the gated offline render, **Then** the release serves the video, its poster and the audit record at stable URLs, the README links them by release asset URL, the Pages deploy carries zero video bytes, and the narration runs between 60 and 120 seconds.
+1. **Given** the default branch carries `docs/video/script.json`, `docs/video/scene.json` and `docs/video/digest.json`, **When** the video release `video-0.1.0` is cut from the gated offline render, **Then** the release serves the video, its poster and the audit record at stable URLs, the README links them by release asset URL, the Pages deploy carries zero video bytes, and the narration runs between 60 and 120 seconds.
 
 ### Edge Cases
 
