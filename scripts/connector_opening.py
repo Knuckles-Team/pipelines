@@ -48,10 +48,13 @@ def opening(name: str, package: str, entry: dict | None, summary: str) -> str:
     if changes is None:
         lines += ["**What needs approval.** The tools list below shows which actions change data.", ""]
     elif changes:
-        names = ", ".join(f"`{t}`" for t in changes)
-        lines += [f"**What needs your approval.** Anything that changes data asks first: {names}.", ""]
+        names = ", ".join(f"`{t}`" for t in changes[:4])
+        lines += [f"**What needs your approval.** Anything that changes data asks first, for example {names}.", ""]
     else:
-        lines += ["**What needs your approval.** Nothing: this connector only reads.", ""]
+        lines += [
+            "**What needs your approval.** This connector reads data. Anything that would change data asks first.",
+            "",
+        ]
     return "\n".join(lines)
 
 
