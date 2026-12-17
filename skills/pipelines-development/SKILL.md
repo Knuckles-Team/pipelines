@@ -1,6 +1,10 @@
 ---
 name: pipelines-development
-description: Use when you change the pipelines repository itself, such as a shared gate, the pipelines-hook package, a reusable workflow, a template, the spec standard or a reference page. Not for calling a gate from another repository, and not for any other repository.
+description: >-
+  Guide changes to the pipelines repository itself: a shared gate, the
+  pipelines-hook package, a reusable workflow, a template, the spec standard or
+  a reference page. Use when you change that repository. Not for calling a gate
+  from another repository, and not for any other repository.
 license: MIT
 metadata:
   author: Knuckles-Team
