@@ -268,5 +268,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     return run_gate(name, rest)
 
 
+def console_main() -> int:
+    """The installed ``pipelines-hook`` command: refresh a stale hook cache entry, then run the gate (PIPE-GATES-R122)."""
+    if not in_ci():
+        from pipelines_hooks.hook_cache import refresh_if_stale
+
+        refresh_if_stale()
+    return main()
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

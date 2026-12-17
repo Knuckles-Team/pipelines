@@ -34,7 +34,7 @@ dependencies = [
 graph-check = ["rdflib>=7.6.0"]
 
 [project.scripts]
-pipelines-hook = "pipelines_hooks.cli:main"
+pipelines-hook = "pipelines_hooks.cli:console_main"
 pipelines-connector = "pipelines_hooks.connector.cli:main"
 
 [dependency-groups]

@@ -347,3 +347,4 @@
 - [ ] T351 [US1] PIPE-GATES-R120 Add `pipelines_hooks/hygiene/name_resolution.py` (planned) and the `name-resolution` hook id: every named entity on a published surface resolves to a workspace-manifest repository, crate, package, served method, served prompt agent or ontology IRI, or is marked planned with its proposed row; the bound tests prove the refusal and the clean run.
 - [ ] T352 [US1] PIPE-GATES-R121 Publish `pipelines_hooks/rename_map.toml` (planned) and add `pipelines_hooks/hygiene/name_drift.py` (planned) with the `name-drift` hook id: a retired name outside the map and the changelogs is a `RETIRED_NAME_IN_USE` finding; the bound tests prove the refusal and the clean run.
 - [ ] T354 [US1] PIPE-GATES-R001.1 The audit step succeeds when the lock holds no runtime dependency.
+- [ ] T355 [US1] PIPE-GATES-R122 A stale local hook cache entry is refreshed by the hook command itself.
