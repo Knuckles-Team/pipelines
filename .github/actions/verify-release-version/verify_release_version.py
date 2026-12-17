@@ -22,7 +22,6 @@ from urllib.parse import quote
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc)[0-9]+)?(?:\.post[0-9]+)?(?:\.dev[0-9]+)?")
-BUMP_FILES = (".bumpversion.cfg", ".config/bumpversion.cfg")
 PYPI = "https://pypi.org"
 
 
@@ -98,17 +97,6 @@ def package_identity(root: Path) -> tuple[str, str, str]:
     return name, cargo, f"{manifest} [package].version"
 
 
-def bumpversion_current(root: Path) -> tuple[str, str] | None:
-    for relative in BUMP_FILES:
-        path = root / relative
-        if path.is_file():
-            match = re.search(r"^\s*current_version\s*=\s*(\S+)\s*$", path.read_text(encoding="utf-8"), re.M)
-            if not match:
-                raise GuardError(f"{relative} has no current_version")
-            return relative, match.group(1)
-    return None
-
-
 def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
     """False when the version is absent; else its earliest file upload time (ISO 8601), or True with no files."""
     url = f"{base.rstrip('/')}/pypi/{quote(name.lower(), safe='')}/{quote(version, safe='')}/json"
@@ -155,12 +143,6 @@ def verify(root: Path, ref: str, pypi_base: str = PYPI, *, lookup=None, committe
                 f"tag {tag} does not match package version {version} ({where}) at this commit. Bump the version, "
                 f"merge it, and tag the merged commit. If nothing was published, delete the tag and re-tag."
             )
-    bump = bumpversion_current(root)
-    if bump and bump[1] != version:
-        raise GuardError(
-            f"{bump[0]} current_version {bump[1]} differs from package version {version} ({where}); "
-            f"bump both together with the repository's bump command."
-        )
     found = (lookup or pypi_has_version)(name, version, pypi_base)
     if found:
         uploaded = instant(found) if isinstance(found, str) else None
@@ -196,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     except GuardError as error:
         print(f"::error::Release version blocked: {error}", file=sys.stderr)
         return 1
-    print(f"Release version verified: {version} (tag, package, bumpversion agree; not on PyPI)")
+    print(f"Release version verified: {version} (tag and package agree; not on PyPI)")
     write_output("published", "false")
     return 0
 

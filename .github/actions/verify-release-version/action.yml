@@ -1,7 +1,7 @@
 name: Verify release version
 description: >-
   Fail before any build when the pushed release tag vX.Y.Z differs from the package version the
-  build will stamp, when .bumpversion.cfg disagrees, or when that version is already on PyPI.
+  build will stamp, or when that version is already on PyPI.
   A tag whose commit predates the version's first PyPI upload was released from an attested local
   build: output published=true and the caller skips its build and upload (PIPE-RELEASE-R029.3).
   Explicit published-wheel mode instead verifies an existing public pure-Python wheel against

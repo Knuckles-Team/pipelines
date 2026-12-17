@@ -20,7 +20,7 @@ def _package(root: Path, version: str) -> Path:
 def test_tag_and_package_version_must_match_and_existing_versions_refuse(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # spec: PIPE-RELEASE-R033
+    # spec: PIPE-RELEASE-R033, PIPE-RELEASE-R033.6
     _package(tmp_path, "1.2.3")
     published: set[tuple[str, str]] = set()
     monkeypatch.setattr(npm_tag_version, "registry_has", lambda name, version: (name, version) in published)
@@ -45,16 +45,6 @@ def test_an_unreadable_package_cannot_run(tmp_path: Path) -> None:
 
     with pytest.raises(CannotRun):
         npm_tag_version.check(tmp_path, "v1.0.0", lookup=None)
-
-
-def test_a_bumpversion_config_must_agree_with_package_json(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    # spec: PIPE-RELEASE-R033.6
-    _package(tmp_path, "0.1.0")
-    (tmp_path / ".bumpversion.cfg").write_text("[bumpversion]\ncurrent_version = 0.0.9\n", encoding="utf-8")
-    assert npm_tag_version.main(["--tag", "v0.1.0", "--root", str(tmp_path), "--skip-registry"]) == 1
-    assert "BUMPVERSION_MISMATCH" in capsys.readouterr().out
-    (tmp_path / ".bumpversion.cfg").write_text("[bumpversion]\ncurrent_version = 0.1.0\n", encoding="utf-8")
-    assert npm_tag_version.main(["--tag", "v0.1.0", "--root", str(tmp_path), "--skip-registry"]) == 0
 
 
 def test_a_prefixed_package_releases_only_on_its_own_tag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

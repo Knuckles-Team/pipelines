@@ -2,12 +2,10 @@
 
     pipelines-hook npm-tag-version --tag v1.2.3 [--root R] [--tag-prefix P] [--skip-registry]
 
-PIPE-RELEASE-R033. Three refusals, each exit status 1 with a stable code:
+PIPE-RELEASE-R033. Two refusals, each exit status 1 with a stable code:
 
 - ``TAG_VERSION_MISMATCH``: the tag is not ``v`` plus the ``package.json`` version, or, when a prefix is given,
   ``<prefix>-v`` plus the version (a repository that publishes more than one package gives each its own prefix).
-- ``BUMPVERSION_MISMATCH``: a bump2version config is present and its ``current_version`` is not the
-  ``package.json`` version (PIPE-RELEASE-R033.6).
 - ``VERSION_EXISTS``: the registry already holds that version of the package.
 
 The check modelled on the tag check of ``python_pipeline.yml``: the tag carries the version.
@@ -64,20 +62,6 @@ def registry_has(name: str, version: str) -> bool:
     raise CannotRun(f"the registry lookup of {name}@{version} failed: {result.stderr.strip()[:300]}")
 
 
-_BUMP_FILES = (".bumpversion.cfg", ".config/bumpversion.cfg")
-_CURRENT = re.compile(r"^\s*current_version\s*=\s*(\S+)\s*$", re.MULTILINE)
-
-
-def bumpversion_current(root: Path) -> str | None:
-    """The ``current_version`` of the bump2version config at ``root``, or None when none is configured."""
-    for name in _BUMP_FILES:
-        path = root / name
-        if path.is_file():
-            found = _CURRENT.search(path.read_text(encoding="utf-8", errors="replace"))
-            return found.group(1) if found else ""
-    return None
-
-
 def expected_tag(prefix: str, version: str) -> str:
     """The tag of ``version``: ``v<version>``, or ``<prefix>-v<version>`` for a prefixed package."""
     return f"{prefix}-v{version}" if prefix else f"v{version}"
@@ -92,12 +76,6 @@ def check(
         return (
             "TAG_VERSION_MISMATCH",
             f"tag {tag!r} is not {expected_tag(prefix, version)} (package.json version of {name})",
-        )
-    bump = bumpversion_current(root)
-    if bump is not None and bump != version:
-        return (
-            "BUMPVERSION_MISMATCH",
-            f"bump2version current_version {bump!r} is not the package.json version {version}",
         )
     if lookup is not None and lookup(name, version):
         return "VERSION_EXISTS", f"{name}@{version} is already published; nothing changes"

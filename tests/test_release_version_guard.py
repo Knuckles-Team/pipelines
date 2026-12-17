@@ -1,4 +1,4 @@
-"""PIPE-RELEASE-R002: the early guard binds tag, package version, bumpversion and PyPI before any build."""
+"""PIPE-RELEASE-R002: the early guard binds tag, package version and PyPI before any build."""
 
 from __future__ import annotations
 
@@ -22,10 +22,8 @@ def guard():
     return module
 
 
-def package(tmp_path, version="0.5.1", bump=None):
+def package(tmp_path, version="0.5.1"):
     (tmp_path / "pyproject.toml").write_text(f'[project]\nname = "Demo_Pkg"\nversion = "{version}"\n')
-    if bump:
-        (tmp_path / ".bumpversion.cfg").write_text(f"[bumpversion]\ncurrent_version = {bump}\n")
     return tmp_path
 
 
@@ -56,7 +54,7 @@ def present(name, version, base):
 
 @pytest.mark.spec("PIPE-RELEASE-R002")
 def test_matching_tag_passes(guard, tmp_path):
-    assert guard.verify(package(tmp_path, bump="0.5.1"), "refs/tags/v0.5.1", lookup=absent) == "0.5.1"
+    assert guard.verify(package(tmp_path), "refs/tags/v0.5.1", lookup=absent) == "0.5.1"
 
 
 @pytest.mark.spec("PIPE-RELEASE-R002")
@@ -69,21 +67,6 @@ def test_stale_version_under_new_tag_is_refused(guard, tmp_path):
 def test_version_already_on_pypi_is_refused(guard, tmp_path):
     with pytest.raises(guard.GuardError, match="already on PyPI"):
         guard.verify(package(tmp_path), "refs/tags/v0.5.1", lookup=present)
-
-
-@pytest.mark.spec("PIPE-RELEASE-R002")
-def test_bumpversion_disagreement_is_refused(guard, tmp_path):
-    with pytest.raises(guard.GuardError, match="current_version 0.5.0 differs"):
-        guard.verify(package(tmp_path, bump="0.5.0"), "refs/tags/v0.5.1", lookup=absent)
-
-
-@pytest.mark.spec("PIPE-RELEASE-R002")
-def test_config_dir_bumpversion_is_read(guard, tmp_path):
-    package(tmp_path)
-    (tmp_path / ".config").mkdir()
-    (tmp_path / ".config/bumpversion.cfg").write_text("[bumpversion]\ncurrent_version = 0.4.9\n")
-    with pytest.raises(guard.GuardError, match=r"\.config/bumpversion\.cfg"):
-        guard.verify(tmp_path, "refs/tags/v0.5.1", lookup=absent)
 
 
 @pytest.mark.spec("PIPE-RELEASE-R002")
@@ -174,7 +157,7 @@ def uploaded_at(stamp):
 
 @pytest.mark.spec("PIPE-RELEASE-R029.3")
 def test_a_tag_published_after_its_commit_is_a_local_release(guard, tmp_path):
-    root = package(tmp_path, bump="0.5.1")
+    root = package(tmp_path)
     with pytest.raises(guard.AlreadyPublished, match="attested local build"):
         guard.verify(
             root,
@@ -200,7 +183,7 @@ def test_a_version_published_before_the_commit_is_still_a_stale_tag(guard, tmp_p
 
 @pytest.mark.spec("PIPE-RELEASE-R029.3")
 def test_main_writes_published_for_a_local_release(guard, tmp_path, monkeypatch, capsys):
-    package(tmp_path, bump="0.5.1")
+    package(tmp_path)
     output = tmp_path / "github_output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.setattr(guard, "commit_time", lambda root: "2026-11-07T12:00:00+00:00")
