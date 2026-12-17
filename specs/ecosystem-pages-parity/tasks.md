@@ -434,3 +434,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T514 PIPE-PAGES-R071.3 Add `scripts/video_digest.py` with `compute_digest` and `check`; the digest is the SHA-256 of the canonical JSON of the two scene sources.
 - [ ] T517 PIPE-PAGES-R071.4 Wire the digest check into the release procedure in `reference/video-hosting.md`; the CLI prints the digest and exits non-zero on a refusal.
 - [ ] T518 PIPE-PAGES-R071.5 Add the CLI pass and refusal tests to `tests/test_video_hosting.py`.
+- [ ] T519 [US1] PIPE-PAGES-R072 Add `pipelines_hooks/hygiene/page_reader.py` (planned) and the `page-reader` hook id wired into the Pages publish workflow as the org-wide pre-publish gate: every page declares its reader, opens with its plain-language purpose and carries its ontology-generated glossary, else the publish refuses; the bound tests prove the refusal and the clean run.
