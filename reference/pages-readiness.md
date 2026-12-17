@@ -170,7 +170,7 @@ the check fails on any other reference to `runtime-architecture.svg` in the cont
 source. Do not commit copies.
 
 Every page that shows the diagram wraps it in a link to the live, generated [Arbora
-Architecture Explorer](https://knuckles-team.github.io/.github/architecture/) (deep-
+Architecture Explorer](https://knuckles-team.github.io/architecture/) (deep-
 linked to the repository's node as `#<node-id>` where one exists) and adds the text link
 "Explore the live architecture"; the check fails on a page that shows the diagram
 without that link. The explorer is the canonical, always-current view: it is rebuilt

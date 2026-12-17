@@ -69,7 +69,7 @@ on:
         description: >-
           Serve Canopy at /architecture/. The
           canonical explorer is built on the organization site
-          (https://knuckles-team.github.io/.github/architecture/) every 30
+          (https://knuckles-team.github.io/architecture/) every 30
           minutes from every repository's default branch. "auto" gives each
           core repository a /architecture/ page that redirects there, keeping
           the #<node> anchor; "redirect" forces that page, "on" builds a local
@@ -276,7 +276,11 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             templates/mkdocs-theme
+            scripts/__init__.py
             scripts/sync_mkdocs_theme.py
+            scripts/site_shell.py
+            scripts/pages_tokens.py
+            scripts/pages-tokens.lock.json
 
       # The build vends the canonical theme files from the pinned pipelines
       # checkout, so a theme change never strands a consumer's committed copy;
@@ -295,6 +299,8 @@ jobs:
             --root "$GITHUB_WORKSPACE" \
             --source-root .pipeline-theme \
             --content-source "$CONTENT_SOURCE"
+          # The verified design tokens ride with the shell so every site reads one palette.
+          python .pipeline-theme/scripts/site_shell.py "$GITHUB_WORKSPACE/$CONTENT_SOURCE/assets/shell" --tokens-only
           if [ -f "mkdocs.yml" ]; then
             if ! grep -q '^INHERIT:' mkdocs.yml; then
               printf 'INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml\n' | cat - mkdocs.yml > mkdocs.yml.pipelines-tmp
