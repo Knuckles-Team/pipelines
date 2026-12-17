@@ -152,7 +152,21 @@ def test_a_rate_limited_index_reply_is_retried_after_the_wait_it_asks_for(monkey
     monkeypatch.setattr(dependency_audit.time, "sleep", waits.append)
     body = dependency_audit.Client._http("https://registry.example/x", None, None, False, None)
     assert body == b"{}"
-    assert waits == [7.0]
+    assert waits == [pytest.approx(7.0, abs=0.5)]
+
+
+@pytest.mark.spec("PIPE-GATES-R109.7")
+def test_a_wait_one_worker_was_asked_for_holds_every_worker_of_that_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr(dependency_audit.time, "sleep", waits.append)
+    pacer = dependency_audit.Pacer(interval=0.2)
+    pacer.wait()
+    assert waits == []
+    pacer.hold(30.0)
+    pacer.wait()
+    assert waits == [pytest.approx(30.0, abs=0.5)]
+    pacer.wait()
+    assert waits[1] == pytest.approx(30.2, abs=0.5)
 
 
 class _Response:

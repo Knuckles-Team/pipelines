@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 import tomllib
 import urllib.error
@@ -46,6 +47,7 @@ TRANSIENT = frozenset({429, 500, 502, 503, 504})
 MAX_RETRY_AFTER = 60.0
 ATTEMPTS = 4
 BACKOFF = 2.0
+HOST_INTERVAL = 0.2
 SDK_REPOSITORY = "scion-sdk"
 Get = Callable[[str, str | None, bytes | None, bool, str | None], bytes | None]
 
@@ -64,6 +66,34 @@ def retry_after(exc: urllib.error.HTTPError) -> float:
 
 def normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
+
+
+class Pacer:
+    """Spaces the requests of every worker to one host and makes all of them honour a wait the host asked for.
+
+    A package index that answers 429 to one worker is asking the whole client to slow down, so the
+    wait is held for the host and not slept by that one worker while the others keep sending.
+    """
+
+    def __init__(self, interval: float = HOST_INTERVAL) -> None:
+        self.interval, self._not_before, self._lock = interval, 0.0, threading.Lock()
+
+    def wait(self) -> None:
+        """Block until this host may be asked again, and reserve the next slot."""
+        with self._lock:
+            now = time.monotonic()
+            start = max(now, self._not_before)
+            self._not_before = start + self.interval
+        if start > now:
+            time.sleep(start - now)
+
+    def hold(self, seconds: float) -> None:
+        """Make every worker wait at least ``seconds`` from now before the next request."""
+        with self._lock:
+            self._not_before = max(self._not_before, time.monotonic() + seconds)
+
+
+PACERS: dict[str, Pacer] = defaultdict(Pacer)
 
 
 class Client:
@@ -88,8 +118,10 @@ class Client:
             headers["Authorization"] = f"Bearer {token}"
         if raw:
             headers["Accept"] = "application/vnd.github.raw"
+        pacer = PACERS[urllib.parse.urlsplit(url).netloc]
         for attempt in range(ATTEMPTS):
             delay = BACKOFF * 2**attempt
+            pacer.wait()
             try:
                 request = urllib.request.Request(url, data=body, headers=headers, method=method)
                 with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 - https only
@@ -103,7 +135,7 @@ class Client:
             except (urllib.error.URLError, TimeoutError):
                 if attempt == ATTEMPTS - 1:
                     raise
-            time.sleep(delay)
+            pacer.hold(delay)
         raise AssertionError("unreachable")
 
 
