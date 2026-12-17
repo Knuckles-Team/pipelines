@@ -472,6 +472,13 @@ def build_with_sources(
     return data, meta, snaps
 
 
+def _inline_mark(header: str, shell_dir: Path) -> str:
+    """The page is one file, so its mark travels inside it and shows when opened from a disk."""
+    mark = shell_dir.parent / "assets" / "graph-mark.svg"
+    uri = "data:image/svg+xml;base64," + base64.b64encode(mark.read_bytes()).decode("ascii")
+    return header.replace("/assets/shell/graph-mark.svg", uri)
+
+
 def template_source() -> str:
     """Inline licensed font: abstract ocean uses small native SVG/CSS, without a CDN.
 
@@ -496,7 +503,10 @@ def template_source() -> str:
             .replace("/*__SEARCH__*/", (HERE / "search.cjs").read_text())
             .replace("/*__TOKENS__*/", explorer_theme_css())
             .replace("/*__SHELL_CSS__*/", (SHELL_DIR / "shell.css").read_text())
-            .replace("<!--__SHELL_HEADER__-->", header_html(load_shell(), section="canopy"))
+            .replace(
+                "<!--__SHELL_HEADER__-->",
+                _inline_mark(header_html(load_shell(), section="canopy", wide=True), SHELL_DIR),
+            )
         )
         + "\n<script>"
         + (SHELL_DIR / "shell.js").read_text().replace("</", "<\\/")

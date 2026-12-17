@@ -6,7 +6,8 @@
   "org_url": "https://github.com/Knuckles-Team",
   "registry": "/ecosystem.json",
   "nav": [
-    {"id": "projects", "label": "Projects", "menu": true},
+    {"id": "use", "label": "Use", "href": "/use/"},
+    {"id": "build", "label": "Build", "href": "/build/"},
     {"id": "connectors", "label": "Connectors", "href": "/connectors/"},
     {"id": "use-cases", "label": "Use cases", "href": "/use-cases/"},
     {"id": "canopy", "label": "Canopy", "href": "/architecture/"},
@@ -14,9 +15,12 @@
   ],
   "footer": [
     {"title": "Explore", "links": [
+      {"label": "Use Arbora", "href": "/use/"},
+      {"label": "Build with Arbora", "href": "/build/"},
       {"label": "Connectors", "href": "/connectors/"},
       {"label": "Use cases", "href": "/use-cases/"},
       {"label": "Canopy", "href": "/architecture/"},
+      {"label": "Skills", "href": "/skills/"},
       {"label": "Delivery status", "href": "/status/"}
     ]},
     {"title": "Take part", "links": [

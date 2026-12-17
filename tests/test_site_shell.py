@@ -28,10 +28,10 @@ SHELL = load_shell()
 
 
 @pytest.mark.spec("PIPE-PAGES-R090")
-def test_the_header_is_one_row_with_one_menu_and_the_named_links() -> None:
+def test_the_header_is_one_row_with_the_named_links_and_no_dropdown() -> None:
     header = header_html(SHELL, current="medulla", section="connectors")
-    assert header.count("<details") == 1 and header.count("<header") == 1
-    for label in ("Projects", "Connectors", "Use cases", "Canopy", "Videos"):
+    assert header.count("<details") == 0 and header.count("<header") == 1
+    for label in ("Use", "Build", "Connectors", "Use cases", "Canopy", "Videos"):
         assert f">{label}" in header
     assert 'href="/"' in header and "Arbora ecosystem" in header
     assert 'data-sx-slug="medulla"' in header and 'aria-current="page"' in header

@@ -53,7 +53,7 @@ def test_entry_is_root_relative_and_flag_gated() -> None:
 @pytest.mark.spec("PIPE-PAGES-R018.3")
 def test_there_is_no_second_dropdown_and_no_stacked_band() -> None:
     sx = _sx(ecosystem={"current": "scion-sdk"})
-    assert (sx["brand"] + sx["project"] + sx["nav"]).count("<details") == 1
+    assert (sx["brand"] + sx["project"] + sx["nav"]).count("<details") == 0
     assert "block announce" not in MAIN and "site-switcher" not in MAIN and "Ecosystem documentation" not in MAIN
     header = (THEME / "overrides/partials/header.html").read_text(encoding="utf-8")
     assert "<details" not in header and "md-header__source" not in header

@@ -89,6 +89,7 @@ body { background: var(--background); color: var(--foreground); }
   max-width: var(--sx-max, 1220px); height: var(--sx-height); margin: 0 auto; padding: 0 16px;
   box-sizing: border-box;
 }
+.sx-wide .sx-inner { max-width: none; padding: 0 12px; }
 .sx-header a { color: inherit; text-decoration: none; }
 .sx-brand, .sx-project {
   display: inline-flex; align-items: center; gap: 9px; min-width: 0; padding: 6px 8px; border-radius: var(--sx-radius);

@@ -174,10 +174,11 @@ def header_html(
     repo: str | None = None,
     name: str | None = None,
     href: str | None = None,
+    wide: bool = False,
 ) -> str:
-    """The whole header for a static page (hub, explorer, use cases)."""
+    """The whole header for a static page (hub, explorer, use cases); ``wide`` fills the page width."""
     return (
-        f'<header class="sx-header{" sx-has-project" if (current or name) else ""}" data-sx-header>'
+        f'<header class="sx-header{" sx-has-project" if (current or name) else ""}{" sx-wide" if wide else ""}" data-sx-header>'
         '<div class="sx-inner">'
         f'<button class="sx-menu-btn" type="button" aria-label="Menu" aria-expanded="false" data-sx-menu>{_MENU_SVG}</button>'
         f"{brand_html(shell, assets)}{project_html(shell, current, assets, name=name, href=href)}"
@@ -197,6 +198,10 @@ def footer_html(shell: dict, *, repo: str | None = None, extra_links: list[tuple
             f'<li><a href="{_e(link["href"])}" target="_self">{_e(link["label"])}</a></li>' for link in column["links"]
         )
         cols.append(f'<div><p class="sx-group__title">{_e(column["title"])}</p><ul>{links}</ul></div>')
+    projects = "".join(
+        f'<li><a href="{_e(project_href(shell, p))}" target="_self">{_e(p["name"])}</a></li>' for p in shell["projects"]
+    )
+    cols.insert(1, f'<div><p class="sx-group__title">Projects</p><ul class="sx-footer__projects">{projects}</ul></div>')
     source = f'<li><a href="{_e(repo)}">Source of this site</a></li>' if repo else ""
     source += "".join(f'<li><a href="{_e(href)}">{_e(label)}</a></li>' for label, href in extra_links or [])
     return (
