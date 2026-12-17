@@ -65,6 +65,8 @@ pre-commit run -c .config/pre-commit.yaml --all-files
 
 The Pages documentation linked above has the complete hook catalogue and workflow-specific setup steps.
 
+`pipelines-hook front-door-header` verifies that a repository README opens with its three front-door pointers -- its Pages site, its Canopy view (`#repo=<slug>`) and the organization page; the published `front-door-header` hook runs the same check at pre-commit and pre-push (see [the README front-door standard](reference/readme-front-door.md)).
+
 ## Contributing
 
 Clone the repository, then run `scripts/bootstrap.sh` for the locked environment, test dependencies, and git hooks. Add `--scanners` for the native scanners. Run focused tests before the complete suite:

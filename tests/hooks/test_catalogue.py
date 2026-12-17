@@ -103,6 +103,7 @@ KEPT = {
     "env-documentation",
     "tool-mapping",
     "readme-header",
+    "front-door-header",
     "image-theme",
     "guide-migration",
     "deployment-docs",

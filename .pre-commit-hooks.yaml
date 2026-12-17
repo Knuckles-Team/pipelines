@@ -253,6 +253,14 @@
   always_run: true
   require_serial: true
   stages: [pre-commit, pre-push]
+- id: front-door-header
+  name: Every repository README opens with its Pages, Canopy and organization pointers
+  entry: pipelines-hook front-door-header
+  language: python
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-commit, pre-push]
 - id: image-theme
   name: README and site images are legible and correctly directed in light and dark
   entry: pipelines-hook image-theme
