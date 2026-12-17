@@ -388,6 +388,7 @@ def test_page_builds_offline_with_both_variants(monkeypatch, tmp_path: Path) -> 
     assert '"MEDULLA-SCM-R001"' in bare and "/*__DATA__*/" not in bare
 
 
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_theme_link_bypasses_instant_navigation() -> None:
     """The explorer is a standalone page; instant navigation would swap in its body without its styles."""
     from scripts.site_shell import load_shell, nav_html
@@ -1274,6 +1275,7 @@ _FRONT_DOOR = "https://knuckles-team.github.io/"
 
 @pytest.mark.spec("PIPE-PAGES-R042.10")
 @_NEEDS_LAYOUT
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
@@ -1367,6 +1369,7 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.12")
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_page_title_header_and_llms_txt_name_canopy() -> None:
     html = (explorer.HERE / "template.html").read_text()
     assert "<title>Canopy — Knuckles-Team ecosystem architecture</title>" in html[:200]
