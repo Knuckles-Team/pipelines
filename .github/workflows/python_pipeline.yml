@@ -293,6 +293,7 @@ jobs:
             /pipelines_hooks/connector/targets.py
             /pipelines_hooks/core/__init__.py
             /pipelines_hooks/core/errors.py
+            /scripts/wait_for_pypi_version.py
           path: .pipeline-contract
           persist-credentials: false
 

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import textwrap
 
+import pytest
 import yaml
 
 
@@ -61,6 +63,7 @@ def test_python_workflow_bootstraps_contract_before_external_local_action() -> N
             "/pipelines_hooks/connector/targets.py\n"
             "/pipelines_hooks/core/__init__.py\n"
             "/pipelines_hooks/core/errors.py\n"
+            "/scripts/wait_for_pypi_version.py\n"
         ),
         "sparse-checkout-cone-mode": False,
         "path": ".pipeline-contract",
@@ -71,6 +74,39 @@ def test_python_workflow_bootstraps_contract_before_external_local_action() -> N
     assert role_contract["default"] == ""
     assert role_contract["type"] == "string"
     assert publisher["with"]["role-contract"] == "${{ inputs.role-contract }}"
+
+
+def _actions_reached(workflow: Path, job: str) -> set[str]:
+    """Every contract action the job runs, following one action's use of another."""
+    pattern = re.compile(r"\./\.pipeline-contract/\.github/actions/([\w-]+)")
+    steps = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"][job]["steps"]
+    queue = [name for step in steps for name in pattern.findall(step.get("uses", ""))]
+    reached: set[str] = set()
+    while queue:
+        name = queue.pop()
+        if name not in reached:
+            reached.add(name)
+            queue += pattern.findall((ROOT / ".github/actions" / name / "action.yml").read_text(encoding="utf-8"))
+    return reached
+
+
+@pytest.mark.spec("PIPE-RELEASE-R012.3")
+def test_the_publish_checkout_holds_every_script_its_actions_run() -> None:
+    """A script an action runs from outside its own directory must be in the job's sparse checkout."""
+    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish-pypi"]["steps"]
+    checkout = next(step for step in steps if step.get("name") == "Checkout pipeline contract")
+    sparse = checkout["with"]["sparse-checkout"].splitlines()
+    outside = re.compile(r"(?:GITHUB_ACTION_PATH/\.\./\.\./\.\./|\.pipeline-contract/)((?:scripts|pipelines_hooks)/[\w./-]+)")
+    reached = _actions_reached(WORKFLOW, "publish-pypi")
+    used = {
+        path
+        for name in reached
+        for path in outside.findall((ROOT / ".github/actions" / name / "action.yml").read_text(encoding="utf-8"))
+    }
+
+    assert "wait-for-pypi-version" in reached
+    assert "scripts/wait_for_pypi_version.py" in used
+    assert sorted(path for path in used if f"/{path}" not in sparse) == []
 
 
 def test_python_workflow_sparse_contract_keeps_readiness_validator_importable(tmp_path: Path) -> None:
