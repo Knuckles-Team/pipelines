@@ -1,4 +1,4 @@
-"""``pipelines-connector {version,render,generate,security,api-parity} ...``: the connector build commands (not hooks)."""
+"""``pipelines-connector {version,stamp-source,render,generate,security,api-parity} ...``: the connector build commands (not hooks)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pipelines_hooks.core.errors import CannotRun
 
 COMMANDS = {
     "version": "pipelines_hooks.connector.version",
+    "stamp-source": "pipelines_hooks.connector.source_stamp",
     "render": "pipelines_hooks.connector.container",
     "generate": "pipelines_hooks.connector.generate",
     "security": "pipelines_hooks.connector.security",

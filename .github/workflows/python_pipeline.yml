@@ -310,6 +310,21 @@ jobs:
           python3 -m pip install --quiet uv
           uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector version --root . set "$version"
 
+      # PIPE-RELEASE-R019.1: a connector wheel names the exact commit it was built from. The stamp is written
+      # into the build tree's project URLs (never committed) and refuses a dirty or unknown tree and a
+      # non-public or credentialed remote.
+      - name: Stamp the source commit
+        if: inputs.connector
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+          SOURCE_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ inputs.release-tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet uv
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector stamp-source --root . --expect "$SOURCE_SHA" --tag "$RELEASE_TAG"
+
       # PIPE-RELEASE-R002: refuse a stale-version tag, a bumpversion mismatch or an
       # already-published version before any build time is spent. A version a maintainer
       # already published from this commit (local release, PIPE-RELEASE-R029.3) skips the rest.
@@ -387,4 +402,5 @@ jobs:
           runtime-profiles: ${{ inputs.runtime-profiles }}
           role-contract: ${{ inputs.role-contract }}
           release-digests: ${{ inputs.connector && 'release-digests.json' || '' }}
+          require-source-commit: ${{ inputs.connector }}
           release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}

@@ -5,6 +5,10 @@ inputs:
     description: Additional runtime extras as JSON; base and declared mcp/agent/all are always proven.
     required: false
     default: '[]'
+  require-source-commit:
+    description: Fail a wheel whose METADATA lacks one valid Commit Project-URL (a connector wheel; PIPE-RELEASE-R019.2).
+    required: false
+    default: 'false'
   phase:
     description: check a native wheel, prove a source rebuild, or aggregate all Maturin targets.
     default: check
@@ -35,6 +39,7 @@ runs:
       env:
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
         READINESS_TARGET: ${{ inputs.target }}
+        READINESS_REQUIRE_SOURCE_COMMIT: ${{ inputs.require-source-commit == 'true' && '1' || '' }}
         READINESS_PHASE: ${{ inputs.phase }}
         READINESS_RECEIPT: ${{ inputs.receipt }}
         READINESS_DIRECTORY: ${{ inputs.directory }}
