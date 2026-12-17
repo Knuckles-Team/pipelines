@@ -110,7 +110,19 @@ def _prompt(kind: str = "operator", **agent: object) -> str:
     )
 
 
+ROW = "| `CONN-DEMO-R{n:03d}` | **Row {n}.** Agent prompt: `{prompt}`. Proving test: `tests/test_x.py`. |\n"
+
+
+def _rows(root: Path, *prompts: str) -> None:
+    spec = root / "specs" / "connector-content"
+    spec.mkdir(parents=True, exist_ok=True)
+    (spec / "requirements.md").write_text(
+        "| ID | Requirement |\n|---|---|\n" + "".join(ROW.format(n=i, prompt=p) for i, p in enumerate(prompts, 1))
+    )
+
+
 def _connector(root: Path, *, ontology: str = LINKED, contracts: str | None = CONTRACTS, **files: str) -> Path:
+    _rows(root, "demo-operator", "demo-dispatcher")
     pkg = root / "demo_mcp"
     (pkg / "skills" / "demo-read").mkdir(parents=True)
     (pkg / "skills" / "demo-read" / "SKILL.md").write_text(SKILL)
@@ -219,6 +231,30 @@ def test_every_business_role_needs_a_business_role_prompt(tmp_path: Path) -> Non
     )
     record = audit.audit_connector(_connector(tmp_path / "demo-mcp", contracts=contracts), _parents(tmp_path))
     assert _gaps(record, "prompts") == ["prompts: business role auditor has no business-role prompt"]
+
+
+@pytest.mark.spec("PIPE-GATES-R014.18")
+def test_every_served_prompt_has_exactly_one_row(tmp_path: Path) -> None:
+    root = _connector(tmp_path / "demo-mcp")
+    _rows(root, "demo-operator", "demo-operator", "demo-ghost")
+    gaps = _gaps(audit.audit_connector(root, _parents(tmp_path)), "agents")
+    assert gaps == [
+        "agents: demo-dispatcher: no requirement row names it (field: Agent prompt: `demo-dispatcher`)",
+        "agents: demo-operator: named by 2 rows (CONN-DEMO-R001, CONN-DEMO-R002); one row per agent",
+        "agents: CONN-DEMO-R003: names prompt demo-ghost, which the package does not serve",
+    ]
+
+
+@pytest.mark.spec("PIPE-GATES-R014.18")
+def test_the_agent_listing_names_each_prompt_with_its_row(tmp_path: Path) -> None:
+    record = audit.audit_connector(_connector(tmp_path / "demo-mcp"), _parents(tmp_path))
+    assert record["agents"] == [
+        {"prompt": "demo-dispatcher", "row": "CONN-DEMO-R002", "kind": "business-role"},
+        {"prompt": "demo-operator", "row": "CONN-DEMO-R001", "kind": "operator"},
+    ]
+    table = audit.agents_markdown([record])
+    assert "Agents with a requirement row: 2." in table
+    assert "| demo-mcp | `demo-operator` | operator | `CONN-DEMO-R001` |" in table
 
 
 @pytest.mark.spec("PIPE-GATES-R014.4")

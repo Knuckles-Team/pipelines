@@ -13,6 +13,7 @@ The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A conn
 | Resources | At least one declared data resource. | `source_meta(...)` in `<package>/connector_sources.py`, or `@<server>.resource` |
 | Skills | At least one skill. Every tool is named by a packaged skill or prompt. No `SKILL.md` outside the package skills directory; one inside a packaged skill folder is a file of that skill. | `<package>/skills/<name>/SKILL.md` |
 | Prompts | At least one operator-agent prompt, and one business-role prompt per declared business role. Each prompt is a complete agent definition (below). | `<package>/prompts/<name>.json` |
+| Agent rows | Every served prompt is named by exactly one requirement row, and every row that names a prompt names a served one (below). | `specs/connector-content/requirements.md` |
 | Served | The package hands its content to the SDK, which serves skills, prompts, ontology and shapes over MCP. | `Connector(...)` |
 | Ontology | Packaged Turtle with at least one class. Every class reaches a core class (`https://knuckles-team.github.io/ontology/core#`) through `rdfs:subClassOf`. No `owl:imports` of the core ontology. | `<package>/ontology/*.ttl` |
 | Tool-use contracts | At least one contract. Each contract names a task and its ordered steps. Each step names its tool, params and result fields. The steps declare at least one refusal shape. Every tool is called by a contract step. | `CONTRACTS` in `<package>/connector_contracts.py` |
@@ -158,3 +159,21 @@ New connectors are named `<creative-name>-connector`: a creative, intent-describ
 ## Overlap search: fewest connectors wins
 
 The fleet rule is fewest connectors: overlapping sources share one connector. Before scaffolding a new connector repository, the generator must search the workspace manifest (the repository-manager seed shape: connector repositories with their descriptions) and the core catalog for a connector that already covers the domain or the record classes of the brief. When one exists, the generator must refuse to scaffold, name the covering connector and offer the extension path: extend that connector instead of creating a new repository. A manifest that does not load refuses instead of guessing; a manifest without connectors declares no overlap. The universal-skills connector-builder scaffold enforces this from its brief step (`US-CONNECTOR-BUILDER-R020.9`; row PIPE-CONNSPEC-R195).
+
+## One requirement row per agent
+
+Each prompt is an agent, so each has its own row in the `specs/connector-content/requirements.md` of the repository that serves it. Two prompts with the same goal and the same tools are one agent: keep the better prompt and delete the other. A kept pair differs in the job or in what it may change.
+
+A row names its prompt in the fixed field ``Agent prompt: `<prompt id>`.`` (the prompt file name without `.json`) and states these labels (the order is free, but a row that must also satisfy the readiness checks puts `Refuses:` directly after a one-sentence `Outcome:` and states its refusals as `CODE_ONE, CODE_TWO.`):
+
+1. `Trigger:` when a client lists or runs the prompt.
+2. `Outcome:` whose job the agent does and what the person gets, in one sentence.
+3. `Uses:` the connector tools it calls, by name, grouped when there are many.
+4. `May change:` what it changes without asking, or `nothing` for a read-only agent.
+5. `Waits for approval:` what it changes only after the person agrees, or `nothing`.
+6. `Refuses:` when it declines and what it says it will not do.
+7. `Depends:` and `Proving test:` as for every row.
+
+A row states only what the prompt and the tools do. `Uses` names tools the prompt names and the connector serves. `May change` and `Waits for approval` follow the tools' read-only and destructive annotations: a tool that changes state is never listed under `May change` unless the prompt lets the agent call it unasked. A row for an agent that records into the knowledge graph says so under `May change`.
+
+The `agents` part of the audit reports a served prompt that no row names, a prompt that more than one row names, and a row that names a prompt the package does not serve. `connector-surface-audit --fleet <dir> --ref <ref> --agents` lists every agent of a fleet with its kind and row. The delivery pages render the same rows with their computed status, so the agents of the ecosystem are listed from the specs and never from a second catalogue. Rows: `PIPE-GATES-R014.18`.

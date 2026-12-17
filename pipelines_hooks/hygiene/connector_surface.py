@@ -79,6 +79,7 @@ PARTS = (
     "tools",
     "resources",
     "prompts",
+    "agents",
     "skills",
     "served",
     "ontology",
@@ -515,6 +516,7 @@ def audit_connector(
         linked=_linked_prompts(declared),
     )
     prompt_gaps, agents = prompts.prompt_gaps(content.prompts, contracts.role_names(declared), known)
+    agent_gaps, agent_rows = prompts.agent_gaps([p.stem for p in content.prompts], prompts.agent_rows(root))
     entry_gaps, foreign = _entry_point_gaps(points)
     geo_gaps, geo_report = _geospatial_gaps(pkg, geospatial) if geospatial is not None else ([], {})
     declaration_gaps = [f"declaration: {error}" for error in declared_profile.errors]
@@ -523,6 +525,7 @@ def audit_connector(
             *declaration_gaps,
             *entry_gaps,
             *_content_only_gaps(content, counts, pkg, tool_names),
+            *agent_gaps,
             *_ontology_gaps(reports),
             *geo_gaps,
         ]
@@ -536,6 +539,7 @@ def audit_connector(
             *tools.destructive_gaps(surface),
             *_content_gaps(content, counts, content_served),
             *prompt_gaps,
+            *agent_gaps,
             *_ontology_gaps(reports),
             *contracts.contract_gaps(declared),
             *contracts.link_gaps(declared, [p.stem for p in content.prompts], skill_names),
@@ -565,6 +569,7 @@ def audit_connector(
         },
         "resources": surface.resources,
         "prompts": agents,
+        "agents": [{**row, "kind": agents["kinds"].get(row["prompt"])} for row in agent_rows],
         "skills": skill_names,
         "declarations": {
             "contracts": len(declared.contracts),
@@ -679,6 +684,17 @@ def markdown(records: list[dict[str, Any]]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def agents_markdown(records: list[dict[str, Any]]) -> str:
+    """Every agent of the fleet, one line each, from the requirement row that specifies it."""
+    lines = ["| Repository | Agent prompt | Kind | Requirement row |", "|---|---|---|---|"]
+    count = 0
+    for record in sorted(records, key=lambda r: r["repository"]):
+        for agent in record.get("agents", []):
+            lines.append(f"| {record['repository']} | `{agent['prompt']}` | {agent['kind']} | `{agent['row']}` |")
+            count += 1
+    return f"Agents with a requirement row: {count}.\n\n" + "\n".join(lines) + "\n"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="connector-surface-audit", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="one connector checkout")
@@ -694,6 +710,9 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument("--strict", action="store_true", help="exit 1 when any connector has a gap")
     parser.add_argument("--markdown", action="store_true", help="print the census table instead of JSON")
+    parser.add_argument(
+        "--agents", action="store_true", help="print every agent and its requirement row instead of JSON"
+    )
     arguments = parser.parse_args(argv)
     parents = parent_terms(arguments.parent_ontology)
     geospatial = parent_terms(arguments.geospatial_ontology) if arguments.geospatial_ontology else None
@@ -702,7 +721,9 @@ def main(argv: list[str]) -> int:
         if arguments.fleet
         else [audit_connector(arguments.root, parents, geospatial=geospatial)]
     )
-    if arguments.markdown:
+    if arguments.agents:
+        print(agents_markdown(records), end="")
+    elif arguments.markdown:
         print(markdown(records), end="")
     else:
         print(

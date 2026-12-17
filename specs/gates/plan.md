@@ -222,6 +222,7 @@ Each row names its test. The repository pre-commit and pre-push hooks and the pu
 - `ARBORA-OPS-R853` serves the `spec.status` read.
 - `SCION-CONNECTOR-CONTROL-R916.2` provides the declaration builders the surface gate reads (`PIPE-GATES-R014.5`); contract `contracts/connector-surface-declarations.md`.
 - `SCION-CONNECTOR-CONTROL-R916.8` provides the prompt agent-definition fields (`PIPE-GATES-R014.3`).
+- `PIPE-GATES-R014.18` reads the requirement rows next to the prompts: `agent_rows` and `agent_gaps` in `pipelines_hooks/hygiene/connector_surface_prompts.py`, called from `audit_connector`; the delivery pages already render the rows.
 - `MEDULLA-SRC-AUTH-R001` resolves routing from the data locations (`PIPE-GATES-R014.7`).
 
 ### First-try release gate (`PIPE-GATES-R107`)

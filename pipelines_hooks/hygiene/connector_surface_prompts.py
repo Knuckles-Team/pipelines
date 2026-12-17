@@ -23,6 +23,7 @@ declared data locations.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -121,3 +122,40 @@ def prompt_gaps(prompts: list[Path], roles: list[str], known: Known) -> tuple[li
         f"prompts: business role {role} has no business-role prompt" for role in roles if role not in served_roles
     )
     return gaps, {"kinds": dict(sorted(kinds.items())), "roles": roles, "roles_with_prompt": sorted(served_roles)}
+
+
+#: The fixed field a requirement row uses to name the served prompt it specifies.
+AGENT_FIELD = re.compile(r"\bAgent prompt: `([^`\s]+)`")
+_ROW_ID = re.compile(r"^\|\s*`([A-Z0-9][A-Z0-9.-]*)`\s*\|")
+
+
+def agent_rows(root: Path) -> dict[str, list[str]]:
+    """Requirement rows under ``specs/*/requirements.md`` by the prompt id each names with ``Agent prompt: `<id>```."""
+    named: dict[str, list[str]] = {}
+    for path in sorted((root / "specs").glob("*/requirements.md")):
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            row = _ROW_ID.match(line)
+            if row:
+                for prompt in dict.fromkeys(AGENT_FIELD.findall(line)):
+                    named.setdefault(prompt, []).append(row.group(1))
+    return named
+
+
+def agent_gaps(prompt_ids: list[str], rows: dict[str, list[str]]) -> tuple[list[str], list[dict[str, Any]]]:
+    """``agents`` gaps: every served prompt has exactly one row, every row names a served prompt."""
+    gaps: list[str] = []
+    for prompt in prompt_ids:
+        named = rows.get(prompt, [])
+        if not named:
+            gaps.append(f"agents: {prompt}: no requirement row names it (field: Agent prompt: `{prompt}`)")
+        elif len(named) > 1:
+            gaps.append(f"agents: {prompt}: named by {len(named)} rows ({', '.join(named)}); one row per agent")
+    served = set(prompt_ids)
+    gaps.extend(
+        f"agents: {row}: names prompt {prompt}, which the package does not serve"
+        for prompt, named in sorted(rows.items())
+        if prompt not in served
+        for row in named
+    )
+    listing = [{"prompt": p, "row": rows[p][0]} for p in prompt_ids if len(rows.get(p, [])) == 1]
+    return gaps, listing
