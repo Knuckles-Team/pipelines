@@ -76,7 +76,7 @@ def test_every_project_has_an_icon_and_the_family_is_complete() -> None:
         assert 'viewBox="-10 -10 276 276"' in svg and "<title" in svg and "fill=\"#" not in svg.split("<defs>")[0]
         assert (brands / f"{slug}-logo-v1.png").read_bytes().startswith(b"\x89PNG")
     glyphs = sorted(p.name for p in (SHELL_DIR / "icons").glob("connector-*.svg"))
-    assert len(glyphs) == 8 and (SHELL_DIR / "icons/connector.svg").is_file()
+    assert len(glyphs) == 9 and (SHELL_DIR / "icons/connector.svg").is_file()
 
 
 @pytest.mark.spec("PIPE-PAGES-R091")

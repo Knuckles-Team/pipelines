@@ -1,6 +1,6 @@
 {#- The one slim site header: ecosystem mark, current project, five links, search, source, theme. -#}
 {% set assets = "assets/shell/" | url %}
-<header class="md-header sx-header" data-md-component="header" data-sx-header>
+<header class="md-header sx-header{% if config.extra.sx.project %} sx-has-project{% endif %}" data-md-component="header" data-sx-header>
   <nav class="md-header__inner sx-inner" aria-label="{{ lang.t('header') }}">
     <label class="md-header__button md-icon sx-menu-btn" for="__drawer" aria-label="Menu">
       {% include ".icons/material/menu.svg" %}

@@ -112,7 +112,7 @@ def drawer_links(shell: dict, assets: str) -> str:
     ]
     return (
         '<div class="sx-drawer"><p class="sx-group__title">Arbora ecosystem</p><ul>'
-        f'<li><a href="/" target="_self">Home</a></li>{"".join(links)}</ul>'
+        f'<li><a href="/" target="_self">Ecosystem home</a></li>{"".join(links)}</ul>'
         f'<div class="sx-drawer__projects" data-sx-projects>{projects_menu(shell, None, assets)}</div></div>'
     )
 
@@ -171,7 +171,7 @@ def header_html(
 ) -> str:
     """The whole header for a static page (hub, explorer, use cases)."""
     return (
-        '<header class="sx-header" data-sx-header>'
+        f'<header class="sx-header{" sx-has-project" if (current or name) else ""}" data-sx-header>'
         '<div class="sx-inner">'
         f'<button class="sx-menu-btn" type="button" aria-label="Menu" aria-expanded="false" data-sx-menu>{_MENU_SVG}</button>'
         f"{brand_html(shell, assets)}{project_html(shell, current, assets, name=name, href=href)}"
@@ -195,7 +195,7 @@ def footer_html(shell: dict, *, repo: str | None = None, extra_links: list[tuple
         '<footer class="sx-footer"><div class="sx-footer__inner">'
         f'<div class="sx-footer__about"><b>{_e(shell["origin_name"])}</b><p>{_e(shell["tagline"])}</p></div>'
         f'{"".join(cols)}'
-        f'<div><p class="sx-group__title">This site</p><ul>{source}<li><a href="/" target="_self">Home</a></li></ul></div>'
+        f'<div><p class="sx-group__title">This site</p><ul>{source}<li><a href="/" target="_self">Ecosystem home</a></li></ul></div>'
         "</div></footer>"
     )
 

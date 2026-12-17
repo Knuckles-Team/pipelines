@@ -74,9 +74,6 @@
 .site-hero__actions a {
   display: inline-block;
   padding: 0.55rem 0.9rem;
-  color: var(--site-ink);
-  border: 1px solid var(--site-line);
-  border-radius: 999px;
   font-weight: 700;
 }
 
