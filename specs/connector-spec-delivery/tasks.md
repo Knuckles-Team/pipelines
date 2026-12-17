@@ -417,7 +417,7 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T390 PIPE-CONNSPEC-R174.3 Verify `world-reference-mcp` has a caller of the reusable Pages workflow with the dashboard enabled and Pages turned on.
 - [ ] T391 PIPE-CONNSPEC-R174.4 Verify `world-reference-mcp` has the rapid-delivery section in its development skill.
 - [ ] T392 PIPE-CONNSPEC-R101.1 Verify `ansible-tower-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
-- [ ] T393 PIPE-CONNSPEC-R017 Credit the real landing commit of a delivered row through a proved attribution.
+- [ ] T476 PIPE-CONNSPEC-R017 Credit the real landing commit of a delivered row through a proved attribution.
 - [x] T394 PIPE-CONNSPEC-R018 Map the `CITY` prefix to arbora-city.
 - [ ] T395 PIPE-CONNSPEC-R001.3 Imported-history boundary for `spec-trailers`.
 - [ ] T396 PIPE-CONNSPEC-R178 Deliver `seismic-events-mcp` adopts the standard spec-delivery method and page.
@@ -500,3 +500,4 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T473 [US1] PIPE-CONNSPEC-R198 Add the `## Merging overlapping connectors` section (hard cutover, RETIRED rows with pointers) to `reference/connector-surface.md` and bind the standard test.
 - [ ] T474 [US1] PIPE-CONNSPEC-R199 Add the Overlap check refusal to the spec-standard gate (`pipelines_hooks/specs/overlap_check.py`) and bind its tests.
 - [ ] T475 [US1] PIPE-CONNSPEC-R200 Ship the repository development skill under `skills/pipelines-development`.
+- [ ] T477 PIPE-CONNSPEC-R001.4 A `Spec:` value separates IDs by commas, whitespace or a slash.

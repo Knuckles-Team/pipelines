@@ -9,6 +9,8 @@ TRAILER_JOIN = "\x1f"
 NONE_EXEMPTION = re.compile(r"(?i)^none\b")
 _RANGE = re.compile(r"^(?P<base>[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-)R(?P<start>\d{2,3})\.\.R?(?P<end>\d{2,3})$")
 _PREFIX = re.compile(r"^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-)R\d")
+#: IDs in one trailer value are separated by commas, whitespace or ``/`` (an ID holds none of them).
+_SEPARATORS = re.compile(r"[\s/]+")
 _BARE = re.compile(r"^R\d{2,3}(?:\.\d+)*(?:\.\.R?\d{2,3})?$")
 
 
@@ -23,10 +25,14 @@ def _expand_token(token: str) -> list[str]:
 
 
 def _group_tokens(group: str) -> list[str]:
-    """One trailer value's tokens; a ``none (<reason>)`` exemption is a single token, commas and all."""
+    """One trailer value's tokens, split on commas, whitespace and ``/``; ``none (<reason>)`` stays one token."""
     if NONE_EXEMPTION.match(group.strip()):
         return [group.strip()]
-    return [part.strip() for part in group.split(",")]
+    tokens: list[str] = []
+    for part in group.split(","):
+        part = part.strip()
+        tokens.extend([part] if NONE_EXEMPTION.match(part) else [piece for piece in _SEPARATORS.split(part) if piece])
+    return tokens
 
 
 def _trailer_tokens(trailer_raw: str) -> list[str]:
