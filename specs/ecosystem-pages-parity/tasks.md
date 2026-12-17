@@ -440,3 +440,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T522 [US1] PIPE-PAGES-R072.4 Extend the Pages workflow sparse checkout with the resolver and its lock.
 - [ ] T523 [US1] PIPE-PAGES-R072.5 Refuse an unpinned or tampered package in the resolver, with the bound refusal tests.
 - [ ] T524 [US1] PIPE-PAGES-R072.6 Bind the browser render proofs for the dashboard and Canopy at every viewport.
+- [ ] T525 [US1] PIPE-PAGES-R073 Add `pipelines_hooks/hygiene/page_reader.py` (planned) and the `page-reader` hook id wired into the Pages publish workflow as the org-wide pre-publish gate: every page declares its reader, opens with its plain-language purpose and carries its ontology-generated glossary, else the publish refuses; the bound tests prove the refusal and the clean run.

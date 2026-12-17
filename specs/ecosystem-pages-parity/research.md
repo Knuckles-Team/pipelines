@@ -1,5 +1,9 @@
 # PIPE-PAGES — Research
 
+## Grounding
+
+- `PIPE-PAGES-R073` (every page states its reader): the publish workflow deploys through the artifact upload at `.github/workflows/pages_pipeline.yml:439` and the pre-publish gate sits before it; the tracked-file listing reuses `tracked_paths` at `pipelines_hooks/core/tracked.py:19`; the name check reuses PIPE-GATES-R120; the rendered-content gate it generalises org-wide is ORG-CATALOGUE-R015 and the seam is `specs/ecosystem-pages-parity/contracts/catalog-pre-publish-gate.md`; the glossary provider is MEDULLA-TYPED-PACKS-R801.8 and the seam is `specs/ecosystem-pages-parity/contracts/ontology-glossary.md`.
+
 ## Resolved unknowns
 
 - **Script policy.** The Canopy page needs scripts for its canvas map. PIPE-PAGES-R013.4 covers only the package diagrams of the spec-delivery pages and stays true. The page degrades to a `<noscript>` part list and static export files (PIPE-PAGES-R057.7).
