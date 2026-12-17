@@ -288,6 +288,13 @@ jobs:
           set -euo pipefail
           requirements="$RUNNER_TEMP/requirements.txt"
           uv export --frozen --format requirements-txt --no-emit-project --no-dev --quiet > "$requirements"
+          # A lock with no runtime dependency exports an empty file, and pip-audit refuses an empty,
+          # unhashed requirements file under --disable-pip. There is nothing to audit then; any
+          # dependency makes the export hashed, so the audit runs and a failure still fails the job.
+          if ! grep -qE '^[^#[:space:]]' "$requirements"; then
+            echo "pip-audit: the lock holds no runtime dependency; nothing to audit"
+            exit 0
+          fi
           uvx pip-audit@2.10.1 --disable-pip -r "$requirements"
 
       - name: Install cargo-deny
