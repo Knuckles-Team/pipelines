@@ -123,3 +123,52 @@ def test_the_command_exits_one_on_a_refusal_and_zero_on_success(release, capsys:
     files[1].write_bytes(b"other")
     assert candidate.main(args) == 1
     assert "REFUSED" in capsys.readouterr().out
+
+
+def _with(evidence: dict, **extra) -> dict:
+    return {**evidence, **extra}
+
+
+def test_a_file_the_cluster_cannot_run_needs_a_passing_leg_of_its_own(release):
+    _, files, data = release
+    evidence = _evidence(data)
+    evidence["manifest"][0].update(platform="win_amd64", leg="windows-roundtrip")
+    assert "windows-roundtrip" in " ".join(candidate.evidence_problems(evidence))
+    ok = _with(evidence, legs=[{"name": "windows-roundtrip", "passed": True}])
+    assert candidate.evidence_problems(ok) == []
+    bad = _with(evidence, legs=[{"name": "windows-roundtrip", "passed": False}])
+    assert "did not pass" in " ".join(candidate.evidence_problems(bad))
+
+
+def test_a_candidate_that_lacks_a_required_platform_is_refused(release):
+    _, _, data = release
+    evidence = _evidence(data)
+    evidence["manifest"][0].update(name="medulla", platform="manylinux_2_28_x86_64")
+    matrix = {"medulla": ["manylinux*x86_64", "win_amd64", "sdist"]}
+    problems = candidate.evidence_problems(_with(evidence, matrix=matrix))
+    assert any("win_amd64 is missing" in p for p in problems) and any("sdist is missing" in p for p in problems)
+    assert not any("manylinux" in p for p in problems)
+
+
+def test_a_complete_matrix_passes(release):
+    _, _, data = release
+    evidence = _evidence(data)
+    evidence["manifest"][0].update(name="medulla", platform="win_amd64", leg="w")
+    evidence["manifest"][1].update(name="medulla", platform="manylinux_2_28_x86_64")
+    ok = _with(evidence, legs=[{"name": "w", "passed": True}], matrix={"medulla": ["manylinux*x86_64", "win_amd64"]})
+    assert candidate.evidence_problems(ok) == []
+
+
+def test_a_multi_package_candidate_checks_each_row_against_its_own_commit(tmp_path):
+    data = {"alpha-1.0.0-py3-none-any.whl": b"a", "beta-1.0.0-py3-none-any.whl": b"b"}
+    evidence = _evidence(data)
+    evidence["manifest"][1]["commit"] = "b" * 40
+    files = []
+    for name, content in data.items():
+        (tmp_path / name).write_bytes(content)
+        files.append(tmp_path / name)
+    assert candidate.file_problems(evidence, {"alpha": COMMIT, "beta": "b" * 40}, files) == []
+    wrong = candidate.file_problems(evidence, {"alpha": COMMIT, "beta": COMMIT}, files)
+    assert len(wrong) == 1 and "beta" in wrong[0]
+    assert candidate.parse_commits(["alpha=" + COMMIT, "beta=" + "b" * 40]) == {"alpha": COMMIT, "beta": "b" * 40}
+    assert candidate.parse_commits([COMMIT]) == COMMIT

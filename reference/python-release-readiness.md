@@ -176,12 +176,16 @@ A maintainer may build and publish a release on its own hosts (PIPE-RELEASE-R029
 2. Build the sdist and the wheel locally. A native package builds its Linux wheels locally.
 3. Run the release readiness checks locally: the release version guard above and the wheel readiness proof. A connector first runs `pipelines-connector stamp-source`, the same command the hosted release runs, so its wheel names the commit, the public repository and the tag (PIPE-RELEASE-R019.1); the readiness proof fails a connector wheel without a valid `Commit` entry (PIPE-RELEASE-R019.2), and installs only its own package (PIPE-RELEASE-R019.4).
 4. Create the tag `vX.Y.Z` on that commit.
-5. Upload the files with the maintainer's index token. First run `pipelines-hook release-candidate check --evidence <file> --commit <sha> <files...>`: it refuses unless every file's sha256 is in a passing candidate evidence file for that commit (PIPE-RELEASE-R029.4).
+5. Upload the files. A release of a service is published by the `release-publish` Job inside the cluster, which holds the index token only for the seconds of the upload (PIPE-RELEASE-R029.6); no host holds the token. Either way, first run `pipelines-hook release-candidate check --evidence <file> --commit <sha> <files...>`: it refuses unless every file's sha256 is in a passing candidate evidence file for that commit (PIPE-RELEASE-R029.4).
 6. Push the tag. The upload comes first, so the hosted release always sees the published version.
 7. Create the GitHub release for the tag with the built files.
 8. Install the published version into a fresh virtual environment and import the package.
 
 ### Candidate evidence
+
+The release itself is an explicit state machine (PIPE-RELEASE-R029.7): `candidate`, `smoked`, `evidenced`, `signed_off`, `published`, with `refused` and `withdrawn`. Its state is a JSON record next to the evidence (`pipelines-hook release-state`), moved by guarded events through one transition function; the publication step refuses unless the record is `signed_off`.
+
+The candidate directory carries one row per uploadable file: wheels, and the sdist when the package ships one. Each row names its `platform` and the `leg` that tested it: `cluster` for the files the cluster ran (Linux x86_64 and pure Python), or a named build leg (Windows, macOS, Linux aarch64) that must have passed. `matrix` lists the platforms a package must ship, and a candidate that lacks one is refused (PIPE-RELEASE-R029.5).
 
 A release that runs as a service is built once, started from those exact files in a cluster against an empty store, and published as the same bytes. The cluster run writes one evidence file (schema 1):
 
