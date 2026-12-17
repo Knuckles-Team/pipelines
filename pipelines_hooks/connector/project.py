@@ -11,6 +11,30 @@ from typing import Any, Callable
 from pipelines_hooks.connector import targets as image_targets
 from pipelines_hooks.core.errors import CannotRun
 
+_VERSION_LINE = re.compile(r'^(version\s*=\s*)"([^"]+)"(\s*(?:#.*)?)$')
+
+
+def with_project_version(text: str, version: str) -> str:
+    """``text`` (a lone ``pyproject.toml``) with its one static ``[project]`` version line set to ``version``.
+
+    Standard library only: the release guard runs it under ``python3 -I`` with no package installed. A repository
+    is versioned by ``autoversioner``; this is only for the scratch ``pyproject.toml`` the guard renders alone.
+    """
+    lines = text.splitlines(keepends=True)
+    in_project = False
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            in_project = stripped == "[project]"
+        elif in_project:
+            match = _VERSION_LINE.match(line.rstrip("\r\n"))
+            if match:
+                ending = line[len(line.rstrip("\r\n")) :]
+                lines[index] = f'{match.group(1)}"{version}"{match.group(3)}{ending}'
+                return "".join(lines)
+    raise CannotRun("pyproject.toml has no static [project] version line")
+
+
 CONTAINER_KEYS = frozenset(
     {
         "host",

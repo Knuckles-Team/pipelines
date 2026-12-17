@@ -288,10 +288,11 @@ def _rendered_files(root: Path, release_version: str = "") -> dict[str, str]:
         if release_version:
             sys.path.insert(0, str(provider_root))
             try:
-                from pipelines_hooks.connector.version import write_version
+                from pipelines_hooks.connector.project import with_project_version
             finally:
                 sys.path.pop(0)
-            write_version(source, _release_version(release_version))
+            scratch = source / "pyproject.toml"
+            scratch.write_text(with_project_version(scratch.read_text(encoding="utf-8"), _release_version(release_version)), encoding="utf-8")
         return render(source)
 
 

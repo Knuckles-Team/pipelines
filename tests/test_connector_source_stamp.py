@@ -440,3 +440,69 @@ def test_a_single_module_or_a_wheel_without_its_declared_package_is_refused() ->
         readiness.require_own_top_level(["demo_mcp-1.dist-info/METADATA"], "demo_mcp-1.dist-info", points)
     with pytest.raises(ValueError, match="declares a scion_sdk.connector entry point"):
         readiness.require_own_top_level(["demo_mcp/__init__.py"], "demo_mcp-1.dist-info", "")
+
+
+UV_LOCK = (
+    'version = 1\n\n[[package]]\nname = "demo-mcp"\nversion = "1.2.3"\nsource = { editable = "." }\n\n'
+    '[[package]]\nname = "other"\nversion = "1.2.3"\nsource = { registry = "https://pypi.org/simple" }\n'
+)
+CHANGELOG = "# Changelog\n\n## [Unreleased]\n\n- thing\n\n## [1.2.3] - 2026-01-01\n"
+DOCKERFILE = "FROM python:3.14-slim\nRUN pip install --only-binary :all: demo-mcp==1.2.3\n"
+
+
+@pytest.fixture
+def lagging_repo(repo: Path) -> Path:
+    """HEAD is at 1.2.3 with a lock, a changelog and an image pin; the tag being built is newer (main lags the tag)."""
+    (repo / "uv.lock").write_text(UV_LOCK, encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(CHANGELOG, encoding="utf-8")
+    (repo / "docker").mkdir()
+    (repo / "docker" / "Dockerfile").write_text(DOCKERFILE, encoding="utf-8")
+    git(repo, "add", "--", "uv.lock", "CHANGELOG.md", "docker/Dockerfile")
+    git(repo, "commit", "-q", "-m", "places")
+    return repo
+
+
+def _set_version(root: Path, version: str) -> None:
+    """The workflow's own step: ``pipelines-connector version set`` in the build tree."""
+    assert cli.main(["version", "--root", str(root), "set", version]) == 0
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+def test_the_version_set_of_the_tag_is_not_a_dirty_tree(lagging_repo: Path) -> None:
+    _set_version(lagging_repo, "1.3.0")
+    changed = set(git(lagging_repo, "diff", "--name-only").splitlines())
+    assert changed == {"pyproject.toml", "uv.lock", "CHANGELOG.md", "docker/Dockerfile"}
+    assert run(lagging_repo, tag="v1.3.0")["Tag"].endswith("/releases/tag/v1.3.0")
+    assert run(lagging_repo, tag="v1.3.0")["Tag"].endswith("/releases/tag/v1.3.0")  # a second run changes nothing
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+@pytest.mark.parametrize("path", ["uv.lock", "CHANGELOG.md", "docker/Dockerfile"])
+def test_a_stray_change_in_a_version_file_is_still_refused(lagging_repo: Path, path: str) -> None:
+    _set_version(lagging_repo, "1.3.0")
+    target = lagging_repo / path
+    target.write_text(target.read_text(encoding="utf-8") + "x", encoding="utf-8")
+    with pytest.raises(CannotRun, match="differs from HEAD"):
+        run(lagging_repo, tag="v1.3.0")
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+def test_a_version_file_changed_by_hand_without_the_version_set_is_refused(lagging_repo: Path) -> None:
+    (lagging_repo / "uv.lock").write_text(UV_LOCK.replace("1.2.3", "1.3.0"), encoding="utf-8")
+    with pytest.raises(CannotRun, match="differs from HEAD"):
+        run(lagging_repo)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+def test_the_release_guard_renders_a_version_with_the_standard_library_alone() -> None:
+    """``public_wheel.py`` runs under ``python3 -I`` with nothing installed; it must not import the version tool."""
+    code = (
+        "import sys; sys.path.insert(0, sys.argv[1]);"
+        "from pipelines_hooks.connector.project import with_project_version;"
+        "print(with_project_version('[project]\\nname = \"x\"\\nversion = \"1.0.0\"  # v\\n', '1.0.1'), end='')"
+    )
+    done = subprocess.run(["python3", "-I", "-c", code, str(ROOT)], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout == '[project]\nname = "x"\nversion = "1.0.1"  # v\n'
+    guard = (ROOT / ".github/actions/verify-release-version/public_wheel.py").read_text(encoding="utf-8")
+    assert "connector.version" not in guard

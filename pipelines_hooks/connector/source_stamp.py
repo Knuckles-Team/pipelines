@@ -21,16 +21,21 @@ GitHub repository, or when the tag does not name the project version. A second r
 from __future__ import annotations
 
 import argparse
+import datetime
 import re
+import subprocess
 import tomllib
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
+from autoversioner import AutoversionerError, plan
+from autoversioner.tree import MAX_DEPTH, SKIP_DIRS, Tree
+
 from pipelines_hooks.core.errors import CannotRun
-from pipelines_hooks.core.gitenv import git_text, run_git
+from pipelines_hooks.core.gitenv import GIT_TIMEOUT_SECONDS, git_text, run_git, sanitized_env
 
 __all__ = ["ENTRIES", "stamp_source"]
 
@@ -92,13 +97,70 @@ def _status_paths(root: Path) -> list[tuple[str, str]]:
     return entries
 
 
+class _HeadTree(Tree):
+    """The files of ``HEAD`` as autoversioner reads a repository, so a plan can be made from the committed tree."""
+
+    def __init__(self, root: Path) -> None:
+        self._root = root
+        self._names: list[str] | None = None
+
+    def _git(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", *args], cwd=str(self._root), env=sanitized_env(), capture_output=True, timeout=GIT_TIMEOUT_SECONDS, check=False
+        )
+
+    def read(self, rel: str) -> bytes | None:
+        done = self._git("cat-file", "blob", f"HEAD:{rel}")
+        return done.stdout if done.returncode == 0 else None
+
+    def files(self) -> list[str]:
+        if self._names is None:
+            listed = self._git("ls-tree", "-r", "--name-only", "-z", "HEAD")
+            names = [name for name in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if name]
+            self._names = sorted(
+                name
+                for name in names
+                if not SKIP_DIRS & set(PurePosixPath(name).parts[:-1]) and len(PurePosixPath(name).parts) - 1 <= MAX_DEPTH
+            )
+        return self._names
+
+
+def _release_date(root: Path, version: str) -> str:
+    """The date the release heading in the build tree carries, else today (UTC)."""
+    heading = re.compile(rf"^## \[{re.escape(version)}\] - (\d{{4}}-\d{{2}}-\d{{2}})$", re.MULTILINE)
+    for path in sorted(root.glob("*.md")):
+        found = heading.search(path.read_text(encoding="utf-8", errors="replace"))
+        if found:
+            return found.group(1)
+    return datetime.datetime.now(datetime.UTC).date().isoformat()
+
+
+def _version_edits(root: Path) -> dict[str, bytes]:
+    """What autoversioner makes of ``HEAD`` for the version the build tree names: path to the exact bytes.
+
+    ``version set`` writes the tag's version into every place that carries it. Those files differ from ``HEAD``
+    by exactly this plan and by nothing else, so a changed file is a release stamp only when it equals it.
+    """
+    try:
+        version = _project((root / "pyproject.toml").read_text(encoding="utf-8"))["project"].get("version")
+        if not isinstance(version, str):
+            return {}
+        made = plan(_HeadTree(root), version, repair=True, date=_release_date(root, version))
+    except (AutoversionerError, CannotRun, OSError, UnicodeError):
+        return {}
+    return {edit.path: edit.after for edit in made.edits}
+
+
 def _require_clean(root: Path) -> None:
     """The tree equals ``HEAD`` apart from the release's own stamps."""
     stray: list[str] = []
+    edits = _version_edits(root)
     for code, path in _status_paths(root):
         if code == "??" and path.startswith(_CONTRACT):
             continue
         if _GENERATED.fullmatch(path):
+            continue
+        if path in edits and path != "pyproject.toml" and code.strip() == "M" and (root / path).read_bytes() == edits[path]:
             continue
         if path == "pyproject.toml" and code.strip() == "M":
             head_text = git_text(root, ["show", "HEAD:pyproject.toml"])
