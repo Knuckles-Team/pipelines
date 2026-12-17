@@ -83,8 +83,15 @@ def _without_stamps(text: str) -> dict:
     return data
 
 
+def _prefix(root: Path) -> str:
+    """The path of ``root`` below the repository top (``""`` at the top, else ``pkgs/demo/``)."""
+    return git_text(root, ["rev-parse", "--show-prefix"]).strip()
+
+
 def _status_paths(root: Path) -> list[tuple[str, str]]:
-    result = run_git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all"])
+    """The changed paths below ``root``, relative to ``root`` (git reports them from the repository top)."""
+    prefix = _prefix(root)
+    result = run_git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "."])
     if result.returncode != 0:
         raise CannotRun(f"git status failed: {result.stderr.strip()}")
     fields = result.stdout.split("\0")
@@ -92,7 +99,7 @@ def _status_paths(root: Path) -> list[tuple[str, str]]:
     index = 0
     while index < len(fields) and fields[index]:
         code, path = fields[index][:2], fields[index][3:]
-        entries.append((code, path))
+        entries.append((code, path.removeprefix(prefix)))
         index += 2 if "R" in code or "C" in code else 1
     return entries
 
@@ -150,7 +157,7 @@ def _require_clean(root: Path) -> None:
         ):
             continue
         if path == "pyproject.toml" and code.strip() == "M":
-            head_text = git_text(root, ["show", "HEAD:pyproject.toml"])
+            head_text = git_text(root, ["show", "HEAD:./pyproject.toml"])
             if _without_stamps(head_text) == _without_stamps((root / path).read_text(encoding="utf-8")):
                 continue
         stray.append(path)

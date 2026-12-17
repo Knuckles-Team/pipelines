@@ -506,3 +506,40 @@ def test_the_release_guard_renders_a_version_with_the_standard_library_alone() -
     assert done.stdout == '[project]\nname = "x"\nversion = "1.0.1"  # v\n'
     guard = (ROOT / ".github/actions/verify-release-version/public_wheel.py").read_text(encoding="utf-8")
     assert "connector.version" not in guard
+
+
+@pytest.fixture
+def package_in_subdirectory(tmp_path: Path) -> Path:
+    """A repository whose package lives below the top (a second package built from a subdirectory)."""
+    top = tmp_path / "monorepo"
+    package = top / "pkgs" / "demo"
+    (package / "demo_mcp").mkdir(parents=True)
+    (package / "demo_mcp" / "__init__.py").write_text("", encoding="utf-8")
+    (package / "pyproject.toml").write_text(PYPROJECT, encoding="utf-8")
+    (package / "uv.lock").write_text(UV_LOCK, encoding="utf-8")
+    (top / "README.md").write_text("top\n", encoding="utf-8")
+    git(tmp_path, "init", "-q", str(top))
+    git(top, "remote", "add", "origin", REMOTE)
+    git(top, "add", "--", "pkgs", "README.md")
+    git(top, "commit", "-q", "-m", "init")
+    return package
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+def test_a_package_in_a_subdirectory_stamps_twice_and_after_version_set(package_in_subdirectory: Path) -> None:
+    root = package_in_subdirectory
+    _set_version(root, "1.3.0")
+    first = run(root, tag="v1.3.0")
+    assert run(root, tag="v1.3.0") == first  # the second run in the same tree changes nothing
+    assert urls(root)["Tag"].endswith("/releases/tag/v1.3.0")
+    assert {"pyproject.toml", "uv.lock"} <= {Path(p).name for p in git(root, "diff", "--name-only").splitlines()}
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.1")
+def test_a_stray_change_below_the_subdirectory_is_refused_and_one_elsewhere_is_not_this_package(package_in_subdirectory: Path) -> None:
+    root = package_in_subdirectory
+    (root.parent.parent / "README.md").write_text("another package changed\n", encoding="utf-8")
+    run(root)  # a change outside this package is not part of this build
+    (root / "demo_mcp" / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(CannotRun, match="differs from HEAD"):
+        run(root)
