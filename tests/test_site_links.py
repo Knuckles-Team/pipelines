@@ -43,3 +43,11 @@ def test_a_broken_link_and_a_missing_anchor_are_reported(tmp_path: Path) -> None
     assert "index.html: missing anchor /proj/#gone" in problems
     assert "proj/index.html: has 0 shared headers, expected 1" in problems
     assert main([str(tmp_path), "--origin", "http://localhost:1"]) == 1
+
+
+@pytest.mark.spec("PIPE-PAGES-R094")
+def test_an_app_route_fragment_is_not_an_anchor(tmp_path: Path) -> None:
+    _page(tmp_path, "index.html", '<a href="/proj/#node=sdk">route</a>')
+    _page(tmp_path, "proj/index.html", "<p>x</p>")
+    problems, _ = check_tree(tmp_path, origin="http://localhost:1")
+    assert problems == []

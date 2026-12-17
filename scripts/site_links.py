@@ -108,7 +108,7 @@ def check_tree(
                 problems.append(f"{rel}: broken link {link}")
                 continue
             fragment = urlsplit(absolute).fragment
-            if fragment and target.suffix == ".html":
+            if fragment and "=" not in fragment and target.suffix == ".html":  # key=value is an app route
                 known = pages.get(target) or parse(target)
                 if fragment not in known.ids and fragment not in {"top"}:
                     problems.append(f"{rel}: missing anchor {link}")
