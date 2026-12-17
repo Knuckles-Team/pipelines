@@ -85,8 +85,6 @@ def test_a_new_green_version_is_tagged_on_the_pushed_commit(tmp_path: Path) -> N
     [
         ("1.2.4", {"v1.2.4"}, {"1.2.3"}, "tag v1.2.4 already exists"),
         ("1.2.4", {"v1.2.3"}, {"1.2.3", "1.2.4"}, "already serves 1.2.4"),
-        # Main lags a tag that carried a newer version: tagging would move latest back.
-        ("0.3.9", {"v0.3.8", "v0.4.0"}, {"0.3.8", "0.4.0"}, "not newer than the released 0.4.0"),
         ("2.0.0rc1", set(), set(), "not MAJOR.MINOR.PATCH"),
     ],
 )
@@ -97,6 +95,44 @@ def test_an_existing_tag_a_published_version_or_a_lagging_main_is_not_tagged(
     assert release_autotag.run(_project(tmp_path, version), REPO, SHA, "tok", api) == ""
     assert api.writes == []
     assert reason in capsys.readouterr().out
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.5")
+@pytest.mark.parametrize(
+    ("version", "tags", "published", "highest"),
+    [
+        # Main lags a tag that carried a newer version: tagging would move latest back.
+        ("0.3.9", {"v0.3.8", "v0.4.0"}, {"0.3.8", "0.4.0"}, "0.4.0"),
+        # The index serves a release the tags do not know (published from elsewhere).
+        ("2.4.20", {"v2.4.19"}, {"2.4.19", "2.5.0"}, "2.5.0"),
+    ],
+)
+def test_a_version_below_the_highest_released_is_refused_with_both_numbers(
+    tmp_path: Path, version: str, tags: set[str], published: set[str], highest: str
+) -> None:
+    api = FakeApi(tags, published)
+    with pytest.raises(release_autotag.Refused) as raised:
+        release_autotag.run(_project(tmp_path, version), REPO, SHA, "tok", api)
+    assert f"refusing {version}" in str(raised.value) and highest in str(raised.value)
+    assert api.writes == []
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.5")
+def test_a_refused_main_exits_non_zero_with_an_empty_tag_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    output = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setenv("GH_TOKEN", "tok")
+    api = FakeApi({"v2.4.19"}, {"2.4.19", "2.5.0"})
+    original = release_autotag.run
+    monkeypatch.setattr(release_autotag, "run", lambda *args: original(*args, api))
+    project = _project(tmp_path, "2.4.20")
+    code = release_autotag.main(["--root", str(project), "--repository", REPO, "--sha", SHA])
+    assert code == 1 and output.read_text() == "tag=\n"
+    printed = capsys.readouterr().out
+    assert "::error::refusing 2.4.20" in printed and "2.5.0" in printed
+    assert api.writes == []
 
 
 @pytest.mark.spec("PIPE-RELEASE-R018.3")

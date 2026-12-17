@@ -4,8 +4,8 @@
 connector pipeline after the full main suite passed on ``SHA`` and refuses a ``SHA`` with a failed or cancelled check. It reads ``[project].version``
 and creates the annotated tag ``v<version>`` on ``SHA`` through the API, unless the version is
 not ``MAJOR.MINOR.PATCH``, the tag exists, the package index serves the version, or the version
-is not newer than every released tag and index version. It writes ``tag=<tag or empty>`` to
-``$GITHUB_OUTPUT``. Every skip is a notice and exit 0; an unreadable API or index exits 1.
+is below a released tag or index version, which is refused instead (PIPE-RELEASE-R018.5). It writes ``tag=<tag or empty>`` to
+``$GITHUB_OUTPUT``. Every skip is a notice and exit 0; a refusal or an unreadable API or index exits 1.
 """
 
 from __future__ import annotations
@@ -41,8 +41,12 @@ def newest_release(tags: set[str], published: set[str]) -> str | None:
     return max(keyed)[1] if keyed else None
 
 
+class Refused(Exception):
+    """The version is new but not higher than a release already out (PIPE-RELEASE-R018.5)."""
+
+
 def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | None, str]:
-    """(tag to create or None, reason)."""
+    """(tag to create or None, reason); raises ``Refused`` for a version below a release."""
     if _key(version) is None:
         return None, f"version {version!r} is not MAJOR.MINOR.PATCH; nothing to tag"
     tag = f"v{version}"
@@ -52,7 +56,7 @@ def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | Non
         return None, f"the package index already serves {version}"
     newest = newest_release(tags, published)
     if newest is not None and _key(version) <= _key(newest):
-        return None, f"main's version {version} is not newer than the released {newest}; bump main past it"
+        raise Refused(f"refusing {version}: not higher than the released {newest}; bump main past it")
     return tag, f"{version} is new and green; tagging {tag}"
 
 
@@ -125,7 +129,7 @@ def create_tag(repository: str, tag: str, sha: str, token: str, request=_request
 
 
 def run(root: Path, repository: str, sha: str, token: str, request=_request) -> str:
-    """The created tag, or '' with the reason printed as a notice."""
+    """The created tag, or '' with the reason printed as a notice; ``Refused`` when below a release."""
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
     if "name" not in project or not isinstance(project.get("version"), str):
         print("::notice::no static [project] name and version; nothing to tag")
@@ -161,12 +165,16 @@ def main(argv: list[str] | None = None) -> int:
     if not token:
         print("::error::GH_TOKEN is required to read and create tags")
         return 1
-    tag = run(args.root, args.repository, args.sha, token)
+    try:
+        tag, code = run(args.root, args.repository, args.sha, token), 0
+    except Refused as exc:
+        print(f"::error::{exc}")
+        tag, code = "", 1
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
             handle.write(f"tag={tag}\n")
-    return 0
+    return code
 
 
 if __name__ == "__main__":
