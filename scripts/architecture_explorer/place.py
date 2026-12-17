@@ -93,16 +93,11 @@ def _group_key(kind: str, title: str) -> str | None:
 def add_declared_parts(tree: Tree, rows: list[dict]) -> None:
     """Create each repository's child parts from the union of its specs' ``Part:`` ids.
 
-    One node per dotted prefix under the repository's top-level part, labelled by the declared
-    label or else by the last segment in title case. A prefix that already has a node keeps it.
-    A declaration whose first segment is not the repository's own top-level part id creates
-    nothing here; the spec-standard gate reports it as ``PART_OUTSIDE_REPO``.
+    One node per dotted prefix under the repository's own part (its top-level part, or a
+    connector's part below its domain), labelled by the declared label or else by the last
+    segment in title case. A prefix that already has a node keeps it. A declaration that
+    neither equals nor lies below one of the repository's parts creates nothing here; the spec-standard gate reports it as ``PART_OUTSIDE_REPO``.
     """
-    tops: dict[str, list[str]] = defaultdict(list)
-    for nid in tree.order:
-        node = tree.nodes[nid]
-        if node["repo"] and not node.get("external") and node["level"] == 1:
-            tops[node["repo"]].append(nid)
     by_repo: dict[str, dict[str, str]] = {}
     for row in sorted(rows, key=lambda r: r["id"]):
         part = row.get("part") or ""
@@ -110,14 +105,21 @@ def add_declared_parts(tree: Tree, rows: list[dict]) -> None:
             by_repo.setdefault(row["repo"], {}).setdefault(part, row.get("part_label") or "")
     for repo, declarations in sorted(by_repo.items()):
         for part, label in sorted(declarations.items()):
-            first = part.split(".")[0]
-            top = next((nid for nid in tops.get(repo, []) if tree.nodes[nid]["id"] == first), None)
+            # The anchor is the repository's own part whose id is the declaration or a prefix of it:
+            # a top-level part, or a connector's part below its domain.
+            owned = [
+                nid
+                for nid, node in tree.nodes.items()
+                if node["repo"] == repo and not node.get("external") and (part == nid or part.startswith(nid + "."))
+            ]
+            top = max(owned, key=len, default=None)
             if top is None:
-                # The first segment is not a top-level part of this repository; the gate reports it.
+                # No part of this repository anchors the declaration; the gate reports it.
                 continue
             parent = top
             segments = part.split(".")
-            for depth, segment in enumerate(segments[1:], 1):
+            skip = len(top.split("."))
+            for depth, segment in enumerate(segments[skip:], skip):
                 child_id = f"{parent}.{segment}"
                 if child_id in tree.nodes:
                     parent = child_id

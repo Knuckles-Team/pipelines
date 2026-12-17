@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
-from pipelines_hooks.specs.part_line import part_declaration  # noqa: E402
+from pipelines_hooks.specs.part_line import check_parts, part_declaration  # noqa: E402
 from scripts import pages_tokens  # noqa: E402
 from scripts.architecture_explorer import build as explorer  # noqa: E402
 from scripts.architecture_explorer import details, sources  # noqa: E402
@@ -1220,8 +1220,8 @@ def test_arbora_city_appears_as_a_core_part() -> None:
     )
     verbs = {e[2] for e in model["edges"]}
     assert {"built on", "typed operations"} <= verbs
-    assert sum(1 for e in model["edges"] if e[2] == "built on") == 3
-    assert sum(1 for e in model["edges"] if e[2] == "typed operations") == 2
+    assert sum(1 for e in model["edges"] if e[2] == "built on" and e[1] == "city") == 2
+    assert sum(1 for e in model["edges"] if e[2] == "typed operations" and e[0] == "city") == 1
     # The registry lists arbora-city as a core repository; the part maps to it.
     entry = next(r for r in registry["repositories"] if r["name"] == "arbora-city")
     assert entry["kind"] == "core"
@@ -1245,6 +1245,58 @@ def test_arbora_city_appears_as_a_core_part() -> None:
     for f in ("webui", "geniusbot"):
         assert city_box[0] <= kids[f][0] and kids[f][0] + kids[f][2] <= city_box[0] + city_box[2]
     assert kids["arbora"][0] <= city_box[0] and city_box[0] + city_box[2] <= kids["arbora"][0] + kids["arbora"][2]
+
+
+@pytest.mark.spec("PIPE-PAGES-R074")
+def test_arbora_ide_and_workspace_host_appear_as_core_parts() -> None:
+    """The IDE owns a part, the workspace host parts sit below repository-manager, and their rows place there."""
+    model = json.loads((PKG / "model.json").read_text())
+    registry = json.loads((PKG / "registry.json").read_text())
+    tree = Tree(model)
+    # The IDE package is a front-end part with its three hosts and one read-through edge.
+    ide = tree.nodes["ide"]
+    assert ide["repo"] == "arbora-ide" and ide["layer"] == "entry" and not ide.get("code")
+    touching = sorted(tuple(e) for e in model["edges"] if "ide" in (e[0], e[1]))
+    assert touching == sorted(
+        [
+            ("webui", "ide", "built on", "dependsOn"),
+            ("geniusbot", "ide", "built on", "dependsOn"),
+            ("understory", "ide", "built on", "dependsOn"),
+            ("ide", "arbora", "typed operations", "serves"),
+        ]
+    )
+    # The registry lists the IDE package. No workspace-connector repository exists: the host is part of repository-manager.
+    by_name = {e["name"]: e for e in registry["repositories"]}
+    assert by_name["arbora-ide"]["kind"] == "core" and by_name["repository-manager"]["kind"] == "connector"
+    # The manager's specs are not gated on parts yet, so the gate runs against a registry that maps it.
+    registry = {
+        **registry,
+        "pages_node": {**registry["pages_node"], "repository-manager": "conn.infra.repository-manager"},
+    }
+    assert "workspace-connector" not in by_name and "workspace-connector" not in registry["pages_node"]
+    assert registry["pages_node"]["arbora-ide"] == "ide"
+    assert tree.nodes["conn.infra.repository-manager"]["repo"] == "repository-manager"
+    assert "conn.dev" not in tree.nodes and "conn.dev.workspaceconnector" not in tree.nodes
+    # Each part id the specs declare passes the gate and places the row there, not in Unmapped.
+    declared = {
+        "arbora-ide": ["ide.package", "ide.editor", "ide.proof"],
+        "repository-manager": [
+            "conn.infra.repository-manager.workspacehost",
+            "conn.infra.repository-manager.workspaceprocesses",
+        ],
+    }
+    rows = []
+    for repo, parts in declared.items():
+        for number, part in enumerate(parts):
+            assert check_parts(repo, {f"f{number}": f"Component: x\nPart: {part}\n"}, registry) == []
+            rows.append(_row(f"{repo[:3].upper()}-R00{number}", "Anything", "fam", repo, part=part))
+    add_declared_parts(tree, rows)
+    direct = Placer(tree).run(rows)
+    where = {r["id"]: nid for nid, rs in direct.items() for r in rs}
+    assert set(where.values()) == {p for parts in declared.values() for p in parts}
+    # A part outside the repository still fails the gate.
+    outside = check_parts("repository-manager", {"f": "Component: x\nPart: conn.dev.other.workspacehost\n"}, registry)
+    assert [f.code for f in outside] == ["PART_OUTSIDE_REPO"]
 
 
 @pytest.mark.spec("PIPE-PAGES-R065")

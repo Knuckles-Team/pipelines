@@ -35,8 +35,11 @@ def test_part_line_parses_id_and_optional_label() -> None:
     assert part_line.part_declaration("# FOO — Feature\n\nComponent: Gateway\n") is None
     # The part id is dotted lowercase segments, with an optional child depth.
     assert part_line.PART_RE.match("city.game.space") and part_line.PART_RE.match("gateway")
+    assert part_line.PART_RE.match("conn.infra.repository-manager.workspacehost")
     assert (
         not part_line.PART_RE.match("Gateway")
+        and not part_line.PART_RE.match("a-.b")
+        and not part_line.PART_RE.match("-a")
         and not part_line.PART_RE.match("a..b")
         and not part_line.PART_RE.match("a.")
     )

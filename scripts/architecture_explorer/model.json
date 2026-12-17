@@ -72,6 +72,30 @@
    "serves"
   ],
   [
+   "webui",
+   "ide",
+   "built on",
+   "dependsOn"
+  ],
+  [
+   "geniusbot",
+   "ide",
+   "built on",
+   "dependsOn"
+  ],
+  [
+   "understory",
+   "ide",
+   "built on",
+   "dependsOn"
+  ],
+  [
+   "ide",
+   "arbora",
+   "typed operations",
+   "serves"
+  ],
+  [
    "messaging",
    "arbora",
    "messages",
@@ -277,6 +301,17 @@
    "children": []
   },
   {
+   "id": "ide",
+   "label": "Arbora IDE",
+   "role": "Native IDE package",
+   "desc": "Arbora IDE is the editor package that Overstory, Axil and Understory host. It reads and acts only through Arbora's served operations, by way of a source the host provides.",
+   "layer": "entry",
+   "repo": "arbora-ide",
+   "band": 2,
+   "code": [],
+   "children": []
+  },
+  {
    "id": "arbora",
    "label": "Arbora",
    "role": "Governed Runtime Gateway and Composition Host",
@@ -334,7 +369,7 @@
   {
    "id": "connectors",
    "label": "Connector Fleet",
-   "role": "101 Connectors in 9 Domains",
+   "role": "102 Connectors in 10 Domains",
    "layer": "source",
    "desc": "The connector fleet holds one connector per external system. Each connector serves one tool per API operation through the Arbora multiplexer and ingests records through the SDK. Each connector depends on the SDK only.",
    "links": [
@@ -1911,7 +1946,7 @@
    "city": [
     980,
     520,
-    860,
+    700,
     150
    ],
    "arbora": [
@@ -1978,6 +2013,12 @@
     2420,
     290,
     320,
+    150
+   ],
+   "ide": [
+    1720,
+    520,
+    800,
     150
    ]
   },
@@ -2200,6 +2241,92 @@
     ],
     "lp": [
      1320,
+     710
+    ]
+   },
+   {
+    "from": "webui",
+    "to": "ide",
+    "label": "built on",
+    "pts": [
+     [
+      1240,
+      490
+     ],
+     [
+      1240,
+      505
+     ],
+     [
+      1740,
+      505
+     ],
+     [
+      1740,
+      520
+     ]
+    ],
+    "lp": null
+   },
+   {
+    "from": "geniusbot",
+    "to": "ide",
+    "label": "built on",
+    "pts": [
+     [
+      1620,
+      440
+     ],
+     [
+      1620,
+      480
+     ],
+     [
+      1800,
+      480
+     ],
+     [
+      1800,
+      520
+     ]
+    ],
+    "lp": null
+   },
+   {
+    "from": "understory",
+    "to": "ide",
+    "label": "built on",
+    "pts": [
+     [
+      2470,
+      440
+     ],
+     [
+      2470,
+      520
+     ]
+    ],
+    "lp": [
+     2470,
+     480
+    ]
+   },
+   {
+    "from": "ide",
+    "to": "arbora",
+    "label": "typed operations",
+    "pts": [
+     [
+      2100,
+      670
+     ],
+     [
+      2100,
+      750
+     ]
+    ],
+    "lp": [
+     2100,
      710
     ]
    },

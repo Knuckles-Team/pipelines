@@ -16,8 +16,8 @@ from pathlib import Path
 
 from pipelines_hooks.specs.artifacts import unfenced
 
-#: A part id: dotted lowercase segments (PIPE-PAGES-R063.1).
-PART_RE = re.compile(r"^[a-z0-9]+(?:\.[a-z0-9]+)*$")
+#: A part id: dotted lowercase segments; a segment may hold inner hyphens, as connector part ids do (PIPE-PAGES-R063.1).
+PART_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$")
 #: One ``Part:`` line outside fenced code: the id, optionally followed by `` — <label>``.
 LINE_RE = re.compile(r"^Part:\s*(\S+)(?:\s+—\s+(.*))?$")
 #: The gate codes (PIPE-PAGES-R063.2).
@@ -112,14 +112,14 @@ def check_parts(repo: str, specs: Mapping[str, str], registry: dict) -> list[Fin
                 )
             )
             continue
-        if part.split(".")[0] != own:
+        if part != own and not part.startswith(own + "."):
             out.append(
                 Finding(
                     path,
                     number,
                     PART_OUTSIDE_REPO,
-                    f"the part {part!r} lies outside this repository; its first segment must be "
-                    f"the repository's own top-level part {own!r}",
+                    f"the part {part!r} lies outside this repository; it must be the repository's "
+                    f"own part {own!r} or lie below it",
                 )
             )
             continue

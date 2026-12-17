@@ -12,7 +12,8 @@
   "skill-graphs": "skillgraphs",
   "axil": "geniusbot",
   "arbora-city": "city",
-  "understory": "understory"
+  "understory": "understory",
+  "arbora-ide": "ide"
  },
  "repositories": [
   {
@@ -693,6 +694,12 @@
    "name": "understory",
    "slug": "understory",
    "local": "arbora/connectors/understory",
+   "kind": "core"
+  },
+  {
+   "name": "arbora-ide",
+   "slug": "arbora-ide",
+   "local": "arbora/arbora-ide",
    "kind": "core"
   }
  ]

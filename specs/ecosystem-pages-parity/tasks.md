@@ -444,3 +444,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T519 PIPE-PAGES-R071.6 State the central source in `reference/video-hosting.md`.
 - [ ] T520 PIPE-PAGES-R071.7 State the gates and the reviewer rule in `reference/video-hosting.md`.
 - [ ] T521 PIPE-PAGES-R071.8 State the marked README video block in `reference/video-hosting.md`.
+- [ ] T526 [US1] PIPE-PAGES-R074 Add the two repositories to the registry, the model and the part placement.
