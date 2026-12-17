@@ -390,10 +390,9 @@ def test_page_builds_offline_with_both_variants(monkeypatch, tmp_path: Path) -> 
 
 def test_theme_link_bypasses_instant_navigation() -> None:
     """The explorer is a standalone page; instant navigation would swap in its body without its styles."""
-    from pathlib import Path
+    from scripts.site_shell import load_shell, nav_html
 
-    html = Path(__file__).resolve().parents[1].joinpath("templates/mkdocs-theme/overrides/main.html").read_text()
-    link = next(line for line in html.splitlines() if "site-architecture__link" in line)
+    link = next(part for part in nav_html(load_shell(), None, "/assets/shell/").split("<a ") if "/architecture/" in part)
     assert 'target="_self"' in link
 
 
@@ -558,8 +557,8 @@ def test_repository_copies_redirect_to_the_canonical_explorer(tmp_path: Path) ->
     assert explorer.main(["--redirect", "--page", str(page)]) == 0
     html = page.read_text()
     assert html.startswith("<!doctype html>")
-    assert 'location.replace("https://knuckles-team.github.io/.github/architecture/" + location.hash)' in html
-    assert '<link rel="canonical" href="https://knuckles-team.github.io/.github/architecture/">' in html
+    assert 'location.replace("https://knuckles-team.github.io/architecture/" + location.hash)' in html
+    assert '<link rel="canonical" href="https://knuckles-team.github.io/architecture/">' in html
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -854,7 +853,7 @@ def test_the_map_fills_the_viewport_with_full_screen_and_panel_toggle() -> None:
     """PIPE-PAGES-R042.5: no page width cap, the map fills the viewport height, wide overview."""
     html = (ROOT / "scripts/architecture_explorer/template.html").read_text()
     assert "max-width:1880px" not in html
-    assert ".app{display:flex;flex-direction:column;height:100vh;height:100dvh;" in html
+    assert ".app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));" in html
     assert "calc(100vh - 150px)" not in html
     assert 'id="zfull"' in html and "requestFullscreen" in html and ".canvas:fullscreen" in html
     assert 'id="zpanel"' in html and "main.work.nopanel" in html
@@ -1264,8 +1263,8 @@ def test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges(
     assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
 
 
-_GUIDE = "https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"
-_FRONT_DOOR = "https://knuckles-team.github.io/.github/"
+_GUIDE = "https://knuckles-team.github.io/contribute/"
+_FRONT_DOOR = "https://knuckles-team.github.io/"
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.10")
@@ -1283,12 +1282,14 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
                 row["status"] = "VERIFIED"
     page = _build_with_details(monkeypatch, tmp_path, snaps)
     html = page.read_text()
+    # PIPE-PAGES-R093: the shared header is the only title; the strip sits under the map.
     head = html[html.index("<header") : html.index("</header>")]
-    strip = head[head.index('id="agent-strip"') :]
-    assert f'href="{_GUIDE}"' in strip and f'href="{_FRONT_DOOR}"' in strip and "at least every 30 minutes" in strip
-    assert "<h1>Canopy</h1>" in head and strip.rindex("<details") > strip.index("at least every 30 minutes")
+    assert 'data-sx-header' in head and "<h1>" not in head and 'class="top"' not in html
+    strip = html[html.index('id="agent-strip"') : html.index("</script>", html.index('id="agent-strip"'))]
+    assert f'href="{_GUIDE}"' in strip and "at least every 30 minutes" in strip
+    assert strip.rindex("<details") > strip.index("at least every 30 minutes")
     assert "<footer" not in html and 'id="foot"' not in html and 'id="note"' not in html
-    assert html.index('id="agent-strip"') < html.index('<main class="work"')
+    assert html.index('<main class="work"') < html.index('id="agent-strip"')
     assert "font:500 11px/1.4" in html
     assert 'id="freshlist"' in html and 'f.append(el("span",{text:r+"@"' not in html
     hook = (
@@ -1337,8 +1338,7 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
     assert (
         "<summary>How to contribute</summary>" in block and block.count("<li>") == len(explorer.CONTRIBUTE_STEPS) == 10
     )
-    assert html.index('id="agent-strip"') < html.index('id="contribute"') < html.index('<main class="work"')
-    assert html.index('id="contribute"') < html.index("</header>")
+    assert html.index('<main class="work"') < html.index('id="agent-strip"') < html.index('id="contribute"')
     for url in (
         explorer.FRONT_DOOR,
         explorer.CONTRIBUTING,
@@ -1365,14 +1365,14 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
 def test_page_title_header_and_llms_txt_name_canopy() -> None:
     html = (explorer.HERE / "template.html").read_text()
     assert "<title>Canopy — Knuckles-Team ecosystem architecture</title>" in html[:200]
-    assert "<h1>Canopy</h1>" in html and "Arbora Architecture Explorer" not in html
+    assert "<h1>" not in html[html.index('<div class="app">') :] and "Arbora Architecture Explorer" not in html
     head = explorer.DOC_HEAD
     desc = head[head.index('<meta name="description" content="') :].split('">', 1)[0]
     assert "Canopy shows the whole ecosystem, its specs and its delivery state" in desc and _FRONT_DOOR in desc
     assert explorer.llms_txt().startswith("# Canopy")
     assert "Canopy" in explorer.REDIRECT and "Architecture Explorer" not in explorer.REDIRECT
-    theme = (Path(__file__).resolve().parents[1] / "templates/mkdocs-theme/overrides/main.html").read_text()
-    assert ">Canopy</a>" in theme and "Architecture Explorer" not in theme
+    theme = (Path(__file__).resolve().parents[1] / "templates/mkdocs-theme/shell/shell.json").read_text()
+    assert '"label": "Canopy"' in theme and "Architecture Explorer" not in theme
 
 
 def _style_without_opaque_blocks() -> tuple[str, list[str]]:

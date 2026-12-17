@@ -30,7 +30,7 @@ noscript table{border-collapse:collapse;margin:8px}noscript th,noscript td{borde
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-body)}
-.app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-inline:8px;padding-block:8px;gap:6px}
+.app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));padding-inline:8px;padding-block:8px;gap:6px}
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
 .brand h1{font:700 22px/1.1 var(--font-display);letter-spacing:.01em;margin:0;text-wrap:balance}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px;max-width:80ch}
@@ -236,12 +236,15 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
 .canvas{background:color-mix(in srgb,var(--surface) 10%,transparent);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow)}
 .panel .ph{background:transparent;border-bottom:1px solid var(--glass-reading-edge);padding:16px}
 .panel h2{font-weight:600;letter-spacing:-.025em}
-.btn,.chip,.kids button,.links button{background:var(--glass-control);border-color:transparent;box-shadow:none;border-radius:12px;min-height:44px;transition:background-color 110ms ease,transform 160ms cubic-bezier(.34,1.56,.64,1)}
+.btn,.chip,.kids button,.links button{background:var(--glass-control);border-color:transparent;box-shadow:none;border-radius:10px;min-height:36px;transition:background-color 110ms ease,transform 160ms cubic-bezier(.34,1.56,.64,1)}
 .zoom .btn{width:44px;border-radius:14px}
 .btn:hover:not(:disabled),.chip:hover,.kids button:hover,.links button:hover{background:var(--button-hover);border-color:transparent}
 .btn:active:not(:disabled),.chip:active,.kids button:active,.links button:active{background:var(--glass-active);transform:scale(.97);transition-duration:60ms}
 .toolbar .btn[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg);border-color:transparent}
-.search input,select.sel{min-height:44px;border-radius:12px}
+.search input,select.sel{min-height:36px;border-radius:10px}
+.toolbar{gap:6px}.toolbar .btn{padding:4px 10px}.search{flex:1 1 200px;max-width:320px}.btn.sm{min-height:30px;padding:2px 10px;font-size:12px}
+.notes-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}.notes-tools{display:flex;flex-wrap:wrap;gap:6px}
+.app>p.sr{margin:0}
 .toolbar #ocean-motion[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg)}
 .search input::placeholder{color:var(--muted);opacity:1}
 .map-notes{padding:6px 12px;display:flex;flex-direction:column;gap:6px;border-radius:16px}
@@ -316,38 +319,12 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 }
 
 </style>
+<style>/*__SHELL_CSS__*/</style>
 
 <div class="ocean-scene" aria-hidden="true"><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span></div>
+<!--__SHELL_HEADER__-->
 <div class="app">
-  <header class="top">
-    <div class="brand">
-      <h1>Canopy</h1>
-      <p id="sub">Canopy shows the whole ecosystem, its specs and its delivery state.</p>
-    </div>
-    <div class="totals" id="totals"></div>
-    <div class="agent-strip" id="agent-strip">
-      <a href="https://knuckles-team.github.io/.github/">Front door</a>
-      <a href="https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribution guide</a>
-      <!--__PLUGINS__-->
-      <span>Rebuilt on every merge to main, and at least every 30 minutes.</span>
-      <details id="contribute">
-        <summary>How to contribute</summary>
-        <ol>
-          <li>Constitution: read <a href="https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md">https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md</a>. Every plan checks against it.</li>
-          <li>Route: pick the owner repository with <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md">https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md</a> and the <code>arbora-development</code> skill, <a href="https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development">https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development</a>. Choose an open (SPECIFIED) row here.</li>
-          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, FR- and SC- labels mapped to row IDs, and the <code>Part:</code> line that declares the spec's place on Canopy.</li>
-          <li>Clarify: resolve every <code>[NEEDS CLARIFICATION]</code> marker in <code>spec.md</code> before you plan.</li>
-          <li>Plan: <code>spec-generator</code> writes <code>plan.md</code>. Add <code>contracts/</code> for cross-repository seams, <code>data-model.md</code>, <code>quickstart.md</code>, and <code>research.md</code> when unknowns remain.</li>
-          <li>Tasks: <code>task-planner</code> writes <code>tasks.md</code>. Each line reads <code>- [ ] T001 [P] [US1] &lt;ROW-ID&gt;</code>.</li>
-          <li>Analyze and checklist: <code>spec-verifier</code> checks consistency and writes <code>checklists/requirements.md</code>.</li>
-          <li>Implement: <code>sdd-implementer</code> builds each task. Run the repository gates.</li>
-          <li>Land: open a PR whose commits carry a <code>Spec: &lt;ROW-ID&gt;</code> trailer and a bound test.</li>
-          <li>Release: landed rows ship in the next release bundle.</li>
-        </ol>
-        <p>Also read the <a href="https://knuckles-team.github.io/.github/">front door</a>, the <a href="https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md">contribution guide</a>, the <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md">spec standard</a>, and the <a href="https://github.com/Knuckles-Team/pipelines/tree/main/specs/_template">spec templates</a>.</p>
-      </details>
-    </div>
-  </header>
+  <p class="sr" id="sub"></p>
   <!--__NOSCRIPT__-->
   <div class="toolbar">
     <button class="btn" id="back" type="button" title="Return to the previous view">&#8592; Back</button>
@@ -361,8 +338,6 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
     <button class="btn" id="vnext" type="button" aria-pressed="false" title="Open rows whose prerequisites are done, best first">Next up</button>
     <button class="btn" id="vpath" type="button" aria-pressed="false" title="Cross-repository release bundles in train order">Delivery path</button>
     <button class="btn" id="vprog" type="button" aria-pressed="false" title="Delivery program: phases P1 to P5 with their specs and concept-proof scenarios">Delivery</button>
-    <button class="btn" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button>
-    <button class="btn" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button>
     <button class="btn" id="vrel" type="button" aria-pressed="false" title="Release bundles: phase, scenario state and scoped rows">Releases</button>
     <div class="modes" id="modes" role="group" aria-label="Diagram mode">
       <button class="btn" type="button" data-mode="architecture" aria-pressed="true">Architecture</button>
@@ -371,8 +346,6 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <button class="btn" type="button" data-mode="priority" aria-pressed="false">Priority</button>
       <button class="btn" type="button" data-mode="dependency" aria-pressed="false">Dependency</button>
     </div>
-    <button class="btn" id="ocean-motion" type="button" aria-pressed="true" title="Pause or resume background ocean motion">Ocean motion: on</button>
-    <button class="btn" id="theme" type="button" title="Switch light or dark">Theme</button>
   </div>
   <main class="work">
     <div class="canvas" id="wrap">
@@ -394,9 +367,39 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
     <aside class="panel drawer" id="drawer" aria-labelledby="drawer-h" hidden></aside>
   </main>
   <div class="map-notes">
+  <div class="notes-row">
+    <div class="totals" id="totals"></div>
+    <div class="notes-tools" role="group" aria-label="Export and display">
+      <button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button>
+      <button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button>
+      <button class="btn sm" id="ocean-motion" type="button" aria-pressed="true" title="Pause or resume background ocean motion">Ocean motion: on</button>
+    </div>
+  </div>
   <div class="legend" id="legend" aria-label="Layer colors"></div>
   <div class="edgelegend" id="edgelegend" aria-label="Connection types"></div>
   <div class="modelegend" id="modelegend" role="status" aria-live="polite"></div>
+  <div class="agent-strip" id="agent-strip">
+      <a href="https://knuckles-team.github.io/contribute/" target="_blank" rel="noopener noreferrer">Contribution guide</a>
+      <!--__PLUGINS__-->
+      <span>Rebuilt on every merge to main, and at least every 30 minutes.</span>
+      <details id="contribute">
+        <summary>How to contribute</summary>
+        <ol>
+          <li>Constitution: read <a href="https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md">https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md</a>. Every plan checks against it.</li>
+          <li>Route: pick the owner repository with <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md">https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md</a> and the <code>arbora-development</code> skill, <a href="https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development">https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development</a>. Choose an open (SPECIFIED) row here.</li>
+          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, FR- and SC- labels mapped to row IDs, and the <code>Part:</code> line that declares the spec's place on Canopy.</li>
+          <li>Clarify: resolve every <code>[NEEDS CLARIFICATION]</code> marker in <code>spec.md</code> before you plan.</li>
+          <li>Plan: <code>spec-generator</code> writes <code>plan.md</code>. Add <code>contracts/</code> for cross-repository seams, <code>data-model.md</code>, <code>quickstart.md</code>, and <code>research.md</code> when unknowns remain.</li>
+          <li>Tasks: <code>task-planner</code> writes <code>tasks.md</code>. Each line reads <code>- [ ] T001 [P] [US1] &lt;ROW-ID&gt;</code>.</li>
+          <li>Analyze and checklist: <code>spec-verifier</code> checks consistency and writes <code>checklists/requirements.md</code>.</li>
+          <li>Implement: <code>sdd-implementer</code> builds each task. Run the repository gates.</li>
+          <li>Land: open a PR whose commits carry a <code>Spec: &lt;ROW-ID&gt;</code> trailer and a bound test.</li>
+          <li>Release: landed rows ship in the next release bundle.</li>
+        </ol>
+        <p>Also read the <a href="https://knuckles-team.github.io/">front door</a>, the <a href="https://knuckles-team.github.io/contribute/">contribution guide</a>, the <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md">spec standard</a>, and the <a href="https://github.com/Knuckles-Team/pipelines/tree/main/specs/_template">spec templates</a>.</p>
+      </details>
+    </div>
+
   </div>
 </div>
 
@@ -802,7 +805,7 @@ function detailBody(s,d){ const r=d.rows[s.id], box=document.createDocumentFragm
   if(r.verified_by.length){ ev.append(el("span",{class:"k",text:"verified_by"})); r.verified_by.forEach(t=>ev.append(linkEl(t.label,t.url))); }
   if(r.rollup_of.length){ ev.append(el("span",{class:"k",text:"rollup_of"})); r.rollup_of.forEach(id=>ev.append(el("a",{href:"#q="+encodeURIComponent(id),text:id}))); }
   box.append(sect("Status and evidence",ev));
-  if(s.status==="SPECIFIED"){ box.append(el("p",{class:"open-work"},[el("span",{text:"Open work. To pick it up, follow the "}),linkEl("contribution guide","https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"),el("span",{text:". Owner specs: "}),linkEl("specs/"+s.family+"/",gh(s.repo)+"/tree/HEAD/specs/"+s.family)])); }
+  if(s.status==="SPECIFIED"){ box.append(el("p",{class:"open-work"},[el("span",{text:"Open work. To pick it up, follow the "}),linkEl("contribution guide","https://knuckles-team.github.io/contribute/"),el("span",{text:". Owner specs: "}),linkEl("specs/"+s.family+"/",gh(s.repo)+"/tree/HEAD/specs/"+s.family)])); }
   if(r.tests&&r.tests.length){ const ul=el("ul",{class:"tl"}); r.tests.forEach(t=>ul.append(safeHtml(el("li"),t))); box.append(sect("Test spec lines",ul)); }
   const fl=el("div",{class:"ev"}); d.files.forEach(f=>fl.append(linkEl(f.name,f.url))); box.append(sect("Files on GitHub",fl));
   if(d.docs.length){ const wrap=el("div",{class:"xs"},[el("h4",{class:"xh",text:"Design"})]);
@@ -1197,7 +1200,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&
   $("fresh").title="Generated from each repository's default branch at the commits listed here.";
   heads.forEach(r=>$("freshlist").append(el("li",{},[el("a",{href:gh(r)+"/commit/"+META.heads[r],target:"_blank",rel:"noopener",text:r+"@"+META.heads[r]})])));
   const lg=$("legend"); Object.keys(LAYERS).forEach(k=>lg.append(el("span",{style:"color:var(--l-"+k+")"},[el("i"),el("span",{style:"color:var(--muted)",text:LAYERS[k]})]))); })();
-const rootEl=document.documentElement; const saved=store.get("arbora-arch-theme"); if(saved==="dark"||saved==="light") rootEl.setAttribute("data-theme",saved);
+const rootEl=document.documentElement; const saved=store.get("sx-theme"); if(saved==="dark"||saved==="light") rootEl.setAttribute("data-theme",saved);
 // Wallpaper motion is independent of canvas navigation and never repaints graph nodes.
 const motionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
 const transparencyPreference=window.matchMedia("(prefers-reduced-transparency: reduce)");
@@ -1220,12 +1223,12 @@ forcedColorsPreference.addEventListener("change",oceanMotionState);
 document.addEventListener("visibilitychange",oceanMotionState);
 oceanMotionState();
 function curDark(){ const t=rootEl.getAttribute("data-theme"); if(t) return t==="dark"; return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches; }
-function themeLabel(){ $("theme").textContent=curDark()?"Light theme":"Dark theme"; }
 $("vnext").onclick=()=>setView(view==="next"?"map":"next"); $("vpath").onclick=()=>setView(view==="path"?"map":"path"); $("vrel").onclick=()=>setView(view==="rel"?"map":"rel"); $("vprog").onclick=()=>setView(view==="prog"?"map":"prog");
-$("theme").onclick=()=>{ const t=curDark()?"light":"dark"; rootEl.setAttribute("data-theme",t); store.set("arbora-arch-theme",t); themeLabel(); readColors(); setTint(selected,true); };
+// The theme switch is the shared header's; the map re-reads its colours whenever the page theme changes.
+new MutationObserver(()=>{ readColors(); setTint(selected,true); }).observe(rootEl,{attributes:true,attributeFilter:["data-theme"]});
 if(window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",readColors);
 if(window.matchMedia) ["(forced-colors: active)","(prefers-reduced-transparency: reduce)"].forEach(query=>window.matchMedia(query).addEventListener("change",readColors));
-themeLabel(); readColors(); setTint("root",true); resize();
+readColors(); setTint("root",true); resize();
 new ResizeObserver(()=>{ const c=[cam.x+W/(2*cam.k), cam.y+H/(2*cam.k)]; resize(); cam={x:c[0]-W/(2*cam.k), y:c[1]-H/(2*cam.k), k:cam.k}; dirty=true; }).observe(cv);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{dirty=true;});
 const VIEW_MODES=["architecture","delivery","sdd","priority","dependency"], VIEW_FILTERS=["research","plan","ready","verify"];

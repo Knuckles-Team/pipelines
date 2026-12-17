@@ -56,8 +56,8 @@ RELEASES = HERE.parents[1] / "releases"
 NEXT_UP = 25
 CQ_BADGES = 8
 STATUSES = ("VERIFIED", "LANDED", "SPECIFIED", "RETIRED")
-FRONT_DOOR = "https://knuckles-team.github.io/.github/"
-CONTRIBUTING = "https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"
+FRONT_DOOR = "https://knuckles-team.github.io/"
+CONTRIBUTING = FRONT_DOOR + "contribute/"
 SKILLS = "https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills"
 ARBORA_DEVELOPMENT = SKILLS + "/arbora-development"
 EXPLORER = FRONT_DOOR + "architecture/"
@@ -481,6 +481,7 @@ def template_source() -> str:
     template itself holds no colour literal.
     """
     from ..pages_tokens import explorer_theme_css
+    from ..site_shell import SHELL_DIR, footer_html, header_html, load_shell
 
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
     notice = html.escape((HERE / "assets/Inter-LICENSE.txt").read_text()).replace("--", "-&#45;")
@@ -494,7 +495,12 @@ def template_source() -> str:
             .replace("/*__INTER__*/", font)
             .replace("/*__SEARCH__*/", (HERE / "search.cjs").read_text())
             .replace("/*__TOKENS__*/", explorer_theme_css())
+            .replace("/*__SHELL_CSS__*/", (SHELL_DIR / "shell.css").read_text())
+            .replace("<!--__SHELL_HEADER__-->", header_html(load_shell(), section="canopy"))
         )
+        + "\n<script>"
+        + (SHELL_DIR / "shell.js").read_text().replace("</", "<\\/")
+        + "</script>\n"
     )
 
 
@@ -545,7 +551,7 @@ def render(data: dict, meta: dict) -> str:
     return page.replace("/*__DATA__*/null", payload)
 
 
-CANONICAL = "https://knuckles-team.github.io/.github/architecture/"
+CANONICAL = FRONT_DOOR + "architecture/"
 REDIRECT = """<!doctype html>
 <html lang="en">
 <head>

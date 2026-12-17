@@ -17,7 +17,7 @@ from xml.etree import ElementTree
 
 from .build import DOC_HEAD, DOC_TAIL, HERE, template_with_stories
 
-SOURCE = "https://knuckles-team.github.io/.github/architecture/"
+SOURCE = "https://knuckles-team.github.io/architecture/"
 PROBE = """<script>
 setTimeout(async()=>{
   await document.fonts.ready;
