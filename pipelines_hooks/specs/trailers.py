@@ -14,7 +14,9 @@ when:
    ``specs/*/requirements.md`` (a ``PREFIX-R001..R005``-shaped token expands
    to the individual IDs in that inclusive range first);
 5. a trailered, known ID has no bound test anywhere in the tree: a Python
-   ``mark.spec("ID")`` call, or a ``// spec: ID`` / ``# spec: ID`` line.
+   ``mark.spec("ID")`` call, or a ``// spec: ID`` / ``# spec: ID`` line. A
+   rollup parent with live child rows is proven by its children: it passes when
+   every leaf under it is bound, and the failure names the unbound leaves.
 
 Commits already reachable from the current ``origin/main`` are excluded even
 when the pushed-over base is older; new branch commits are still checked
@@ -61,6 +63,7 @@ from pipelines_hooks.specs.aliases import (
 )
 from pipelines_hooks.specs.dependency_bots import Bot, is_dependency_only_bot_commit, load_bots
 from pipelines_hooks.specs.git_log import reverted_shas
+from pipelines_hooks.specs.requirements_doc import parse_rows
 from pipelines_hooks.specs.imported_history import Boundary, load_boundaries
 from pipelines_hooks.specs.trailer_ids import TRAILER_JOIN
 from pipelines_hooks.specs.withdrawal import withdrawals
@@ -297,13 +300,43 @@ def _bound_ids(root: Path, aliases: Aliases | None = None, revision: str | None 
     return ids
 
 
-def _unbound_id_failures(named: list[str], known: set[str], root: Path, *, aliases: Aliases | None = None) -> list[str]:
-    """Item 5: a trailered, known ID with no bound test anywhere in the tree."""
+def _live_requirement_ids(root: Path) -> set[str]:
+    """Every ``specs/*/requirements.md`` row that is not a retired tombstone."""
+    live: set[str] = set()
+    for path in sorted(root.glob("specs/*/requirements.md")):
+        try:
+            rows = parse_rows(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError) as exc:
+            raise CannotRun(f"could not read {path}: {exc}") from exc
+        live.update(row.id for row in rows if row.retired_reason is None)
+    return live
+
+
+def _unproven(identifier: str, bound: set[str], live: set[str]) -> list[str]:
+    """The IDs still lacking a bound test for ``identifier``: itself, or the leaves of its live children.
+
+    A rollup parent is proven by its children (the status rollup takes the minimum of
+    them), so an unbound parent with live direct children is as proven as the least
+    proven child; a parent bound directly, or a row with no live child, stands on its own.
+    """
+    if identifier in bound:
+        return []
+    children = [rid for rid in sorted(live) if rid.rsplit(".", 1)[0] == identifier and "." in rid[len(identifier) :]]
+    if not children:
+        return [identifier]
+    return [rid for child in children for rid in _unproven(child, bound, live)]
+
+
+def _unbound_id_failures(
+    named: list[str], known: set[str], root: Path, *, aliases: Aliases | None = None, live: set[str] | None = None
+) -> list[str]:
+    """Item 5: a trailered, known ID with no bound test anywhere in the tree, directly or through its children."""
     known_named = sorted({identifier for identifier in named if identifier in known})
     if not known_named:
         return []
     bound = _bound_ids(root, aliases)
-    unbound = [identifier for identifier in known_named if identifier not in bound]
+    rows = _live_requirement_ids(root) if live is None else live
+    unbound = sorted({rid for identifier in known_named for rid in _unproven(identifier, bound, rows)})
     if not unbound:
         return []
     return [f"spec-trailers: FAIL: requirement id(s) with no bound test in the tree: {', '.join(unbound)}"]

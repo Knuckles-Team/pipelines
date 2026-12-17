@@ -329,7 +329,7 @@ Research that feeds a feature goes in the owning spec's `research.md`, never in 
 
 ## Commit trailers
 
-Git reads trailers only from the last paragraph of a commit message. Put `Spec: <ID>` directly above the `Co-Authored-By:` line, with no blank line between them. A blank line between them leaves no `Spec:` trailer and the `spec-trailers` gate fails. A `Spec:` value lists IDs separated by commas, whitespace or `/`; a bare `R###` after a separator inherits the preceding prefix, and `none (<reason>)` is one exemption, whatever punctuation the reason has. Every lane brief repeats this rule. *Gate*: `spec-trailers`.
+Git reads trailers only from the last paragraph of a commit message. Put `Spec: <ID>` directly above the `Co-Authored-By:` line, with no blank line between them. A blank line between them leaves no `Spec:` trailer and the `spec-trailers` gate fails. A `Spec:` value lists IDs separated by commas, whitespace or `/`; a bare `R###` after a separator inherits the preceding prefix, and `none (<reason>)` is one exemption, whatever punctuation the reason has. A rollup parent named in a trailer is proven by its children: it passes when every leaf under it has a bound test, and the gate names the unbound leaves. Every lane brief repeats this rule. *Gate*: `spec-trailers`.
 
 A dependency-update bot's commit needs no `Spec:` trailer when it changes only dependency manifests and lock files. The repository lists the bot as exact `name` and `email` in `.config/spec-bots.toml` (`[[dependency_bot]]` tables); the commit is treated as `Spec: none (deps)`. A commit from the same bot that touches any other path is checked like any other. *Gate*: `spec-trailers`.
 

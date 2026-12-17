@@ -392,3 +392,67 @@ def test_a_bot_exemption_does_not_cover_a_human_code_commit(repo: Repo) -> None:
     _bot_commit(repo, {"uv.lock": "lock = 5\n"}, "bump deps")
     repo.commit({"pkg/util.py": "x = 5\n"}, "human change without trailer")
     assert repo.run("spec-trailers", "--base-ref", base) == 1
+
+
+def _rollup_requirements(*, retired_child: bool = False) -> str:
+    second = "**RETIRED: folded into the first child.** Gone." if retired_child else "**Second child.** Does b."
+    return (
+        "# Demo requirements\n\n"
+        "| ID | Requirement | Verification |\n"
+        "|---|---|---|\n"
+        "| `DEMO6-R001` | **Parent (rollup).** Rolls up its children. | Rolls up its child rows. |\n"
+        "| `DEMO6-R001.1` | **First child.** Does a. | Verified by a test. |\n"
+        f"| `DEMO6-R001.2` | {second} | Verified by a test. |\n"
+    )
+
+
+def _rollup_binding(*children: str) -> dict[str, str]:
+    return {
+        f"tests/test_{c}.py": f'@pytest.mark.spec("DEMO6-R001.{c}")\ndef test_{c}():\n    assert True\n'
+        for c in children
+    }
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R001.5")
+def test_a_rollup_parent_is_proven_by_its_bound_children(repo: Repo) -> None:
+    base = repo.git("rev-parse", "HEAD").strip()
+    files = {"pkg/a.py": "x = 1\n", "specs/demo6/requirements.md": _rollup_requirements(), **_rollup_binding("1", "2")}
+    _commit(repo, files, "rollup delivered", trailer="DEMO6-R001")
+    assert repo.run("spec-trailers", "--base-ref", base) == 0
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R001.5")
+def test_a_rollup_parent_with_an_unbound_child_fails_naming_the_child(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = repo.git("rev-parse", "HEAD").strip()
+    files = {"pkg/a.py": "x = 1\n", "specs/demo6/requirements.md": _rollup_requirements(), **_rollup_binding("1")}
+    _commit(repo, files, "rollup half delivered", trailer="DEMO6-R001")
+    assert repo.run("spec-trailers", "--base-ref", base) == 1
+    out = capsys.readouterr().out
+    assert "no bound test" in out
+    assert "DEMO6-R001.2" in out
+    assert "DEMO6-R001," not in out
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R001.5")
+def test_a_retired_child_does_not_hold_a_rollup_parent_open(repo: Repo) -> None:
+    base = repo.git("rev-parse", "HEAD").strip()
+    files = {
+        "pkg/a.py": "x = 1\n",
+        "specs/demo6/requirements.md": _rollup_requirements(retired_child=True),
+        **_rollup_binding("1"),
+    }
+    _commit(repo, files, "rollup with a retired child", trailer="DEMO6-R001")
+    assert repo.run("spec-trailers", "--base-ref", base) == 0
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R001.5")
+def test_a_rollup_parent_with_no_binding_and_no_children_still_fails(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = repo.git("rev-parse", "HEAD").strip()
+    files = {"pkg/a.py": "x = 1\n", "specs/demo6/requirements.md": _rollup_requirements().split("| `DEMO6-R001.1`")[0]}
+    _commit(repo, files, "a parent whose children were never filed", trailer="DEMO6-R001")
+    assert repo.run("spec-trailers", "--base-ref", base) == 1
+    assert "DEMO6-R001" in capsys.readouterr().out

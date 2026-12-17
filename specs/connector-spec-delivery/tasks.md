@@ -501,3 +501,4 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T474 [US1] PIPE-CONNSPEC-R199 Add the Overlap check refusal to the spec-standard gate (`pipelines_hooks/specs/overlap_check.py`) and bind its tests.
 - [ ] T475 [US1] PIPE-CONNSPEC-R200 Ship the repository development skill under `skills/pipelines-development`.
 - [ ] T477 PIPE-CONNSPEC-R001.4 A `Spec:` value separates IDs by commas, whitespace or a slash.
+- [ ] T479 PIPE-CONNSPEC-R001.5 A rollup parent named in a trailer is proven by its children.
