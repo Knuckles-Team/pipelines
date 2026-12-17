@@ -61,7 +61,12 @@ def test_the_opening_replaces_badges_and_version_and_keeps_the_sections(tmp_path
     text = (root / "docs/index.md").read_text(encoding="utf-8")
     assert text.startswith("# Mealie\n\nBrowse recipes and plan meals in your Mealie kitchen.")
     assert "shields.io" not in text and "Version:" not in text and "actively maintained" not in text
-    assert text.index("**Ask your agent**") < text.index("**Install**") < text.index("**What needs your approval.**")
+    assert (
+        text.index("**Ask your agent**")
+        < text.index("**Use it through Arbora.**")
+        < text.index("**Install it on its own**")
+        < text.index("**What needs your approval.**")
+    )
     assert "pip install mealie-mcp" in text and "`add_shopping_item`" in text
     assert "## Overview" in text and "## Usage" in text and "Run it." in text
 

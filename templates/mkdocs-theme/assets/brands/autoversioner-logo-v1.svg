@@ -5,7 +5,7 @@
     <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22358f"/><stop offset="1" stop-color="#0f1d63"/></linearGradient>
     <radialGradient id="acc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffa978"/><stop offset="1" stop-color="#ff7a2f"/></radialGradient>
     <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b6ff"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
-    
+
   </defs>
   <path d="M128 16 225 72V184L128 240 31 184V72Z" fill="url(#face)" stroke="url(#frame)" stroke-width="14" stroke-linejoin="round"/>
   <circle cx="225" cy="72" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/><circle cx="31" cy="184" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/>
