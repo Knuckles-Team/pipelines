@@ -664,7 +664,7 @@ function drawNode(n, alpha){
     const fs=Math.max(Math.min(19,sw/10,sh/(hasRole?5.8:4.2)),sw>=48&&sh>=26?7:0), cx=sx+sw/2;
     if(fs>=5.5){
       const fc=Math.max(Math.min(fs*0.66,13),hasRole?(n.children.length?6:5.5):0), fr=Math.max(6,Math.min(fs*0.68,11)), pad=Math.max(3,Math.min(8,sh*0.08));
-      const showParts=n.children.length&&fc>=6, showCounts=fc>=5.5&&sh>fs*3.2;
+      const showParts=n.children.length&&fc>=6, showCounts=fc>=5.5&&sh>fs*3.2&&!(op>0.02&&n.children.length);
       ctx.font="500 "+fc+"px "+C.body;
       const countMetrics=ctx.measureText(countsLine(n).map(p=>p[0]).join(""));
       const countBaseline=barY-Math.max(1,countMetrics.actualBoundingBoxDescent||0)-3;
