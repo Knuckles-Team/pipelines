@@ -1,5 +1,10 @@
 # PIPE-GATES — Research
 
+## Grounding
+
+- `PIPE-GATES-R120` (every published name resolves): the hook registry maps an ID to its gate module at `pipelines_hooks/cli.py:14` and the hygiene gate follows the `connector-name` entry at `pipelines_hooks/cli.py:50`; the tracked-file listing reuses `tracked_paths` at `pipelines_hooks/core/tracked.py:19`; the cross-repository row it generalises is ORG-CATALOGUE-R009 and the seam is `specs/gates/contracts/published-name-resolution.md`.
+- `PIPE-GATES-R121` (no name drift): the same registry at `pipelines_hooks/cli.py:14`; the map reader follows the `tomllib` reader of `pipelines_hooks/specs/third_party_names.py:19`; the live drift case is the organisation Pages workflow that still maps medulla and meristem to retired checkout paths (named in the row); contract coverage of a cross-repository cite is owned by PIPE-GATES-R034.
+
 ## Where the build cache lives
 
 - Unknown: which storage keeps a warm one-file-change check under 60 seconds.
