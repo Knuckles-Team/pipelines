@@ -38,6 +38,14 @@ on:
         required: false
         type: boolean
         default: false
+      connector_opening_enabled:
+        description: >-
+          Write the one standard opening of a connector home page (what it connects, three
+          questions, the install command, what needs approval) from its project metadata and the
+          connector texts file of the front site (PIPE-PAGES-R095). Needs shared_theme_enabled.
+        required: false
+        type: boolean
+        default: false
       agent_readiness_enabled:
         description: "Deliberately enable canonical source-Markdown readiness delivery."
         required: false
@@ -279,8 +287,32 @@ jobs:
             scripts/__init__.py
             scripts/sync_mkdocs_theme.py
             scripts/site_shell.py
+            scripts/connector_opening.py
             scripts/pages_tokens.py
             scripts/pages-tokens.lock.json
+
+      - name: Checkout the connector texts of the front site
+        if: inputs.shared_theme_enabled && inputs.connector_opening_enabled
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Knuckles-Team/knuckles-team.github.io
+          ref: main
+          path: .front-site
+          persist-credentials: false
+          sparse-checkout: |
+            site/data
+
+      - name: Write the standard connector opening
+        if: inputs.shared_theme_enabled && inputs.connector_opening_enabled
+        env:
+          CONTENT_SOURCE: ${{ inputs.content_source }}
+        run: |
+          set -euo pipefail
+          python .pipeline-theme/scripts/connector_opening.py \
+            --docs "$CONTENT_SOURCE" \
+            --copy .front-site/site/data/connector-copy.json \
+            --pyproject pyproject.toml \
+            --repo "${GITHUB_REPOSITORY#*/}"
 
       # The build vends the canonical theme files from the pinned pipelines
       # checkout, so a theme change never strands a consumer's committed copy;

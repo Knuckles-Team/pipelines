@@ -370,6 +370,7 @@ jobs:
       content_source: ${{ inputs.pages-content-source }}
       # PIPE-PAGES-R091: every connector site gets the one shell without a change in its repository.
       shared_theme_enabled: true
+      connector_opening_enabled: true
       spec_dashboard_enabled: true
       spec_dashboard_config: ${{ inputs.pages-spec-dashboard-config }}
       repo_video_enabled: ${{ inputs.pages-video-enabled }}
