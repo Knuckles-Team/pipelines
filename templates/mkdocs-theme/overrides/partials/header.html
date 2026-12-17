@@ -1,0 +1,30 @@
+{#- The one slim site header: ecosystem mark, current project, five links, search, source, theme. -#}
+{% set assets = "assets/shell/" | url %}
+<header class="md-header sx-header" data-md-component="header" data-sx-header>
+  <nav class="md-header__inner sx-inner" aria-label="{{ lang.t('header') }}">
+    <label class="md-header__button md-icon sx-menu-btn" for="__drawer" aria-label="Menu">
+      {% include ".icons/material/menu.svg" %}
+    </label>
+    {{ config.extra.sx.brand | replace("__ASSETS__/", assets) }}
+    {{ config.extra.sx.project | replace("__ASSETS__/", assets) }}
+    <div class="sx-nav" data-sx-nav>{{ config.extra.sx.nav | replace("__ASSETS__/", assets) }}</div>
+    <div class="sx-tools">
+      {% if "material/search" in config.plugins %}
+        {% set search = config.plugins["material/search"] | attr("config") %}
+        {% if search.enabled %}
+          <label class="md-header__button md-icon sx-btn" for="__search" aria-label="Search">
+            {% include ".icons/material/magnify.svg" %}
+          </label>
+          {% include "partials/search.html" %}
+        {% endif %}
+      {% endif %}
+      {% if config.repo_url %}
+        <a class="sx-btn" href="{{ config.repo_url }}" aria-label="Source repository" title="Source repository">{% include ".icons/fontawesome/brands/github.svg" %}</a>
+      {% endif %}
+      {% if config.theme.palette and not config.theme.palette is mapping %}
+        {% include "partials/palette.html" %}
+        {% include "partials/javascripts/palette.html" %}
+      {% endif %}
+    </div>
+  </nav>
+</header>

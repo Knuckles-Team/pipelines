@@ -46,14 +46,21 @@ THEME_FILES = (
         "assets/brands/tuig-logo-v1.png",
     ),
     ThemeFile("glossary.md", "glossary.md"),
+    ThemeFile("assets/graph-mark.svg", "assets/shell/graph-mark.svg"),
+    ThemeFile("shell/shell.css", "assets/shell/shell.css"),
+    ThemeFile("shell/shell.js", "assets/shell/shell.js"),
 )
+SHELL_ICONS = "shell/icons"
 
 
 RUNTIME_DIAGRAM_URL = (
     "https://raw.githubusercontent.com/Knuckles-Team/medulla/main/docs/assets/runtime-architecture.svg"
 )
 # The live, generated architecture view; every page that shows the static diagram links it.
-ARCHITECTURE_EXPLORER_URL = "https://knuckles-team.github.io/.github/architecture/"
+ARCHITECTURE_EXPLORER_URL = "https://knuckles-team.github.io/architecture/"
+# Pages written before the front site moved to the organization root still link the old address,
+# which now redirects; the check accepts it until each repository's next docs edit.
+ARCHITECTURE_EXPLORER_LEGACY_URL = "https://knuckles-team.github.io/.github/architecture/"
 # Any reference to the diagram file; the only accepted target is RUNTIME_DIAGRAM_URL.
 RUNTIME_DIAGRAM_REFERENCE = re.compile(r"[^\s\"'()<>]*runtime-architecture\.svg")
 PAGE_SUFFIXES = {".md", ".html", ".yml", ".yaml"}
@@ -102,7 +109,7 @@ def _runtime_reference_mismatches(content_root: Path, repository: Path) -> list[
             mismatches.append(
                 f"runtime diagram must be referenced as {RUNTIME_DIAGRAM_URL}: {page.relative_to(repository)}"
             )
-        elif RUNTIME_DIAGRAM_URL in text and ARCHITECTURE_EXPLORER_URL not in text:
+        elif RUNTIME_DIAGRAM_URL in text and not any(u in text for u in (ARCHITECTURE_EXPLORER_URL, ARCHITECTURE_EXPLORER_LEGACY_URL)):
             mismatches.append(
                 f"runtime diagram must link the explorer at {ARCHITECTURE_EXPLORER_URL}: {page.relative_to(repository)}"
             )
@@ -133,7 +140,9 @@ def sync_theme(
 def _sync_files(source: Path, content_root: Path, repository: Path, *, mode: Literal["sync", "check"]) -> list[str]:
     """Write or compare every theme file and describe each divergence."""
     mismatches: list[str] = []
-    for item in THEME_FILES:
+    icons = sorted((source / SHELL_ICONS).glob("*"))
+    generated = THEME_FILES + tuple(ThemeFile(f"{SHELL_ICONS}/{icon.name}", f"assets/shell/icons/{icon.name}") for icon in icons)
+    for item in generated:
         source_file = source / item.source
         if not source_file.is_file():
             raise ThemeSyncError(f"canonical theme file does not exist: {source_file}")

@@ -70,16 +70,18 @@ def test_sync_rejects_path_escape_and_check_does_not_create_files(tmp_path: Path
 
 @pytest.mark.spec("PIPE-PAGES-R003")
 def test_theme_components_use_accessible_native_controls() -> None:
-    template = (ROOT / "templates/mkdocs-theme/overrides/main.html").read_text(encoding="utf-8")
-    css = (ROOT / "templates/mkdocs-theme/extra.css").read_text(encoding="utf-8")
+    from scripts.site_shell import header_html, load_shell
 
-    assert '<details class="site-switcher">' in template
-    assert 'aria-label="Choose an ecosystem documentation site"' in template
-    assert 'aria-current="page"' in template
-    assert "<script" not in template.lower()
-    assert ":focus-visible" in css
+    css = (ROOT / "templates/mkdocs-theme/extra.css").read_text(encoding="utf-8")
+    shell_css = (ROOT / "templates/mkdocs-theme/shell/shell.css").read_text(encoding="utf-8")
+    header = header_html(load_shell(), current="scion-sdk", section="canopy")
+
+    assert header.count("<details") == 1 and 'class="sx-projects"' in header
+    assert 'aria-current="page"' in header
+    assert "<script" not in header.lower()
+    assert ":focus-visible" in css and ":focus-visible" in shell_css
     assert "prefers-reduced-motion: reduce" in css
-    assert css.count("{") == css.count("}")
+    assert css.count("{") == css.count("}") and shell_css.count("{") == shell_css.count("}")
 
 
 def test_all_seven_product_logo_assets_remain_canonical() -> None:
@@ -98,7 +100,21 @@ def test_all_seven_product_logo_assets_remain_canonical() -> None:
     expected_sources = {f"assets/brands/{name}" for name in expected}
     configured_sources = {item.source for item in THEME_FILES if item.source.startswith("assets/brands/")}
 
-    assert {path.name for path in logos.glob("*.png")} == expected
+    family = expected | {
+        f"{slug}-logo-v1.png"
+        for slug in (
+            "understory",
+            "arbora-city",
+            "autoversioner",
+            "pipelines",
+            "universal-skills",
+            "skill-graphs",
+            "repository-manager",
+            "connector",
+        )
+    }
+    assert {path.name for path in logos.glob("*.png")} == family
+    assert {path.name for path in logos.glob("*.svg")} == {name.replace(".png", ".svg") for name in family - expected}
     assert configured_sources == expected_sources
     for name in expected:
         assert (logos / name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
@@ -150,17 +166,18 @@ def test_check_requires_the_diagram_to_link_the_explorer(tmp_path: Path) -> None
 @pytest.mark.spec("PIPE-PAGES-R001")
 def test_shared_ecosystem_links_use_canonical_repository_urls() -> None:
     # spec: PIPE-PAGES-R011
-    base = (Path(__file__).parents[1] / "templates/mkdocs-theme/base.mkdocs.yml").read_text()
+    from scripts.site_shell import find_project, load_shell, project_href
+
+    shell = load_shell()
+    base = (ROOT / "templates/mkdocs-theme/base.mkdocs.yml").read_text()
+    assert "sites:" not in base  # the one project list is the shell data
     for old, new, name in (
         ("epistemic-graph", "medulla", "Medulla"),
         ("agent-utilities", "meristem", "Meristem"),
         ("agent-webui", "overstory", "Overstory"),
         ("agent-connector-sdk", "scion-sdk", "Scion SDK"),
     ):
-        assert f"https://knuckles-team.github.io/{new}/" in base
-        assert f"https://github.com/Knuckles-Team/{new}" in base
-        assert f"https://knuckles-team.github.io/{old}/" not in base
-        assert f"https://github.com/Knuckles-Team/{old}" not in base
-        # Consumers select their entry by the current repository slug.
-        assert f"slug: {new}\n        name: {name}" in base
-        assert f"slug: {old}\n" not in base
+        project = find_project(shell, new)
+        assert project is not None and project["name"] == name
+        assert project_href(shell, project) == f"/{new}/"
+        assert find_project(shell, old) is None

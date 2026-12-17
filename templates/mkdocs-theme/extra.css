@@ -5,82 +5,41 @@
   --site-content-max-width: 56rem;
   --site-radius: 0.9rem;
   --site-space: clamp(1rem, 2vw, 1.5rem);
-  --site-shadow: 0 0.3rem 1.2rem rgb(20 34 55 / 0.1);
-  --site-focus: #075fcc;
-}
+  }
 
-[data-md-color-scheme="default"] {
-  --site-panel: #f4f7fb;
-  --site-panel-strong: #e7eef8;
-  --site-ink: #15243a;
-  --site-muted: #40536d;
-  --site-line: #a8b9ce;
-  --site-accent: #174ea6;
-}
-
-[data-md-color-scheme="slate"] {
-  --site-panel: #1c2838;
-  --site-panel-strong: #26364b;
-  --site-ink: #f1f5fb;
-  --site-muted: #d0daea;
-  --site-line: #596d87;
-  --site-accent: #b4d0ff;
-  --site-focus: #c1d8ff;
+/* The page components read the published design tokens through the shell's mapping (shell.css). */
+[data-md-color-scheme] {
+  --site-panel: var(--card);
+  --site-panel-strong: var(--secondary);
+  --site-ink: var(--foreground);
+  --site-muted: var(--sx-quiet, var(--text-secondary));
+  --site-line: var(--border);
+  --site-accent: var(--status-info);
+  --site-focus: var(--ring);
 }
 
 .md-grid {
-  max-width: 76rem;
+  max-width: 1220px;
 }
 
 .md-content__inner {
   max-width: var(--site-content-max-width);
 }
 
-.site-switcher {
-  padding: 0.5rem max(1rem, calc((100vw - 76rem) / 2));
-  color: var(--site-ink);
-  background: var(--site-panel);
-  border-bottom: 1px solid var(--site-line);
-}
-
-.site-switcher summary {
-  width: fit-content;
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.site-switcher summary:focus-visible,
-.site-switcher a:focus-visible,
-.site-footer a:focus-visible,
-.site-hero a:focus-visible {
+.site-hero a:focus-visible,
+.site-card a:focus-visible {
   outline: 3px solid var(--site-focus);
   outline-offset: 3px;
   border-radius: 0.2rem;
-}
-
-.site-switcher__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.2rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-switcher__list a,
-.site-switcher__list [aria-current="page"] {
-  color: var(--site-accent);
-  font-weight: 650;
 }
 
 .site-hero {
   margin: 0 0 2rem;
   padding: clamp(1.4rem, 4vw, 3rem);
   color: var(--site-ink);
-  background: linear-gradient(135deg, var(--site-panel-strong), var(--site-panel));
+  background: var(--site-panel);
   border: 1px solid var(--site-line);
   border-radius: var(--site-radius);
-  box-shadow: var(--site-shadow);
 }
 
 .site-hero__eyebrow {
@@ -197,26 +156,6 @@
 .site-flow__body {
   margin: 0;
   color: var(--site-muted);
-}
-
-.site-footer {
-  padding: 1.25rem max(1rem, calc((100vw - 76rem) / 2));
-  color: var(--site-muted);
-  background: var(--site-panel);
-  border-top: 1px solid var(--site-line);
-}
-
-.site-footer__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
-}
-
-.site-footer a {
-  color: var(--site-accent);
-  font-weight: 650;
 }
 
 .md-typeset .man-page {
