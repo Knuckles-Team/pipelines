@@ -449,3 +449,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T532 [US1] PIPE-PAGES-R092 One icon family with a mark for every project: build it, bind the tests named on the row and run them.
 - [ ] T533 [US1] PIPE-PAGES-R093 Canopy sits under the shared header with one row of controls: build it, bind the tests named on the row and run them.
 - [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
+- [ ] T535 [US1] PIPE-PAGES-R095 Every connector home page opens the same short way: build it, bind the tests named on the row and run them.
