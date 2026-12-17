@@ -2,7 +2,7 @@
 
 Every connector accounts for its whole MCP surface. The platform builds agents, plans and routes from that surface, so a missing part is a missing capability. This standard names the parts. The `connector-surface-audit` gate checks them from the package alone. The `surface` member of `connector-standard` runs it in strict mode in every connector repository. Rows: `PIPE-GATES-R014` and its children.
 
-The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A connector declares its parts as data and writes no Turtle, pack builder or serving code. The connector-builder scaffold generates every part for a new connector and backfills an existing one (`US-CONNECTOR-BUILDER-R011.15` to `R011.18`).
+The Scion SDK owns the shared machinery (`SCION-CONNECTOR-CONTROL-R916`). A connector declares its parts as data and writes no Turtle, pack builder or serving code. The connector builder of scion-sdk (`scion-connector`) generates every part for a new connector and backfills an existing one (`SCION-CONNECTOR-BUILDER-R011.15` to `R011.18`).
 
 ## Required parts
 
@@ -149,7 +149,7 @@ A connector's classes are useful when they join with the classes other connector
 | SHACL | The shapes that constrain the joined data: cardinality, datatype, value ranges and units. |
 | UQL | The query sketch the engine runs over the joined data. |
 
-The `spec-standard` gate refuses a connector spec without the section (PIPE-CONNSPEC-R193). The connector-builder scaffold generates the section skeleton from the connector brief. The generated ontology test asserts every declared join property exists and its range is a declared core class.
+The `spec-standard` gate refuses a connector spec without the section (PIPE-CONNSPEC-R193). The connector builder generates the section skeleton from the connector brief. The generated ontology test asserts every declared join property exists and its range is a declared core class.
 
 ## Connector naming
 
@@ -157,4 +157,4 @@ New connectors are named `<creative-name>-connector`: a creative, intent-describ
 
 ## Overlap search: fewest connectors wins
 
-The fleet rule is fewest connectors: overlapping sources share one connector. Before scaffolding a new connector repository, the generator must search the workspace manifest (the repository-manager seed shape: connector repositories with their descriptions) and the core catalog for a connector that already covers the domain or the record classes of the brief. When one exists, the generator must refuse to scaffold, name the covering connector and offer the extension path: extend that connector instead of creating a new repository. A manifest that does not load refuses instead of guessing; a manifest without connectors declares no overlap. The universal-skills connector-builder scaffold enforces this from its brief step (`US-CONNECTOR-BUILDER-R020.9`; row PIPE-CONNSPEC-R195).
+The fleet rule is fewest connectors: overlapping sources share one connector. Before scaffolding a new connector repository, the generator must search the workspace manifest (the repository-manager seed shape: connector repositories with their descriptions) and the core catalog for a connector that already covers the domain or the record classes of the brief. When one exists, the generator must refuse to scaffold, name the covering connector and offer the extension path: extend that connector instead of creating a new repository. A manifest that does not load refuses instead of guessing; a manifest without connectors declares no overlap. The universal-skills connector-builder scaffold enforces this from its brief step (`SCION-CONNECTOR-BUILDER-R020.9`; row PIPE-CONNSPEC-R195).

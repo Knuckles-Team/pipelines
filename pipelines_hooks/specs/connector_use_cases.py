@@ -7,7 +7,7 @@ competency questions, each naming the join keys (the shared identities), the OWL
 axioms and object properties that make the join reachable, the SHACL shapes that
 constrain the joined data, and the query sketch the engine would run. The
 section is the contract the fleet's cross-connector queries are designed
-against; the ``connector-builder`` scaffold in universal-skills generates it
+against; the ``scion-connector`` builder of scion-sdk generates it
 from the connector brief. The check here reads the section from the spec and
 reports each missing part (PIPE-CONNSPEC-R193).
 """
