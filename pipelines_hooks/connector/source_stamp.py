@@ -23,19 +23,19 @@ from __future__ import annotations
 import argparse
 import datetime
 import re
-import subprocess
+import tarfile
+import tempfile
 import tomllib
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from urllib.parse import urlsplit
 
-from autoversioner import AutoversionerError, plan
-from autoversioner.tree import MAX_DEPTH, SKIP_DIRS, Tree
+from autoversioner import AutoversionerError, Plan, plan
 
 from pipelines_hooks.core.errors import CannotRun
-from pipelines_hooks.core.gitenv import GIT_TIMEOUT_SECONDS, git_text, run_git, sanitized_env
+from pipelines_hooks.core.gitenv import git_text, run_git
 
 __all__ = ["ENTRIES", "stamp_source"]
 
@@ -97,32 +97,14 @@ def _status_paths(root: Path) -> list[tuple[str, str]]:
     return entries
 
 
-class _HeadTree(Tree):
-    """The files of ``HEAD`` as autoversioner reads a repository, so a plan can be made from the committed tree."""
-
-    def __init__(self, root: Path) -> None:
-        self._root = root
-        self._names: list[str] | None = None
-
-    def _git(self, *args: str) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(
-            ["git", *args], cwd=str(self._root), env=sanitized_env(), capture_output=True, timeout=GIT_TIMEOUT_SECONDS, check=False
-        )
-
-    def read(self, rel: str) -> bytes | None:
-        done = self._git("cat-file", "blob", f"HEAD:{rel}")
-        return done.stdout if done.returncode == 0 else None
-
-    def files(self) -> list[str]:
-        if self._names is None:
-            listed = self._git("ls-tree", "-r", "--name-only", "-z", "HEAD")
-            names = [name for name in listed.stdout.decode("utf-8", "surrogateescape").split("\0") if name]
-            self._names = sorted(
-                name
-                for name in names
-                if not SKIP_DIRS & set(PurePosixPath(name).parts[:-1]) and len(PurePosixPath(name).parts) - 1 <= MAX_DEPTH
-            )
-        return self._names
+def _plan_from_head(root: Path, version: str) -> Plan:
+    """The plan autoversioner makes for ``version`` from the files of ``HEAD`` alone."""
+    with tempfile.TemporaryDirectory(prefix="source-stamp-") as scratch:
+        archive, tree = Path(scratch) / "head.tar", Path(scratch) / "tree"
+        git_text(root, ["archive", "--format=tar", f"--output={archive}", "HEAD"])
+        with tarfile.open(archive) as files:
+            files.extractall(tree, filter="data")
+        return plan(tree, version, repair=True, date=_release_date(root, version))
 
 
 def _release_date(root: Path, version: str) -> str:
@@ -145,8 +127,8 @@ def _version_edits(root: Path) -> dict[str, bytes]:
         version = _project((root / "pyproject.toml").read_text(encoding="utf-8"))["project"].get("version")
         if not isinstance(version, str):
             return {}
-        made = plan(_HeadTree(root), version, repair=True, date=_release_date(root, version))
-    except (AutoversionerError, CannotRun, OSError, UnicodeError):
+        made = _plan_from_head(root, version)
+    except (AutoversionerError, CannotRun, OSError, UnicodeError, tarfile.TarError):
         return {}
     return {edit.path: edit.after for edit in made.edits}
 
@@ -160,7 +142,12 @@ def _require_clean(root: Path) -> None:
             continue
         if _GENERATED.fullmatch(path):
             continue
-        if path in edits and path != "pyproject.toml" and code.strip() == "M" and (root / path).read_bytes() == edits[path]:
+        if (
+            path in edits
+            and path != "pyproject.toml"
+            and code.strip() == "M"
+            and (root / path).read_bytes() == edits[path]
+        ):
             continue
         if path == "pyproject.toml" and code.strip() == "M":
             head_text = git_text(root, ["show", "HEAD:pyproject.toml"])
