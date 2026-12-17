@@ -30,4 +30,4 @@ def test_the_standard_names_the_fewest_connectors_rule():
     assert "## Overlap search" in text
     assert "fewest connectors" in text
     assert "PIPE-CONNSPEC-R195" in text
-    assert "US-CONNECTOR-BUILDER-R020.9" in text
+    assert "SCION-CONNECTOR-BUILDER-R020.9" in text
