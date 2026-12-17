@@ -15,8 +15,8 @@
 
 Shared quality gates and reusable GitHub Actions for the Knuckles-Team agent ecosystem. The repository centralizes shared hook and release policy. Consumers supply immutable references and repository-specific inputs.
 
-**Narrated overview:** [watch the video (about a minute)](https://github.com/Knuckles-Team/pipelines/releases/download/video-0.1.0/final.mp4) ·
-[poster frame](https://github.com/Knuckles-Team/pipelines/releases/download/video-0.1.0/poster.png)
+<!-- video:start -->
+<!-- video:end -->
 
 ## Overview
 
