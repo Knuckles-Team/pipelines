@@ -41,7 +41,7 @@ def on_config(config):
         links.append(("Delivery of this project", f"{site_url.rstrip('/')}/spec-delivery/"))
     node = (extra.get("architecture_nodes") or {}).get(current or "")
     if _on(extra.get("architecture_explorer")) and node:
-        links.append(("This project in Canopy", f"/architecture/#{node}"))
+        links.append(("This project in Canopy", f"/architecture/#node={node}"))
     extra["sx"] = {
         "brand": shell_lib.brand_html(shell, ASSET_BASE),
         "project": shell_lib.project_html(shell, current if project else None, ASSET_BASE, name=name, href=site_url),

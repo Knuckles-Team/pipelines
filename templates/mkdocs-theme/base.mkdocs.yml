@@ -62,7 +62,7 @@ extra_javascript:
 extra:
   spec_delivery: !ENV [SPEC_DELIVERY_ENABLED, false]
   architecture_explorer: !ENV [ARCHITECTURE_EXPLORER_ENABLED, false]
-  # The explorer node each site opens at (deep link /architecture/#<node>).
+  # The explorer node each site opens at (deep link /architecture/#node=<node>).
   architecture_nodes:
     medulla: eg
     arbora: arbora

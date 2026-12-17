@@ -85,5 +85,5 @@ def test_architecture_explorer_link_opens_the_current_repository_node() -> None:
     base = (THEME / "base.mkdocs.yml").read_text(encoding="utf-8")
     assert "architecture_explorer: !ENV [ARCHITECTURE_EXPLORER_ENABLED, false]" in base
     sx = _sx(ecosystem={"current": "scion-sdk"}, architecture_explorer=True, architecture_nodes={"scion-sdk": "sdk"})
-    assert 'href="/architecture/#sdk"' in sx["footer"]
+    assert 'href="/architecture/#node=sdk"' in sx["footer"]
     assert 'href="/architecture/"' in sx["nav"] and 'target="_self"' in sx["nav"]

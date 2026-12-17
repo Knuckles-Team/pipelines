@@ -61,9 +61,11 @@ def test_the_header_tolerates_an_unavailable_registry() -> None:
 @pytest.mark.spec("PIPE-PAGES-R090")
 def test_footer_and_drawer_carry_the_site_links() -> None:
     footer = footer_html(
-        SHELL, repo="https://github.com/Knuckles-Team/x", extra_links=[("This project in Canopy", "/architecture/#sdk")]
+        SHELL,
+        repo="https://github.com/Knuckles-Team/x",
+        extra_links=[("This project in Canopy", "/architecture/#node=sdk")],
     )
-    assert footer.count("<footer") == 1 and "/contribute/" in footer and "/architecture/#sdk" in footer
+    assert footer.count("<footer") == 1 and "/contribute/" in footer and "/architecture/#node=sdk" in footer
     assert "Source of this site" in footer
     assert "Ecosystem home" in drawer_links(SHELL, "/assets/shell/") and "Understory" in drawer_links(
         SHELL, "/assets/shell/"
