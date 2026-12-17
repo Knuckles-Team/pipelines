@@ -32,6 +32,13 @@ inputs:
       content digest are computed before publication and a failure stops the release. Empty skips the step.
     required: false
     default: ''
+  require-source-commit:
+    description: >-
+      Require every wheel to name its source commit in a Commit Project-URL (PIPE-RELEASE-R019.2): the wheel
+      readiness check fails a wheel without one valid 40 or 64 hex digest. A connector release sets it after
+      `pipelines-connector stamp-source`. Empty or false leaves other packages unchanged.
+    required: false
+    default: 'false'
   release-assets:
     description: >-
       Glob of extra release assets to attach to the GitHub release (PIPE-GATES-R107.3: the first-try report
@@ -104,6 +111,7 @@ runs:
       uses: ./.pipeline-contract/.github/actions/wheel-readiness
       with:
         runtime-profiles: ${{ inputs.runtime-profiles }}
+        require-source-commit: ${{ inputs.require-source-commit }}
 
     - name: Prove opt-in packaging role closure
       if: inputs.role-contract != ''
@@ -143,6 +151,7 @@ runs:
         phase: source
         directory: dist-sdist
         runtime-profiles: ${{ inputs.runtime-profiles }}
+        require-source-commit: ${{ inputs.require-source-commit }}
         receipt: sdist-readiness.json
         artifact-name: release-readiness-sdist
 
@@ -193,6 +202,7 @@ runs:
     - name: Publish package
       env:
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
+        READINESS_REQUIRE_SOURCE_COMMIT: ${{ inputs.require-source-commit == 'true' && '1' || '' }}
       shell: bash
       run: |
         "$READINESS_PYTHON" -I .pipeline-contract/.github/actions/wheel-readiness/readiness.py verify --release-version "$BUILD_VERSION"

@@ -46,6 +46,9 @@ PUBLIC_INDEX = "https://pypi.org/simple"
 PROFILE_WORKERS = 4
 ADVERTISED = {"mcp", "agent", "all"}
 SOURCE_BUILD_ENV = "READINESS_SOURCE_BUILDS"
+# PIPE-RELEASE-R019.2: a connector wheel names its source commit; any non-empty value requires it.
+SOURCE_COMMIT_ENV = "READINESS_REQUIRE_SOURCE_COMMIT"
+COMMIT_DIGEST = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 def sibling(name: str):
@@ -136,6 +139,15 @@ def declared_extras(message) -> list[str]:
     return list(dict.fromkeys(normalized))
 
 
+def source_commit(message) -> str:
+    """The one 40 or 64 lowercase hex digest the wheel's ``Commit`` Project-URL names."""
+    labelled = [value.partition(",")[::2] for value in message.get_all("Project-URL", []) if isinstance(value, str)]
+    commits = [rest.strip() for label, rest in labelled if label.strip().lower() == "commit"]
+    require(len(commits) == 1, "a connector wheel must carry exactly one Commit Project-URL")
+    require(bool(COMMIT_DIGEST.fullmatch(commits[0])), "the Commit Project-URL is not a 40 or 64 hex commit digest")
+    return commits[0]
+
+
 def metadata(path: Path, context: dict | None = None) -> dict:
     name, version, _, tags = parse_wheel_filename(path.name)
     context = context or observed_context()
@@ -156,6 +168,8 @@ def metadata(path: Path, context: dict | None = None) -> dict:
         Version(context["environment"]["python_full_version"]) in SpecifierSet(message.get("Requires-Python", "")),
         "wheel does not support the readiness interpreter",
     )
+    if os.environ.get(SOURCE_COMMIT_ENV):
+        source_commit(message)
     requirements = message.get_all("Requires-Dist", [])
     for raw in requirements:
         require(Requirement(raw).url is None, "direct URL dependency is forbidden")
