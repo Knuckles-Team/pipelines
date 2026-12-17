@@ -21,6 +21,13 @@ def _renderer():
     return module
 
 
+def _on(value) -> bool:
+    """An environment switch arrives as text: 'false', '0' and '' are off."""
+    if isinstance(value, str):
+        return value.strip().lower() not in {"", "0", "false", "no", "off"}
+    return bool(value)
+
+
 def on_config(config):
     shell_lib = _renderer()
     shell = shell_lib.load_shell()
@@ -30,10 +37,10 @@ def on_config(config):
     name = config.get("site_name") or ""
     site_url = config.get("site_url") or "#"
     links = []
-    if extra.get("spec_delivery"):
+    if _on(extra.get("spec_delivery")):
         links.append(("Delivery of this project", f"{site_url.rstrip('/')}/spec-delivery/"))
     node = (extra.get("architecture_nodes") or {}).get(current or "")
-    if extra.get("architecture_explorer") and node:
+    if _on(extra.get("architecture_explorer")) and node:
         links.append(("This project in Canopy", f"/architecture/#{node}"))
     extra["sx"] = {
         "brand": shell_lib.brand_html(shell, ASSET_BASE),

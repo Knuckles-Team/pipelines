@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import http.server
 import importlib.util
 import os
@@ -91,7 +92,10 @@ def main(argv: list[str] | None = None) -> int:
     print(f"preview tree: {args.out}")
     status = 0
     if args.check:
-        problems, _ = site_links.check_tree(args.out, origin=origin)
+        registry = json.loads((args.out / "ecosystem.json").read_text(encoding="utf-8"))
+        known = {e["id"] for kind in ("projects", "connectors") for e in registry.get(kind, [])}
+        unbuilt = frozenset(slug for slug in known if not (args.out / slug).is_dir())
+        problems, _ = site_links.check_tree(args.out, origin=origin, unbuilt=unbuilt)
         for line in problems:
             print(line, file=sys.stderr)
         print(f"link check: {len(problems)} problems")

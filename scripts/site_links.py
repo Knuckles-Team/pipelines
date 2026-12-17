@@ -68,7 +68,7 @@ def resolve(root: Path, page_url: str, href: str) -> Path | None:
     return candidate if False else None
 
 
-def check_tree(root: Path, *, origin: str, external: bool = False, shell_exempt: tuple[str, ...] = ("404.html",)) -> tuple[list[str], set[str]]:
+def check_tree(root: Path, *, origin: str, external: bool = False, shell_exempt: tuple[str, ...] = ("404.html",), unbuilt: frozenset[str] = frozenset()) -> tuple[list[str], set[str]]:
     """Return (problems, external addresses). ``origin`` is the address the tree is served at."""
     problems: list[str] = []
     outside: set[str] = set()
@@ -95,6 +95,9 @@ def check_tree(root: Path, *, origin: str, external: bool = False, shell_exempt:
                 continue
             target = resolve(root, url, link)
             if target is None:
+                first = urlsplit(absolute).path.strip("/").split("/", 1)[0]
+                if first in unbuilt:  # a site the preview did not build; the full site holds it
+                    continue
                 problems.append(f"{rel}: broken link {link}")
                 continue
             fragment = urlsplit(absolute).fragment
@@ -118,8 +121,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("root", type=Path, help="the built one-origin site tree")
     parser.add_argument("--origin", default="http://localhost:8080")
     parser.add_argument("--external", action="store_true", help="also request every external address")
+    parser.add_argument("--unbuilt", default="", help="comma list of site slugs that are not in this tree and are not an error")
     args = parser.parse_args(argv)
-    problems, outside = check_tree(args.root, origin=args.origin, external=args.external)
+    problems, outside = check_tree(args.root, origin=args.origin, external=args.external, unbuilt=frozenset(filter(None, args.unbuilt.split(","))))
     for line in problems:
         print(line, file=sys.stderr)
     print(f"site links: {len(problems)} problems; {len(outside)} external addresses")

@@ -134,3 +134,15 @@ def test_project_html_falls_back_to_the_site_name_for_a_connector() -> None:
     spec = importlib.util.spec_from_file_location("x", THEME / "hooks/shell_hook.py")
     assert spec is not None
     assert json.loads((SHELL_DIR / "shell.json").read_text())["registry"] == "/ecosystem.json"
+
+
+@pytest.mark.spec("PIPE-PAGES-R090")
+def test_an_environment_switch_set_to_false_text_is_off() -> None:
+    import importlib.util
+
+    path = ROOT / "templates/mkdocs-theme/hooks/shell_hook.py"
+    spec = importlib.util.spec_from_file_location("shell_hook_under_test", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert [module._on(v) for v in ("false", "FALSE", "0", "", None, False)] == [False] * 6
+    assert [module._on(v) for v in ("true", "1", True)] == [True] * 3
