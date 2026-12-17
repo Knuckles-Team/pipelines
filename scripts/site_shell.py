@@ -208,8 +208,8 @@ def footer_html(shell: dict, *, repo: str | None = None, extra_links: list[tuple
         '<footer class="sx-footer"><div class="sx-footer__inner">'
         f'<div class="sx-footer__about"><b>{_e(shell["origin_name"])}</b><p>{_e(shell["tagline"])}</p></div>'
         f"{''.join(cols)}"
-        f'<div><p class="sx-group__title">This site</p><ul>{source}<li><a href="/" target="_self">Ecosystem home</a></li></ul></div>'
-        "</div></footer>"
+        + (f'<div><p class="sx-group__title">This site</p><ul>{source}</ul></div>' if source else "")
+        + "</div></footer>"
     )
 
 

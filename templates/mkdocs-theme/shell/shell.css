@@ -199,7 +199,7 @@ body { background: var(--background); color: var(--foreground); }
 /* ---- Footer ---- */
 .sx-footer { background: var(--card); border-top: 1px solid var(--sx-line); color: var(--sx-ink); font-family: var(--sx-font); font-size: 14px; }
 .sx-footer__inner {
-  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 24px 32px; max-width: var(--sx-max, 1220px); margin: 0 auto; padding: 28px 16px 32px;
+  display: grid; grid-template-columns: minmax(180px, 1.6fr) repeat(auto-fit, minmax(130px, 1fr)); gap: 24px 32px; max-width: var(--sx-max, 1220px); margin: 0 auto; padding: 28px 16px 32px;
   box-sizing: border-box;
 }
 .sx-footer p { margin: 0; }

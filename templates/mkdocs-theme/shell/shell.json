@@ -15,6 +15,7 @@
   ],
   "footer": [
     {"title": "Explore", "links": [
+      {"label": "Ecosystem home", "href": "/"},
       {"label": "Use Arbora", "href": "/use/"},
       {"label": "Build with Arbora", "href": "/build/"},
       {"label": "Connectors", "href": "/connectors/"},
