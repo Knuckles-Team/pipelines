@@ -43,7 +43,17 @@ def opening(name: str, package: str, entry: dict | None, summary: str) -> str:
     questions = (entry or {}).get("questions") or []
     if questions:
         lines += ["**Ask your agent**", ""] + [f"- {q}" for q in questions] + [""]
-    lines += ["**Install**", "", "```", f"pip install {package}", "```", ""]
+    lines += [
+        "**Use it through Arbora.** Connect your assistant once with `arbora plugin install --harness <your harness>`,",
+        f'then ask in plain words, or look for its tools with `find(intent="{name} tools")`. [How to use Arbora](/use/).',
+        "",
+        "**Install it on its own**",
+        "",
+        "```",
+        f"pip install {package}",
+        "```",
+        "",
+    ]
     changes = (entry or {}).get("changes_data")
     if changes is None:
         lines += ["**What needs approval.** The tools list below shows which actions change data.", ""]
