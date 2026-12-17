@@ -308,3 +308,13 @@ def test_one_script_writes_the_stamp_and_the_hosted_release_calls_it_once() -> N
     assert writers == ["pipelines_hooks/connector/source_stamp.py"]
     workflow = (ROOT / ".github/workflows/python_pipeline.yml").read_text(encoding="utf-8")
     assert workflow.count("pipelines-connector stamp-source") == 1
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.3")
+def test_a_new_connector_repository_needs_no_list_or_setting() -> None:
+    """The connector caller defaults to a connector release, and neither the stamp nor the check names a repository."""
+    caller = yaml.safe_load((ROOT / ".github/workflows/connector_pipeline.yml").read_text(encoding="utf-8"))
+    assert caller[True]["workflow_call"]["inputs"]["python-connector"]["default"] is True
+    for path in (ROOT / "pipelines_hooks/connector/source_stamp.py", READINESS / "readiness.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "-mcp" not in text and "-agent" not in text and "-api" not in text
