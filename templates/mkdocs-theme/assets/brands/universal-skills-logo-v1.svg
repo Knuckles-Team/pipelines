@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 276 276" role="img" aria-labelledby="t">
+  <title id="t">Universal Skills</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14267a"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22358f"/><stop offset="1" stop-color="#0f1d63"/></linearGradient>
+    <radialGradient id="acc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b495f9"/><stop offset="1" stop-color="#8b5cf6"/></radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b6ff"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+    
+  </defs>
+  <path d="M128 16 225 72V184L128 240 31 184V72Z" fill="url(#face)" stroke="url(#frame)" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="225" cy="72" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/><circle cx="31" cy="184" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+<rect x="74" y="86" width="84" height="72" rx="12" fill="#17287f" stroke="url(#line)" stroke-width="6" opacity=".7"/>
+<rect x="88" y="72" width="84" height="72" rx="12" fill="#1d3399" stroke="url(#line)" stroke-width="6"/>
+<rect x="102" y="58" width="84" height="72" rx="12" fill="#0f1d63" stroke="url(#line)" stroke-width="7"/>
+<path d="M118 82h34M118 98h52M118 114h26" stroke="#eaf3ff" stroke-width="6" opacity=".85"/>
+<path d="M186 130 170 170" fill="none" stroke="url(#line)" stroke-width="6"/>
+<circle cx="168" cy="172" r="13" fill="url(#acc)" stroke="#0f1d63" stroke-width="4"/>
+  </g>
+</svg>

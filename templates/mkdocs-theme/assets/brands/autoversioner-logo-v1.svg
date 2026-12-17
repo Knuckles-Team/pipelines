@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 276 276" role="img" aria-labelledby="t">
+  <title id="t">Autoversioner</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14267a"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22358f"/><stop offset="1" stop-color="#0f1d63"/></linearGradient>
+    <radialGradient id="acc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffa978"/><stop offset="1" stop-color="#ff7a2f"/></radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b6ff"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+    
+  </defs>
+  <path d="M128 16 225 72V184L128 240 31 184V72Z" fill="url(#face)" stroke="url(#frame)" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="225" cy="72" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/><circle cx="31" cy="184" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+<circle cx="128" cy="130" r="50" fill="none" stroke="url(#line)" stroke-width="8" stroke-dasharray="72 20"/>
+<circle cx="128" cy="80" r="12" fill="url(#acc)" stroke="#0f1d63" stroke-width="4"/>
+<circle cx="171" cy="155" r="12" fill="url(#acc)" stroke="#0f1d63" stroke-width="4"/>
+<circle cx="85" cy="155" r="12" fill="url(#acc)" stroke="#0f1d63" stroke-width="4"/>
+<path d="M128 150V112m-14 14 14-16 14 16" fill="none" stroke="#ff7a2f" stroke-width="9"/>
+  </g>
+</svg>
