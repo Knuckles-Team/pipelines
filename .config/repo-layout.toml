@@ -13,6 +13,7 @@ pages = "this repository's own GitHub Pages content: the skill_graph corpus (gen
 pipelines_hooks = "the shared pre-commit hook package behind .pre-commit-hooks.yaml"
 reference = "hand-authored reference documentation for the reusable workflows (the Pages readiness, Python release readiness, and PyPI publication identity contracts)"
 scripts = "helper scripts the reusable workflows run"
+skills = "the repository development skill for agents and contributors (skills/pipelines-development)"
 specs = "public feature, architecture, test, task, and status contracts owned by pipelines"
 templates = "shared templates the reusable workflows render (for example the Pages mkdocs theme)"
 tests = "tests for the reusable workflows and the shared hooks"
