@@ -72,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         "--site", action="append", default=[], metavar="SLUG=PATH", help="a documentation site repository"
     )
     parser.add_argument("--canopy", type=Path, help="a built Canopy directory, published at /architecture/")
+    parser.add_argument("--skills-src", type=Path, help="one checkout per project, read for the skills reference")
     parser.add_argument("--use-cases", type=Path, help="the use-case site directory, published at /use-cases/")
     parser.add_argument("--out", type=Path, default=Path(tempfile.gettempdir()) / "site-preview")
     parser.add_argument("--port", type=int, default=8800)
@@ -84,7 +85,16 @@ def main(argv: list[str] | None = None) -> int:
     hub = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(args.hub / "scripts"))
     spec.loader.exec_module(hub)
-    hub.build(PIPELINES, args.out, base=origin, offline=False, status=None, usecases=args.use_cases, videos=None)
+    hub.build(
+        PIPELINES,
+        args.out,
+        base=origin,
+        offline=False,
+        status=None,
+        usecases=args.use_cases,
+        videos=None,
+        skills_src=args.skills_src,
+    )
     tokens = hub._tokens(PIPELINES)
     with tempfile.TemporaryDirectory() as work:
         for item in args.site:
