@@ -176,10 +176,20 @@ A maintainer may build and publish a release on its own hosts (PIPE-RELEASE-R029
 2. Build the sdist and the wheel locally. A native package builds its Linux wheels locally.
 3. Run the release readiness checks locally: the release version guard above and the wheel readiness proof. A connector first runs `pipelines-connector stamp-source`, the same command the hosted release runs, so its wheel names the commit, the public repository and the tag (PIPE-RELEASE-R019.1); the readiness proof fails a connector wheel without a valid `Commit` entry (PIPE-RELEASE-R019.2), and installs only its own package (PIPE-RELEASE-R019.4).
 4. Create the tag `vX.Y.Z` on that commit.
-5. Upload the files with the maintainer's index token.
+5. Upload the files with the maintainer's index token. First run `pipelines-hook release-candidate check --evidence <file> --commit <sha> <files...>`: it refuses unless every file's sha256 is in a passing candidate evidence file for that commit (PIPE-RELEASE-R029.4).
 6. Push the tag. The upload comes first, so the hosted release always sees the published version.
 7. Create the GitHub release for the tag with the built files.
 8. Install the published version into a fresh virtual environment and import the package.
+
+### Candidate evidence
+
+A release that runs as a service is built once, started from those exact files in a cluster against an empty store, and published as the same bytes. The cluster run writes one evidence file (schema 1):
+
+- `manifest`: name, version, sha256 and source commit of every wheel the candidate image installs.
+- `image`: the digest of the candidate image.
+- `checks`: each check with its result, and `passed`, true only when every check passed.
+
+The check in step 5 reads it. A file whose sha256 is not in the manifest of a passing evidence file, or whose row names another commit, refuses the upload. The cluster runs Linux x86_64, so the evidence covers that platform's wheel and the pure-Python wheels. The other platforms' wheels keep their own release legs and their install smoke tests.
 
 macOS and Windows wheels stay on the hosted release, and are optional where the package's release rules allow it.
 The tag push still runs the hosted release. Its guard sees a version uploaded after the tagged commit. It skips the pure-Python upload. A native release drops the files PyPI already serves and uploads only the hosted platforms (PIPE-RELEASE-R029.3).

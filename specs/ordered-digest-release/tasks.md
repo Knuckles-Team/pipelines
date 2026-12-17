@@ -224,3 +224,4 @@ commit).
 - [x] T145 [US1] PIPE-RELEASE-R034.5 The lane carries only the run's own token into every publish step.
 - [ ] T150 [US1] PIPE-RELEASE-R034.6 The cut and the connector stamp change the version through autoversioner.
 - [ ] T151 [US1] PIPE-RELEASE-R034.7 Add the version-agreement and bump-files-retired gates.
+- [ ] T153 [US1] PIPE-RELEASE-R029.4 A local release uploads only the bytes a passing candidate run tested: `release-candidate check` refuses any file the evidence does not vouch for.
