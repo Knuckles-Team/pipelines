@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import functools
-import http.server
 import json
 import os
 import shutil
 import subprocess
-import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -167,17 +164,9 @@ def payload(site: Path) -> dict:
 
 @contextmanager
 def serve(directory: Path) -> Iterator[str]:
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
-    handler.log_message = lambda *a, **k: None  # type: ignore[attr-defined]
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}/index.html"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
+    """The built page's address. The page is one self-contained file, so it is opened from disk:
+    a browser that cannot reach a loopback server on a loaded host must not fail the gate."""
+    yield (directory / "index.html").resolve().as_uri()
 
 
 def drive(tmp_path: Path, url: str, script: str, *, scripting: bool = True) -> dict:

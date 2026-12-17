@@ -885,7 +885,7 @@ const SDD_LABELS=["no spec","specified","research-done","plan-accepted","tasks-r
 function modeStyle(n){ const neutral={fill:"",ring:0,badge:""};
   if(mode==="architecture"||mode==="dependency") return neutral;
   if(!n.specs.length) return {...neutral,badge:"no own rows"};
-  if(mode==="delivery"){ const v=n.specs.filter(x=>x.status==="VERIFIED").length/n.specs.length; const pv=rgbOf(C.progress.verified); return {fill:pv?"rgba("+pv.join(",")+","+(0.12+0.5*v).toFixed(2)+")":"transparent",ring:0,badge:Math.round(100*v)+"% verified"}; }
+  if(mode==="delivery"){ const v=n.specs.filter(x=>x.status==="VERIFIED").length/n.specs.length; const pv=rgbOf(C.progress.VERIFIED); return {fill:pv?"rgba("+pv.join(",")+","+(0.12+0.5*v).toFixed(2)+")":"transparent",ring:0,badge:Math.round(100*v)+"% verified"}; }
   if(mode==="sdd"){ const ph=Math.min(...famList([n]).map(f=>cardOf(f.repo,f.family).s||0)); return {fill:C.sdd[ph]+"55",ring:0,badge:SDD_LABELS[ph]}; }
   const pr=Math.max(0,...n.specs.map(x=>x.priority||0)); return {fill:"",ring:Math.min(6,1+pr/20),badge:"priority "+pr}; }
 function renderModeLegend(){ const lg=$("modelegend"); lg.textContent=""; lg.dataset.mode=mode;

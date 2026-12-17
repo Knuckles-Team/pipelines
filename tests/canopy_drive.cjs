@@ -8,7 +8,7 @@ const {tmpdir}=require('node:os');
 const {join}=require('node:path');
 const [chrome,url,scriptFile]=process.argv.slice(2);
 const profile=mkdtempSync(join(tmpdir(),'canopy-drive-'));
-const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${profile}`,'--window-size=1500,950','about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
+const browser=spawn(chrome,['--headless=new','--no-sandbox','--allow-file-access-from-files','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${profile}`,'--window-size=1500,950','about:blank'],{stdio:['ignore','ignore','ignore','pipe','pipe']});
 let serial=0,buffer='';const pending=new Map(),errors=[];
 browser.stdio[4].on('data',b=>{buffer+=b.toString();let end;
   while((end=buffer.indexOf('\0'))>=0){const raw=buffer.slice(0,end);buffer=buffer.slice(end+1);if(!raw)continue;
