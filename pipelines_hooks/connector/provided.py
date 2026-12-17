@@ -1,4 +1,4 @@
-"""connector-standard member: a connector declares what it provides, in typed code (PIPE-CONNSPEC-R192).
+"""connector-standard member: a connector declares what it provides, in typed code (PIPE-CONNSPEC-R201).
 
 ``<package>/connector_declaration.py`` holds ``DECLARATION``, a ``ConnectorDeclaration`` of the Scion SDK
 (``scion_sdk.manifest.connector_declaration``): the capabilities the core may ask this connector for, its
@@ -9,7 +9,10 @@ tool and parameter are checked in the connector's own interpreter against the se
 
 * ``DECLARATION_MISSING``: the package has no ``connector_declaration.py``;
 * ``DECLARATION_INVALID``: ``DECLARATION`` is absent or is not a ``ConnectorDeclaration``;
-* ``DECLARATION_DEFECT``: a capability names a tool or a parameter the server does not serve.
+* ``DECLARATION_DEFECT``: a capability names a tool or a parameter the server does not serve;
+* ``SURFACE_SPLIT``: the console script of the connector serves different tools from the packaged server
+  (``build_server``). A connector has exactly one served tool surface; a script that is
+  ``scion_sdk.cli:serve`` is that surface by construction, any other is started over stdio and its tool names compared.
 """
 
 from __future__ import annotations
@@ -45,9 +48,36 @@ print("%s" + json.dumps({"problems": problems}))
 """ % (MODULE, MARKER, MARKER)
 
 
-def _run(root: Path, package: str) -> dict[str, object]:
+SURFACE_PROBE = (
+    """
+import asyncio, json, sys, tomllib
+from pathlib import Path
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+from scion_sdk.connector import build_server
+from scion_sdk.mcp.tool_surface import registered_tools
+package, root = sys.argv[1], Path(sys.argv[2])
+scripts = tomllib.loads((root / "pyproject.toml").read_text()).get("project", {}).get("scripts", {})
+own = {k: v for k, v in scripts.items() if v != "scion_sdk.cli:serve" and ("mcp_server" in v or k.endswith("-mcp"))}
+packaged = sorted(registered_tools(build_server(package, command_args=["--transport", "stdio"])[1]))
+async def listed(name):
+    transport = StdioTransport(command=str(Path(sys.executable).parent / name), args=["--transport", "stdio"], cwd=str(root))
+    async with Client(transport, timeout=120) as client:
+        return sorted(tool.name for tool in await client.list_tools())
+splits = []
+for name in sorted(own):
+    served = asyncio.run(listed(name))
+    if served != packaged:
+        splits.append([name, sorted(set(served) - set(packaged))[:5], sorted(set(packaged) - set(served))[:5]])
+print("%s" + json.dumps({"splits": splits}))
+"""
+    % MARKER
+)
+
+
+def _run(root: Path, package: str, probe: str = PROBE) -> dict[str, object]:
     """The probe's answer, from the connector's own interpreter."""
-    command = [*served_tools.interpreter(root), "-c", PROBE, package]
+    command = [*served_tools.interpreter(root), "-c", probe, package, str(root)]
     try:
         done = subprocess.run(
             command, cwd=root, capture_output=True, text=True, timeout=served_tools.TIMEOUT_SECONDS, check=False
@@ -78,7 +108,19 @@ def check(root: Path) -> list[str]:
         ]
     problems = answer.get("problems")
     lines = problems if isinstance(problems, list) else []
-    return [f"DECLARATION_DEFECT: {capability}: {problem}" for capability, problem in lines]
+    found = [f"DECLARATION_DEFECT: {capability}: {problem}" for capability, problem in lines]
+    return [*found, *_surface_split(root, package)]
+
+
+def _surface_split(root: Path, package: str) -> list[str]:
+    """One ``SURFACE_SPLIT`` line per console script that lists tools the packaged server does not, or the reverse."""
+    splits = _run(root, package, SURFACE_PROBE).get("splits")
+    rows = splits if isinstance(splits, list) else []
+    return [
+        f"SURFACE_SPLIT: console script {name} serves {extra or 'no extra tool'} the packaged server lacks "
+        f"and lacks {missing or 'no tool'} the packaged server serves; build both from scion_sdk.connector.run"
+        for name, extra, missing in rows
+    ]
 
 
 def main(argv: list[str]) -> int:
