@@ -1,15 +1,12 @@
-"""Release-train version planning: bump kinds, next versions, dev versions, stamp overlays.
+"""Release-train version planning: bump kinds, next versions and dev versions.
 
 PIPE-RELEASE-R034. Every subcommand is pure: it reads arguments or stdin and prints one
 verdict. It never calls git, the network or the bump tool itself; the weekly lane feeds it
-``git log`` output and feeds the verdict to ``bump2version``.
+``git log`` output and feeds the verdict to ``autoversioner``.
 
     kind      conventional-commit records on stdin -> ``major``, ``minor``, ``patch`` or ``none``
     next      ``--current-version X.Y.Z --kind K`` -> the version K bumps the current version to
     dev       ``--current-version C --kind K --count N`` -> ``X.Y.Z.devN`` (PEP 440, base = next)
-    overlay   ``--config bumpversion.cfg --out PATH`` -> a bump2version config that can stamp
-              dev versions (commit and tag off; parse accepts the PEP 440 ``.devN`` and the
-              semver ``-devN`` spellings, serialize writes the semver spelling into files)
 
 Commit records on stdin are ``git log --format=%H%x1f%B%x00``: the SHA, a unit separator,
 the full commit message, and a NUL between records. The kind rules: a ``!`` after the type
@@ -18,15 +15,14 @@ or a ``BREAKING CHANGE`` / ``BREAKING-CHANGE`` marker in the message is major; o
 The dev base is the version the next stable cut would compute from the same records, so a
 dev stream and the stable cut that follows it never disagree (``none`` falls back to the
 patch base, keeping the dev stream flowing when nothing bumps yet).
-The stamp step feeds ``bump2version --new-version`` the PEP 440 string ``dev`` prints; the
-overlay's serialize writes the semver spelling into the package manifests, and the build
-reads it back as PEP 440 in the wheel metadata, so both spellings name one version.
+The stamp step feeds ``autoversioner set`` the PEP 440 string ``dev`` prints; autoversioner writes the semver
+spelling into the package manifests, and the build reads it back as PEP 440 in the wheel metadata, so both
+spellings name one version.
 """
 
 from __future__ import annotations
 
 import argparse
-import configparser
 import re
 import sys
 
@@ -87,7 +83,7 @@ def parse_version(current: str) -> tuple[int, int, int]:
 
 
 def next_version(current: str, kind: str) -> str:
-    """The version ``kind`` bumps ``current`` to, with bump2version's arithmetic."""
+    """The version ``kind`` bumps ``current`` to, with the arithmetic of autoversioner."""
     major, minor, patch = parse_version(current)
     if kind == "major":
         return f"{major + 1}.0.0"
@@ -106,37 +102,6 @@ def dev_version(current: str, kind: str, count: int) -> str:
     return f"{base}.dev{count}"
 
 
-def overlay(config_path: str, out_path: str) -> str:
-    """Write a bump2version config that stamps PEP 440 dev versions, from the repo config.
-
-    The repo config's parse cannot hold a ``.devN`` suffix (bump2version would normalize it
-    away), so the overlay swaps in a dev-aware parse and serialize pair, turns commit and
-    tag off (a dev stamp feeds a build, never a commit) and drops the ``part`` sections a
-    dev stamp does not need. The file sections -- the single source of where the version
-    lives -- are copied verbatim.
-    """
-    parser = configparser.ConfigParser(delimiters=("=",), strict=False)
-    parser.read(config_path, encoding="utf-8")
-    if "bumpversion" not in parser:
-        raise ValueError(f"{config_path} has no [bumpversion] section")
-    out = configparser.ConfigParser(delimiters=("=",), strict=False)
-    base = dict(parser["bumpversion"])
-    base["commit"] = "False"
-    base["tag"] = "False"
-    base["parse"] = DEV_PARSE
-    base["serialize"] = "\n\t" + "\n\t".join(DEV_SERIALIZE)
-    out["bumpversion"] = base
-    for section in parser.sections():
-        if section.startswith("bumpversion:part"):
-            continue
-        if section == "bumpversion":
-            continue
-        out[section] = dict(parser[section])
-    with open(out_path, "w", encoding="utf-8", newline="\n") as handle:
-        out.write(handle)
-    return out_path
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     subcommands = parser.add_subparsers(dest="command", required=True)
@@ -149,9 +114,6 @@ def main(argv: list[str] | None = None) -> int:
     dev.add_argument("--current-version", required=True)
     dev.add_argument("--kind", required=True, choices=["major", "minor", "patch", "none"])
     dev.add_argument("--count", required=True, type=int)
-    stamped = subcommands.add_parser("overlay", help="write a dev-stampable bump2version config")
-    stamped.add_argument("--config", required=True)
-    stamped.add_argument("--out", required=True)
 
     args = parser.parse_args(argv)
     try:
@@ -161,8 +123,6 @@ def main(argv: list[str] | None = None) -> int:
             print(next_version(args.current_version, args.kind))
         elif args.command == "dev":
             print(dev_version(args.current_version, args.kind, args.count))
-        else:
-            print(overlay(args.config, args.out))
     except ValueError as error:
         print(f"::error::{error}", file=sys.stderr)
         return 2

@@ -35,6 +35,8 @@ GATES: dict[str, str] = {
     "commit-identity": "pipelines_hooks.identity.commit_gate",
     "commit-identity-range": "pipelines_hooks.identity.range_gate",
     "supply-chain": "pipelines_hooks.supply_chain.gate",
+    "version-agreement": "pipelines_hooks.release.version_agreement",
+    "bump-files-retired": "pipelines_hooks.release.bump_files_retired",
     "project-version-sync": "pipelines_hooks.release.project_version",
     "root-hygiene": "pipelines_hooks.hygiene.root",
     "gitignore-convergence": "pipelines_hooks.hygiene.gitignore",

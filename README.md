@@ -146,7 +146,7 @@ The original historical exclusions remain: `check_no_legacy_markers.py`, `CHANGE
 `pipelines-hook lockfile-version-mirrors --root ROOT` checks the self-package
 version in `uv.lock` and direct dependency pins/ranges in `requirements.txt`
 against `pyproject.toml`. Missing artifacts and editable self entries without a
-version are valid. Dynamic versions fall back to `.bumpversion.cfg`.
+version are valid. Dynamic versions are read by `autoversioner`.
 This is not `uv-lock-check`, which runs `uv lock --check`.
 
 `pipelines-hook coupling --root ROOT` checks static Python imports in tracked

@@ -221,3 +221,5 @@ commit).
 - [x] T143 [US1] PIPE-RELEASE-R034.3 The select job refuses a red tip and a batch older than one week of main.
 - [x] T144 [US1] PIPE-RELEASE-R034.4 The reusable release_train.yml workflow ships with the bump-on-green tag ordering.
 - [x] T145 [US1] PIPE-RELEASE-R034.5 The lane carries only the run's own token into every publish step.
+- [ ] T150 [US1] PIPE-RELEASE-R034.6 The cut and the connector stamp change the version through autoversioner.
+- [ ] T151 [US1] PIPE-RELEASE-R034.7 Add the version-agreement and bump-files-retired gates.

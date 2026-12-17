@@ -122,8 +122,9 @@ action before any build. It fails with a message naming the fix when:
 - the pushed tag `vX.Y.Z` differs from the version the build will stamp: the
   static `[project].version`, or, for a dynamic version, the `[package].version`
   of the `[tool.maturin] manifest-path` manifest (default `Cargo.toml`);
-- `.bumpversion.cfg` or `.config/bumpversion.cfg` exists and its
-  `current_version` differs from that version;
+- a `.bumpversion.cfg` or `.config/bumpversion.cfg` file exists: the retired
+  bump files are refused, and `autoversioner check` names any place that
+  carries another version;
 - that version already exists on PyPI. A failed PyPI lookup also blocks.
 
 Run it locally before pushing a tag:
@@ -138,10 +139,9 @@ An exclude map in the script names each skipped repository and its reason.
 
 ### Release procedure
 
-1. Bump the version first with the repository's own method (`bumpversion`, the
-   pipelines version command, or editing `pyproject.toml` and the
-   `.bumpversion.cfg` `current_version` together). Refresh the lock and every
-   recorded fixture that embeds the version.
+1. Bump the version first with `autoversioner bump <part>`, which changes
+   `pyproject.toml`, the lock file and every other place that carries the
+   version together. Refresh every recorded fixture that embeds the version.
 2. Merge the bump.
 3. On the merged commit, verify that the package version equals the intended tag
    and that the version is not on PyPI (the command above).

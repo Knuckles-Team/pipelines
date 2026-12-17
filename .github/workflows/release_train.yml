@@ -14,7 +14,7 @@ name: Release Train
 #           release notes artifact, and a refusal when the index already serves the version.
 #   publish reads the selected sha's green verdict before its first write: it refuses a red
 #           or moved tip (a red main is fixed forward). With `manage-version: true` (the
-#           default) it then bumps with bump2version, runs `build-command`, pushes the bump
+#           default) it then bumps with autoversioner, runs `build-command`, pushes the bump
 #           commit, waits for its CI to conclude green, pushes the `v<version>` tag only
 #           after that green verdict, and runs `publish-command` when `publish`.
 #           `manage-version: false` skips the bump and the tag: the consumer's `publish-command`
@@ -38,11 +38,6 @@ on:
         description: The workflow file whose fully-green run validates a sha.
         required: false
         default: 'ci.yml'
-        type: string
-      version-config:
-        description: The bump2version config the current version is read from.
-        required: false
-        default: '.config/bumpversion.cfg'
         type: string
       contract-ref:
         description: The pipelines ref that provides the train scripts and actions.
@@ -170,19 +165,13 @@ jobs:
       - name: Compute the kind, the version and the notes
         id: plan
         env:
-          VERSION_CONFIG: ${{ inputs.version-config }}
           LAST_TAG: ${{ needs.select.outputs.last-tag }}
           SHA: ${{ needs.select.outputs.sha }}
         run: |
           set -euo pipefail
           git fetch --tags --quiet origin
-          current="$(python3 - "$VERSION_CONFIG" <<'PY'
-          import configparser, sys
-          parser = configparser.ConfigParser()
-          parser.read(sys.argv[1], encoding="utf-8")
-          print(parser["bumpversion"]["current_version"].strip())
-          PY
-          )"
+          python3 -m pip install --quiet "autoversioner>=25"
+          current="$(python3 -m autoversioner show --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')"
           if [ -n "$LAST_TAG" ]; then
             range="$LAST_TAG..$SHA"
           else
@@ -275,22 +264,19 @@ jobs:
             exit 1
           fi
           echo "The tip $SELECTED_SHA is fully green on $BRANCH." >> "$GITHUB_STEP_SUMMARY"
-      - name: Bump the version with bump2version
+      - name: Bump the version with autoversioner
         if: inputs.manage-version
         id: bump
         env:
-          VERSION_CONFIG: ${{ inputs.version-config }}
-          KIND: ${{ needs.plan.outputs.kind }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 -m pip install --quiet "bump2version==1.0.1"
-          bump2version "$KIND" --new-version "$VERSION" --config-file "$VERSION_CONFIG" \
-            --commit --tag --tag-name "v$VERSION" --message "chore(release): v$VERSION"
+          python3 -m pip install --quiet "autoversioner>=25"
+          python3 -m autoversioner set "$VERSION" --commit --tag --message "chore(release): v$VERSION"
           if ! git tag --list "v$VERSION" | grep -qx "v$VERSION"; then
-            echo "::error::bump2version did not create the tag v$VERSION"
+            echo "::error::autoversioner did not create the tag v$VERSION"
             exit 1
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"

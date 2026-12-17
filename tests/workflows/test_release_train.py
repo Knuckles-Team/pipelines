@@ -10,7 +10,6 @@ WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows" / "release_
 STRING_INPUTS = {
     "branch",
     "ci-workflow",
-    "version-config",
     "contract-ref",
     "max-unreleased-days",
     "ci-timeout-minutes",
@@ -37,7 +36,6 @@ def test_the_lane_declares_its_inputs_and_runs_only_when_called() -> None:
     assert inputs["publish"]["type"] == "boolean" and inputs["publish"]["default"] is False
     assert inputs["branch"]["default"] == "main"
     assert inputs["ci-workflow"]["default"] == "ci.yml"
-    assert inputs["version-config"]["default"] == ".config/bumpversion.cfg"
     assert inputs["max-unreleased-days"]["default"] == "8"
 
 
@@ -61,7 +59,7 @@ def test_select_refuses_a_red_tip_and_a_batch_older_than_one_week() -> None:
     publish = document["jobs"]["publish"]
     steps = {step["name"]: step for step in publish["steps"]}
     order = list(steps)
-    assert order.index("Refuse a red or moved tip") < order.index("Bump the version with bump2version")
+    assert order.index("Refuse a red or moved tip") < order.index("Bump the version with autoversioner")
     guard = steps["Refuse a red or moved tip"]["run"]
     assert 'select(.head_branch == $b and .conclusion == "success")' in guard
     assert "REFUSING the cut" in guard
@@ -95,12 +93,13 @@ def test_the_cut_tags_only_after_the_bump_commit_is_green() -> None:
     assert cut["permissions"] == {"contents": "write", "actions": "write"}
     steps = {step["name"]: step for step in cut["steps"]}
     order = list(steps)
-    assert order.index("Bump the version with bump2version") < order.index("Push the bump commit")
+    assert order.index("Bump the version with autoversioner") < order.index("Push the bump commit")
     assert order.index("Push the bump commit") < order.index("Wait for the bump commit's CI")
     assert order.index("Wait for the bump commit's CI") < order.index("Push the release tag")
     assert order.index("Push the release tag") < order.index("Publish the cut")
-    bump = steps["Bump the version with bump2version"]["run"]
-    assert "bump2version" in bump and "--new-version" in bump and '--tag-name "v$VERSION"' in bump
+    bump = steps["Bump the version with autoversioner"]["run"]
+    assert "autoversioner" in bump and 'set "$VERSION"' in bump and "--tag" in bump and "--commit" in bump
+    assert "bump2version" not in bump
     wait = steps["Wait for the bump commit's CI"]["run"]
     assert "the tag is not pushed" in wait
     tag = steps["Push the release tag"]["run"]
@@ -127,7 +126,7 @@ def test_the_train_composes_the_three_jobs_in_order() -> None:
     assert "REFUSING the cut" in runs
     # The green verdict is read before the publish job's first write step.
     steps = [step["name"] for step in jobs["publish"]["steps"]]
-    assert steps.index("Refuse a red or moved tip") < steps.index("Bump the version with bump2version")
+    assert steps.index("Refuse a red or moved tip") < steps.index("Bump the version with autoversioner")
 
 
 # spec: PIPE-RELEASE-R034.4
@@ -137,7 +136,7 @@ def test_manage_version_false_hands_the_whole_record_to_the_caller() -> None:
     cut = document["jobs"]["publish"]
     gated = {step["name"]: step.get("if", "") for step in cut["steps"] if step.get("if")}
     for name in (
-        "Bump the version with bump2version",
+        "Bump the version with autoversioner",
         "Push the bump commit",
         "Wait for the bump commit's CI",
         "Push the release tag",

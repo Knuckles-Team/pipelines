@@ -89,6 +89,8 @@ KEPT = {
     "pr-test-scope",
     "change-scope",
     "project-version-sync",
+    "version-agreement",
+    "bump-files-retired",
     "uv-lock-check",
     "validate",
     "source-path-portability",

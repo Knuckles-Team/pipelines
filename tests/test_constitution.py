@@ -122,8 +122,8 @@ def test_the_release_article_and_isolation_flow_are_stated() -> None:
     # spec: PIPE-GATES-R040
     text = FILE.read_text(encoding="utf-8")
     article = dict(_bodies())["XXIII. Versioning and release"]
-    assert "constitution hooks: project-version-sync, release-standard" in article
-    for rule in (".bumpversion.cfg", "check-bumpversion", "`v*` tag push", "PIPE-RELEASE bundle rows"):
+    assert "constitution hooks: version-agreement, bump-files-retired, project-version-sync, release-standard" in article
+    for rule in ("autoversioner", "bump-files-retired", "`v*` tag push", "PIPE-RELEASE bundle rows"):
         assert rule in article
     workflow = text.split("## Development Workflow", 1)[1].split("## Governance", 1)[0]
     for rule in ("one linked worktree", "Never stash", "Stage explicit paths", "Hooks always run", "auto-merge"):

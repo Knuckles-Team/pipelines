@@ -56,7 +56,6 @@ SDK_EXTRAS: dict[str, str] = {
     "pyodbc": "mssql",
     "langfuse": "observability",
     "build": "release",
-    "bump2version": "release",
     "keepachangelog": "release",
     "packaging": "release",
     "setuptools": "release",

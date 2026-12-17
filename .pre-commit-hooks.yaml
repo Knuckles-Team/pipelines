@@ -163,6 +163,20 @@
   pass_filenames: false
   always_run: true
   stages: [pre-commit, pre-push, manual]
+- id: version-agreement
+  name: Version agreement - every place that carries the version agrees with the one source
+  entry: pipelines-hook version-agreement
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, pre-push, manual]
+- id: bump-files-retired
+  name: Bump files retired - no bump2version, bumpversion or bump-my-version file or dependency
+  entry: pipelines-hook bump-files-retired
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit, pre-push, manual]
 - id: project-version-sync
   name: Project version sync - metadata, source and documentation agree with one canonical bump configuration
   entry: pipelines-hook project-version-sync

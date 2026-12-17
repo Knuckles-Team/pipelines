@@ -559,7 +559,7 @@ Standards and tests:
 
 ### XXIII. Versioning and release
 
-One canonical bump configuration per repository, `.bumpversion.cfg` read by bump2version, is the only way a version changes. Nobody hand-edits a version field. The `project-version-sync` gate checks that metadata, source and documentation agree, and `check-bumpversion` checks the configuration where a repository carries it. A `v*` tag push publishes the package, the image and the pages with no manual approval. A release ships only delivered cross-repository spec bundles (the PIPE-RELEASE bundle rows), in dependency order.
+One tool, `autoversioner`, is the only way a version changes. It reads the one source of the repository and finds every place that mirrors it from project metadata, so a repository carries no bump configuration. Nobody hand-edits a version field. The `version-agreement` gate checks that every place agrees, and `bump-files-retired` refuses a bump2version file or dependency. A `v*` tag push publishes the package, the image and the pages with no manual approval. A release ships only delivered cross-repository spec bundles (the PIPE-RELEASE bundle rows), in dependency order.
 
 A contract change ships with its consumers. A change is a contract change when it renames or removes anything that another ecosystem repository imports, calls, stores or signs. Its bundle carries the matching change to every ecosystem consumer. The producer tags only after each consumer passes its tests against the new release candidate. A consumer never adds a ceiling to escape a producer's break.
 
@@ -569,7 +569,9 @@ A contract change ships with its consumers. A change is a contract change when i
 
 Gates:
 
-<!-- generated:begin constitution hooks: project-version-sync, release-standard -->
+<!-- generated:begin constitution hooks: version-agreement, bump-files-retired, project-version-sync, release-standard -->
+- `version-agreement`: Version agreement - every place that carries the version agrees with the one source
+- `bump-files-retired`: Bump files retired - no bump2version, bumpversion or bump-my-version file or dependency
 - `project-version-sync`: Project version sync - metadata, source and documentation agree with one canonical bump configuration
 - `release-standard`: release standard (connector calls the shared container pipeline; npm package calls the shared npm lane; warns)
 <!-- generated:end -->
@@ -577,9 +579,9 @@ Gates:
 Standards and tests:
 
 - [Python release readiness](https://github.com/Knuckles-Team/pipelines/blob/main/reference/python-release-readiness.md).
-- `tests/hooks/test_project_version_sync.py`, `tests/hooks/test_release_standard.py`, `tests/test_release_bundle.py`, `tests/test_no_merge_workflows.py`.
+- `tests/hooks/test_version_agreement.py`, `tests/hooks/test_project_version_sync.py`, `tests/hooks/test_release_standard.py`, `tests/test_release_bundle.py`, `tests/test_no_merge_workflows.py`.
 
-**Plan check:** Does the change bump versions only through the bump configuration and land in a delivered bundle? If it renames or removes anything another ecosystem repository imports, calls, stores or signs, does the bundle migrate every consumer, and does each consumer pass against the release candidate before the tag?
+**Plan check:** Does the change bump versions only through `autoversioner` and land in a delivered bundle? If it renames or removes anything another ecosystem repository imports, calls, stores or signs, does the bundle migrate every consumer, and does each consumer pass against the release candidate before the tag?
 
 ### XXIV. Specifications are complete enough to implement without assumptions
 

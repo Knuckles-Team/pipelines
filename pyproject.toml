@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
+    "autoversioner>=25",
     "packaging>=26.3",
     "networkx>=3.7",
     "platformdirs>=4.13.3",
@@ -39,7 +40,6 @@ pipelines-connector = "pipelines_hooks.connector.cli:main"
 [dependency-groups]
 dev = [
     "build>=1.6.1",
-    "bump2version>=1.0.1",
     # Reviewed gate pin (pipelines_hooks/code/lint_type.py DEFAULT_TOOLS): the lint-type
     # gate requires exactly mypy 2.4.0; do not lift.
     "mypy==2.4.0",
