@@ -80,6 +80,15 @@ wheels = [
 ]
 
 [[package]]
+name = "autoversioner"
+version = "25.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/9b/6a464b18fa3f113add6faea3273a9f89866aa5ea61561e8fd1a5829425ba/autoversioner-25.0.1.tar.gz", hash = "sha256:d366aade5ed5b62ef38aa47321ae6d4f34bf6500cd275e9b70c2c2877c3661a5", size = 47154, upload-time = "2026-12-17T19:21:45.999Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4d/08/94a83a2b90cd60dc2d795a4d60880a46dfcf0fe7bdc4e83475a76616ecb3/autoversioner-25.0.1-py3-none-any.whl", hash = "sha256:db2b9d0ceb5509e73b20b8b1f41bcecc44d677cf76a0d44af5266575f490a4e4", size = 39661, upload-time = "2026-12-17T19:21:45.119Z" },
+]
+
+[[package]]
 name = "build"
 version = "1.6.1"
 source = { registry = "https://pypi.org/simple" }
@@ -91,15 +100,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/bd/67/4898a44ea4f3f8e213b0954ec0aa0a16971d62a6212d6ea3931e97115b99/build-1.6.1.tar.gz", hash = "sha256:51cc11666391ab6f092070437ac747002ff46f3e4113a3622177ee6b488bfc53", size = 113427, upload-time = "2026-09-10T07:56:00.417Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ad/9b/9fb3585dabcd73a1b2a6267f63f62649347c9e6d072c9fde365b105abb2c/build-1.6.1-py3-none-any.whl", hash = "sha256:ecd351a4be9d35a9eaaba244a7687143c9c7d4aea6ac964e7e7ddab20cbcf4e7", size = 31179, upload-time = "2026-09-10T07:55:59.148Z" },
-]
-
-[[package]]
-name = "bump2version"
-version = "1.0.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/29/2a/688aca6eeebfe8941235be53f4da780c6edee05dbbea5d7abaa3aab6fad2/bump2version-1.0.1.tar.gz", hash = "sha256:762cb2bfad61f4ec8e2bdf452c7c267416f8c70dd9ecb1653fd0bbb01fa936e6", size = 36236, upload-time = "2020-10-07T18:38:40.119Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/1d/e3/fa60c47d7c344533142eb3af0b73234ef8ea3fb2da742ab976b947e717df/bump2version-1.0.1-py2.py3-none-any.whl", hash = "sha256:37f927ea17cde7ae2d7baf832f8e80ce3777624554a653006c9144f8017fe410", size = 22030, upload-time = "2020-10-07T18:38:38.148Z" },
 ]
 
 [[package]]
@@ -379,6 +379,7 @@ name = "pipelines-hooks"
 version = "0.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "autoversioner" },
     { name = "networkx" },
     { name = "packaging" },
     { name = "platformdirs" },
@@ -396,7 +397,6 @@ graph-check = [
 [package.dev-dependencies]
 dev = [
     { name = "build" },
-    { name = "bump2version" },
     { name = "mypy" },
     { name = "pip" },
     { name = "pre-commit" },
@@ -410,6 +410,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "autoversioner", specifier = ">=25.0.1" },
     { name = "networkx", specifier = ">=3.7" },
     { name = "packaging", specifier = ">=26.3" },
     { name = "platformdirs", specifier = ">=4.13.3" },
@@ -424,7 +425,6 @@ provides-extras = ["graph-check"]
 [package.metadata.requires-dev]
 dev = [
     { name = "build", specifier = ">=1.6.1" },
-    { name = "bump2version", specifier = ">=1.0.1" },
     { name = "mypy", specifier = "==2.4.0" },
     { name = "pip", specifier = "==25.1.1" },
     { name = "pre-commit", specifier = ">=4.7.0" },

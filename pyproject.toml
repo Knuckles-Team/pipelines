@@ -20,7 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "autoversioner>=25",
+    "autoversioner>=25.0.1",
     "packaging>=26.3",
     "networkx>=3.7",
     "platformdirs>=4.13.3",
