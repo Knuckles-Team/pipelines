@@ -185,6 +185,38 @@
    "desc": "Overstory shows the graph, the runs and the decisions in a browser. It sends typed operations to Arbora and receives projections back. It holds no data of its own.",
    "repo": "overstory",
    "layer": "entry",
+   "edges": [
+    [
+     "webui.apps",
+     "webui.api",
+     "typed calls",
+     "serves"
+    ],
+    [
+     "webui.decide",
+     "webui.api",
+     "decide reads",
+     "serves"
+    ],
+    [
+     "webui.fin",
+     "webui.api",
+     "market reads",
+     "serves"
+    ],
+    [
+     "webui.id",
+     "webui.api",
+     "identity ops",
+     "serves"
+    ],
+    [
+     "webui.design",
+     "webui.apps",
+     "components",
+     "dependsOn"
+    ]
+   ],
    "children": [],
    "band": 1
   },
@@ -1856,7 +1888,7 @@
     980,
     290,
     320,
-    150
+    200
    ],
    "geniusbot": [
     1340,
@@ -2083,7 +2115,7 @@
     "pts": [
      [
       1140,
-      440
+      490
      ],
      [
       1140,
@@ -2092,7 +2124,7 @@
     ],
     "lp": [
      1140,
-     480
+     505
     ]
    },
    {
