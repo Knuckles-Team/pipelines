@@ -444,3 +444,8 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T519 PIPE-PAGES-R071.6 State the central source in `reference/video-hosting.md`.
 - [ ] T520 PIPE-PAGES-R071.7 State the gates and the reviewer rule in `reference/video-hosting.md`.
 - [ ] T521 PIPE-PAGES-R071.8 State the marked README video block in `reference/video-hosting.md`.
+- [ ] T530 [US1] PIPE-PAGES-R090 One slim shell for every public page: build it, bind the tests named on the row and run them.
+- [ ] T531 [US1] PIPE-PAGES-R091 Every connector site gets the shell without a change in its repository: build it, bind the tests named on the row and run them.
+- [ ] T532 [US1] PIPE-PAGES-R092 One icon family with a mark for every project: build it, bind the tests named on the row and run them.
+- [ ] T533 [US1] PIPE-PAGES-R093 Canopy sits under the shared header with one row of controls: build it, bind the tests named on the row and run them.
+- [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
