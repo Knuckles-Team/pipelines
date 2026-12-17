@@ -144,3 +144,20 @@ def test_the_cli_refuses_a_stale_digest_and_a_missing_source(tmp_path: Path) -> 
     result = _run_cli(tree, "--check")
     assert result.returncode == 1
     assert "DIGEST_FILE_MISSING" in result.stderr
+
+
+# spec: PIPE-PAGES-R071.6
+# spec: PIPE-PAGES-R071.7
+def test_the_reference_doc_states_the_central_source_and_the_gates() -> None:
+    text = REFERENCE.read_text(encoding="utf-8")
+    assert "One central source" in text
+    for code in ("RETIRED_NAME", "JARGON", "UNGROUNDED", "DEAD_LINK", "EMPTY_FRAME", "CLIPPED", "OVERLAP", "HALF_FADED"):
+        assert code in text, code
+    assert "reviewer other than the author" in text
+
+
+# spec: PIPE-PAGES-R071.8
+def test_the_reference_doc_states_the_marked_video_block() -> None:
+    text = REFERENCE.read_text(encoding="utf-8")
+    assert "<!-- video:start -->" in text and "<!-- video:end -->" in text
+    assert "never links a video that is not published" in text

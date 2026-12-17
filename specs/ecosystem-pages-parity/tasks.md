@@ -441,3 +441,6 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T523 [US1] PIPE-PAGES-R072.5 Refuse an unpinned or tampered package in the resolver, with the bound refusal tests.
 - [ ] T524 [US1] PIPE-PAGES-R072.6 Bind the browser render proofs for the dashboard and Canopy at every viewport.
 - [ ] T525 [US1] PIPE-PAGES-R073 Add `pipelines_hooks/hygiene/page_reader.py` (planned) and the `page-reader` hook id wired into the Pages publish workflow as the org-wide pre-publish gate: every page declares its reader, opens with its plain-language purpose and carries its ontology-generated glossary, else the publish refuses; the bound tests prove the refusal and the clean run.
+- [ ] T519 PIPE-PAGES-R071.6 State the central source in `reference/video-hosting.md`.
+- [ ] T520 PIPE-PAGES-R071.7 State the gates and the reviewer rule in `reference/video-hosting.md`.
+- [ ] T521 PIPE-PAGES-R071.8 State the marked README video block in `reference/video-hosting.md`.

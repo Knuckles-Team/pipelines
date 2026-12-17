@@ -66,6 +66,34 @@ The check refuses `VIDEO_SOURCE_MISSING`, `DIGEST_FILE_MISSING` and
    four assets.
 5. Point the README and the Pages embed at the new release asset URL.
 
+## One central source, no per-repository video files
+
+The explainer-video skill owns the whole render (PIPE-PAGES-R071.6). Its
+driver reads what a project already publishes: the connector's own tool list
+with read-only marks, package metadata, prompts and the README, plus a captured
+real run and at most one optional story file. A repository does not carry a
+render script, a spec family, a video test or per-repository scene files; the
+digest file and `scripts/video_digest.py` keep working for repositories that
+already have them until the central publisher takes the digest over.
+
+Gates (PIPE-PAGES-R071.7). A release is cut only when the driver's text gates
+(RETIRED_NAME, JARGON, READING_LEVEL, UNGROUNDED, DEAD_LINK, CODE_NOT_RUN) and
+frame gates (EMPTY_FRAME, CLIPPED, OVERLAP, HALF_FADED, STALE_FRAME,
+REPEATED_VIEW) pass and a reviewer other than the author has read the readable
+contact sheet. The release records the reviewer and the contact sheet digest.
+
+## The marked README video block
+
+A README holds an empty marked block until the release asset answers
+(PIPE-PAGES-R071.8):
+
+    <!-- video:start -->
+    <!-- video:end -->
+
+The publisher requests the `final.mp4` asset URL; only on success does it write
+the link between the markers, and the registry entry gains its video URL. A
+repository never links a video that is not published.
+
 ## Relationship to the Pages render path
 
 PIPE-PAGES-R068.3 renders a repository video inside the Pages deploy and
