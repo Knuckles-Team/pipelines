@@ -24,6 +24,7 @@ remain unchanged. The Tuig executable is `tuig`.
 | axil | What a person sees in the desktop and chat client. | Data access other than through arbora; decisions (EG). | `AXIL-` | `arbora.client`; agent-connector-sdk. |
 | understory | What a person sees on a phone: the mobile app for Android and iOS. | Data access other than through arbora's served operations; decisions (EG); the city engine (arbora-city). | `UNDERSTORY-` | The arbora served-operation HTTP contract only; no ecosystem package. |
 | Connectors (`*-mcp`, `*-api`, `*-agent`) | The behavior of one external system: its venue or API calls, mappings and MCP tools. | Domain maths and stores (EG); shared helpers (SDK); serving to other callers (arbora). | `CONN-<REPO>-` | agent-connector-sdk only. |
+| knuckles-team.github.io | The public front site at the organization root: the home page, the connector directory, the project registry `ecosystem.json`, the status page, contribute and videos pages, and the Pages workflow that publishes Canopy and the use cases beside them. | The shared header, footer, tokens and icons (pipelines); each project's own documentation (that project); Canopy generation (pipelines). | `SITE-` | `pipelines` (shell, tokens, explorer) at build time; no ecosystem package. |
 | pipelines | Gates, pages, release rules, the spec standard and this standard. | Product behavior of any repository. | `PIPE-` | No ecosystem package. |
 | universal-skills | Skill content. | Served operations (arbora); selection of skills (EG). | `US-` | `arbora.client` in skill scripts. |
 | skill-graphs | Skill graphs: distilled knowledge packaged as skills, with the contract gate that checks each graph, the flag that enables it and the layout the SDK serves. Content only; no exporter, importer or command line. | Building a graph (universal-skills `skill-graph-builder`); packing and serving (SDK); importing into the store (EG). | `SG-` | agent-connector-sdk only. |
@@ -44,6 +45,7 @@ Route a feature before any code or spec text.
    | Does it apply a received decision inside one run? | AU |
    | Is it what a person sees or does? | Overstory, Tuig, Axil Desk or Understory |
    | Is it a gate, a page or a release rule? | pipelines |
+   | Is it a page of the public front site (home, connector directory, registry)? | knuckles-team.github.io |
 
 2. Search the owner's specs first: `git grep -n "<term>" -- specs`. Extend an existing row before a new one.
 3. File each part as a row in its owner's `specs/`. Link the dependent rows to each other by ID.

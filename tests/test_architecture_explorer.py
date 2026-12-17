@@ -2897,8 +2897,7 @@ def test_code_view_reclusters_only_changed_items_and_links_rows(tmp_path: Path) 
 def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Path) -> None:
     page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
     html = page.read_text()
-    head = html[html.index("<header") : html.index("</header>")]
-    strip = head[head.index('id="agent-strip"') :]
+    strip = html[html.index('id="agent-strip"') : html.index("</script>", html.index('id="agent-strip"'))]
     assert "<!--__PLUGINS__-->" not in html
     assert strip.index("Contribution guide") < strip.index('id="plugins"')
     llms = explorer.llms_txt()

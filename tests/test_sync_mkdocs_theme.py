@@ -181,3 +181,13 @@ def test_shared_ecosystem_links_use_canonical_repository_urls() -> None:
         assert project is not None and project["name"] == name
         assert project_href(shell, project) == f"/{new}/"
         assert find_project(shell, old) is None
+
+
+@pytest.mark.spec("PIPE-PAGES-R042")
+def test_check_refuses_the_old_explorer_address(tmp_path: Path) -> None:
+    from scripts.sync_mkdocs_theme import ARCHITECTURE_EXPLORER_LEGACY_URL
+
+    root = _page(tmp_path, f"See the [explorer]({ARCHITECTURE_EXPLORER_LEGACY_URL}#sdk).\n")
+    assert sync_theme(source_root=ROOT, repository_root=root, content_source="docs", mode="check") == [
+        f"the explorer moved; replace {ARCHITECTURE_EXPLORER_LEGACY_URL} with {ARCHITECTURE_EXPLORER_URL}: docs/index.md"
+    ]

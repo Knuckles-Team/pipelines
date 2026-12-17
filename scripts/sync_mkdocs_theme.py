@@ -109,7 +109,11 @@ def _runtime_reference_mismatches(content_root: Path, repository: Path) -> list[
             mismatches.append(
                 f"runtime diagram must be referenced as {RUNTIME_DIAGRAM_URL}: {page.relative_to(repository)}"
             )
-        elif RUNTIME_DIAGRAM_URL in text and not any(u in text for u in (ARCHITECTURE_EXPLORER_URL, ARCHITECTURE_EXPLORER_LEGACY_URL)):
+        elif ARCHITECTURE_EXPLORER_LEGACY_URL in text:
+            mismatches.append(
+                f"the explorer moved; replace {ARCHITECTURE_EXPLORER_LEGACY_URL} with {ARCHITECTURE_EXPLORER_URL}: {page.relative_to(repository)}"
+            )
+        elif RUNTIME_DIAGRAM_URL in text and ARCHITECTURE_EXPLORER_URL not in text:
             mismatches.append(
                 f"runtime diagram must link the explorer at {ARCHITECTURE_EXPLORER_URL}: {page.relative_to(repository)}"
             )
