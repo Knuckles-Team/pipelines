@@ -1234,7 +1234,9 @@ if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{dirty=
 const VIEW_MODES=["architecture","delivery","sdd","priority","dependency"], VIEW_FILTERS=["research","plan","ready","verify"];
 // Unknown view values leave the view unchanged and are reported in the live status region (PIPE-PAGES-R057.4).
 $("xjson").onclick=()=>exportView("json"); $("xmd").onclick=()=>exportView("md");
+function repoTop(repo){ const mine=Object.values(nodes).filter(n=>n.repo===repo&&!n.external).sort((a,b)=>(a.level||0)-(b.level||0)); return mine.length?mine[0].id:""; }
 function checkViewHash(h){ const bad=[];
+  if(h.repo&&!h.doc&&!h.node&&!h.q&&!h.row&&!repoTop(h.repo)) bad.push("repository "+h.repo);
   if(h.mode&&!VIEW_MODES.includes(h.mode)) bad.push("mode "+h.mode);
   (h.filter||[]).forEach(f=>{ if(!VIEW_FILTERS.includes(f)) bad.push("filter "+f); });
   if(h.release&&!REL.releases.some(r=>r.id===h.release)) bad.push("release "+h.release);
@@ -1248,6 +1250,7 @@ function applyHash(instant){ const h=ArchSearch.parseHash(location.hash);
   nextF.clear(); (h.filter||[]).forEach(f=>nextF.add(f)); setMode(h.mode||"architecture",true);
   if(h.release){ relF=h.release; scope="tree"; filt="ALL"; dirty=true; setView("map",true); }
   if(h.row&&ROWNODE[h.row]&&!h.node) h.node=ROWNODE[h.row];
+  if(h.repo&&!h.doc&&!h.node&&!h.q) h.node=repoTop(h.repo);
   if(h.q){ q.value=h.q; doSearch(); if(hits.length){ activeQ=h.q; const top=hits[0]; go(top.node,{hit:true,keepSpecs:true,open:true,instant}); showMatches(top); renderPanel(); } }
   if(h.node&&nodes[h.node]){ go(h.node,{hit:true,open:true,instant}); if(h.q&&hits.length){ const mine=hits.find(x=>x.node===h.node); if(mine){ showMatches(mine); renderPanel(); } } }
   showResults(!!(h.q&&hits.length));
@@ -1257,7 +1260,7 @@ function applyHash(instant){ const h=ArchSearch.parseHash(location.hash);
   renderPanel(); }
 cam=fitCam(R.root,1.01); selected="root"; resetSpecs(); renderPanel(); renderCrumbs();
 if(location.hash.length>1) applyHash(true);
-window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
+window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||(h.repo&&!h.doc&&!h.q?repoTop(h.repo):"")||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
 scheduleSettle(); requestAnimationFrame(frame);
 window.__storyQA=()=>storyEvidence;
 window.__arch={ modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };

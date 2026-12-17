@@ -2941,3 +2941,51 @@ def test_fixed_layout_keeps_the_front_end_column_aligned() -> None:
         assert ("people", name) in drawn, f"people has no drawn arrow to {name}"
     modelled = {(e[0], e[1]) for e in model["edges"]}
     assert {("people", n) for n in ("webui", "geniusbot", "tui", "messaging", "understory")} <= modelled
+
+
+@pytest.mark.spec("PIPE-PAGES-R096")
+def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path: Path) -> None:
+    """The README front door links ``/architecture/#repo=<name>``: three connectors and one core repository."""
+    import functools
+    import http.server
+    import subprocess
+    import threading
+
+    chrome = _chrome()
+    if chrome is None:
+        pytest.skip("a headless Chromium is not installed")
+    wanted = ["pipelines", "adb-manager", "agfields-mcp", "air-quality-connector"]
+    names = {e["name"] for e in json.loads((PKG / "registry.json").read_text())["repositories"]}
+    assert set(wanted) <= names
+    snaps = _detail_snapshots()
+    for snap in snaps:
+        if snap.repo in wanted and snap.repo != "pipelines":
+            snap.files = {"specs/fam/requirements.md"}
+            snap.rows = [_row("FAM-R001", "A row", family="fam", repo=snap.repo, text="Body.")]
+    page = _build_with_details(monkeypatch, tmp_path, snaps)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(page.parent))
+    handler.log_message = lambda *a, **k: None  # type: ignore[method-assign]
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        for name in wanted:
+            out = subprocess.run(
+                [
+                    chrome,
+                    "--headless=new",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--window-size=1500,950",
+                    "--virtual-time-budget=6000",
+                    "--dump-dom",
+                    f"http://127.0.0.1:{server.server_port}/index.html#repo={name}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=True,
+            ).stdout
+            titles = re.findall(r"<h2>([^<]*)</h2>", out[out.index('id="panel"') :])
+            assert titles and titles[0] == ("Delivery Pipelines" if name == "pipelines" else name), (name, titles[:2])
+    finally:
+        server.shutdown()

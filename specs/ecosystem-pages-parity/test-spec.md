@@ -431,6 +431,7 @@ This test is planned; this documentation change does not implement it.
 - `PIPE-PAGES-R093`: `tests/test_architecture_explorer.py::test_header_carries_the_agent_strip_and_the_page_has_no_footer`, `::test_page_title_header_and_llms_txt_name_canopy` and `::test_theme_link_bypasses_instant_navigation`.
 - `PIPE-PAGES-R094`: `tests/test_site_links.py::test_a_broken_link_and_a_missing_anchor_are_reported` and `::test_a_clean_tree_with_one_header_per_page_passes`.
 - `PIPE-PAGES-R095`: `tests/test_connector_opening.py::test_the_opening_replaces_badges_and_version_and_keeps_the_sections`, `::test_known_damage_is_repaired`, `::test_a_connector_without_texts_keeps_its_heading_and_loses_the_badges` and `::test_the_connector_pipeline_turns_the_opening_on`.
+- `PIPE-PAGES-R096`: `tests/test_architecture_explorer.py::test_a_repository_address_opens_that_repositorys_part` opens the address of one core repository and three connectors and reads the selected part in the panel.
 
 ## Failure modes
 
@@ -475,3 +476,4 @@ This test is planned; this documentation change does not implement it.
 | `PIPE-PAGES-R093` | n/a: the build reports a named finding and publishes nothing | `PIPE-PAGES-R072.1` | n/a: one build per site | n/a: a failed build publishes nothing | n/a: rerunning rebuilds from the same inputs | n/a: bounded by the build step's own timeout | n/a: public data only | n/a: a shell change ships with the next build |
 | `PIPE-PAGES-R094` | n/a: the build reports a named finding and publishes nothing | `PIPE-PAGES-R072.1` | n/a: one build per site | n/a: a failed build publishes nothing | n/a: rerunning rebuilds from the same inputs | n/a: bounded by the build step's own timeout | n/a: public data only | n/a: a shell change ships with the next build |
 | `PIPE-PAGES-R095` | n/a: a page without an index is skipped | n/a: the texts file is optional and the metadata is read from the repository | n/a: one build per run | n/a: the page is written once or not at all | n/a: a rerun yields the same page | n/a: bounded by the build step | n/a: public data only | n/a: the next build rewrites it |
+| `PIPE-PAGES-R096` | n/a: an unknown repository leaves the view unchanged | n/a: the page carries its own data | n/a: one page, one reader | n/a: nothing is written | n/a: opening an address twice selects the same part | n/a: runs in the page at load | n/a: public data only | n/a: an old address that names no repository is ignored |

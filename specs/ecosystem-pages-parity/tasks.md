@@ -450,3 +450,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T533 [US1] PIPE-PAGES-R093 Canopy sits under the shared header with one row of controls: build it, bind the tests named on the row and run them.
 - [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
 - [ ] T535 [US1] PIPE-PAGES-R095 Every connector home page opens the same short way: build it, bind the tests named on the row and run them.
+- [ ] T536 [US1] PIPE-PAGES-R096 A repository address opens that repository's part: build it, bind the tests named on the row and run them.
