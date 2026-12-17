@@ -318,3 +318,68 @@ def test_a_new_connector_repository_needs_no_list_or_setting() -> None:
     for path in (ROOT / "pipelines_hooks/connector/source_stamp.py", READINESS / "readiness.py"):
         text = path.read_text(encoding="utf-8")
         assert "-mcp" not in text and "-agent" not in text and "-api" not in text
+
+
+CONNECTOR_PYPROJECT = PYPROJECT.replace(
+    '[tool.setuptools]\npackages = ["demo_mcp"]\n',
+    '[project.entry-points."scion_sdk.connector"]\ndemo-mcp = "demo_mcp:connector"\n\n'
+    '[tool.setuptools.packages.find]\nwhere = ["."]\n{include}',
+)
+
+
+def connector_tree(tmp_path: Path, include: str) -> Path:
+    root = tmp_path / "tree"
+    (root / "demo_mcp").mkdir(parents=True)
+    (root / "demo_mcp" / "__init__.py").write_text("connector = None\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    (root / "tests" / "test_x.py").write_text("", encoding="utf-8")
+    (root / "scripts").mkdir()
+    (root / "scripts" / "run.py").write_text("", encoding="utf-8")
+    (root / "pyproject.toml").write_text(CONNECTOR_PYPROJECT.replace("{include}", include), encoding="utf-8")
+    git(tmp_path, "init", "-q", str(root))
+    git(root, "remote", "add", "origin", REMOTE)
+    git(root, "add", "--", "pyproject.toml", "demo_mcp", "tests", "scripts")
+    git(root, "commit", "-q", "-m", "init")
+    run(root)
+    return root
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.4")
+def test_a_wheel_that_installs_tests_and_scripts_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Discovery without an include list ships every directory: the cause in 60 deployed connectors."""
+    wheel = build_wheel(connector_tree(tmp_path, ""), monkeypatch, tmp_path / "bad")
+    with zipfile.ZipFile(wheel) as archive:
+        assert {n.split("/")[0] for n in archive.namelist()} >= {"tests", "scripts", "demo_mcp"}
+    monkeypatch.setenv(readiness.SOURCE_COMMIT_ENV, "1")
+    with pytest.raises(ValueError, match="stray top-level: scripts, tests"):
+        readiness.metadata(wheel)
+    monkeypatch.delenv(readiness.SOURCE_COMMIT_ENV)
+    assert readiness.metadata(wheel)["name"] == "demo-mcp"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.4")
+def test_a_wheel_with_only_its_own_package_passes_and_names_come_from_its_metadata(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wheel = build_wheel(connector_tree(tmp_path, 'include = ["demo_mcp*"]\n'), monkeypatch, tmp_path / "good")
+    monkeypatch.setenv(readiness.SOURCE_COMMIT_ENV, "1")
+    assert readiness.metadata(wheel)["name"] == "demo-mcp"
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+        points = archive.read("demo_mcp-1.2.3.dist-info/entry_points.txt").decode()
+    assert readiness.own_packages(points) == {"demo_mcp"}
+    readiness.require_own_top_level(names, "demo_mcp-1.2.3.dist-info", points)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.4")
+def test_a_single_module_or_a_wheel_without_its_declared_package_is_refused() -> None:
+    points = "[scion_sdk.connector]\nx = demo_mcp:connector\n"
+    readiness.require_own_top_level(["demo_mcp.py", "demo_mcp-1.dist-info/METADATA"], "demo_mcp-1.dist-info", points)
+    with pytest.raises(ValueError, match="stray top-level: other.py"):
+        readiness.require_own_top_level(
+            ["demo_mcp/__init__.py", "other.py", "demo_mcp-1.dist-info/METADATA"], "demo_mcp-1.dist-info", points
+        )
+    with pytest.raises(ValueError, match="not in the wheel"):
+        readiness.require_own_top_level(["demo_mcp-1.dist-info/METADATA"], "demo_mcp-1.dist-info", points)
+    with pytest.raises(ValueError, match="declares a scion_sdk.connector entry point"):
+        readiness.require_own_top_level(["demo_mcp/__init__.py"], "demo_mcp-1.dist-info", "")

@@ -157,7 +157,7 @@ A maintainer may build and publish a release on its own hosts (PIPE-RELEASE-R029
 
 1. The exact commit must carry a green `CI required` status. A hosted run or an attested local gate counts, with its evidence recorded.
 2. Build the sdist and the wheel locally. A native package builds its Linux wheels locally.
-3. Run the release readiness checks locally: the release version guard above and the wheel readiness proof. A connector first runs `pipelines-connector stamp-source`, the same command the hosted release runs, so its wheel names the commit, the public repository and the tag (PIPE-RELEASE-R019.1); the readiness proof fails a connector wheel without a valid `Commit` entry (PIPE-RELEASE-R019.2).
+3. Run the release readiness checks locally: the release version guard above and the wheel readiness proof. A connector first runs `pipelines-connector stamp-source`, the same command the hosted release runs, so its wheel names the commit, the public repository and the tag (PIPE-RELEASE-R019.1); the readiness proof fails a connector wheel without a valid `Commit` entry (PIPE-RELEASE-R019.2), and installs only its own package (PIPE-RELEASE-R019.4).
 4. Create the tag `vX.Y.Z` on that commit.
 5. Upload the files with the maintainer's index token.
 6. Push the tag. The upload comes first, so the hosted release always sees the published version.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import configparser
 import email.parser
 import hashlib
 import importlib.util
@@ -49,6 +50,8 @@ SOURCE_BUILD_ENV = "READINESS_SOURCE_BUILDS"
 # PIPE-RELEASE-R019.2: a connector wheel names its source commit; any non-empty value requires it.
 SOURCE_COMMIT_ENV = "READINESS_REQUIRE_SOURCE_COMMIT"
 COMMIT_DIGEST = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# PIPE-RELEASE-R019.4: the one declared connector identity; its module is the connector's own import package.
+CONNECTOR_GROUP = "scion_sdk.connector"
 
 
 def sibling(name: str):
@@ -148,6 +151,43 @@ def source_commit(message) -> str:
     return commits[0]
 
 
+def own_packages(entry_points: str) -> set[str]:
+    """The top-level import names the wheel's own ``scion_sdk.*`` entry points declare (no hand-kept list)."""
+    parser = configparser.ConfigParser(interpolation=None, delimiters=("=",))
+    parser.optionxform = str
+    try:
+        parser.read_string(entry_points)
+    except configparser.Error:
+        require(False, "unreadable entry_points.txt")
+    require(
+        parser.has_section(CONNECTOR_GROUP) and bool(parser.items(CONNECTOR_GROUP)),
+        "a connector wheel declares a scion_sdk.connector entry point",
+    )
+    found = set()
+    for group in parser.sections():
+        if group == CONNECTOR_GROUP or group.startswith("scion_sdk."):
+            for _, value in parser.items(group):
+                module = value.split(":", 1)[0].strip().split(".", 1)[0]
+                if module.isidentifier():
+                    found.add(module)
+    return found
+
+
+def require_own_top_level(names: list[str], dist_info: str, entry_points: str) -> None:
+    """Every top-level entry of a connector wheel is its own import package or its own dist-info."""
+    allowed = own_packages(entry_points)
+    top = {item.split("/", 1)[0] for item in names if item and not item.endswith("/")}
+    top |= {item.split("/", 1)[0] for item in names if item.endswith("/")}
+    data = dist_info.removesuffix(".dist-info") + ".data"
+    stray = sorted(
+        entry for entry in top if entry not in (dist_info, data) and entry.removesuffix(".py") not in allowed
+    )
+    require(not stray, "a connector wheel installs only its own package; stray top-level: " + ", ".join(stray[:8]))
+    require(
+        any(entry.removesuffix(".py") in allowed for entry in top), "the declared connector package is not in the wheel"
+    )
+
+
 def metadata(path: Path, context: dict | None = None) -> dict:
     name, version, _, tags = parse_wheel_filename(path.name)
     context = context or observed_context()
@@ -160,6 +200,9 @@ def metadata(path: Path, context: dict | None = None) -> dict:
         records = [item for item in names if item.endswith(".dist-info/METADATA")]
         require(len(names) == len(set(names)) and len(records) == 1, "ambiguous wheel metadata")
         message = email.parser.BytesParser().parsebytes(wheel.read(records[0]))
+        dist_info = records[0].split("/", 1)[0]
+        points = f"{dist_info}/entry_points.txt"
+        entry_points = wheel.read(points).decode("utf-8") if points in names else ""
     require(len(message.get_all("Name", [])) == 1, "missing/duplicate package name")
     require(len(message.get_all("Version", [])) == 1, "missing/duplicate package version")
     require(canonicalize_name(message["Name"]) == name, "wheel name disagrees with metadata")
@@ -170,6 +213,7 @@ def metadata(path: Path, context: dict | None = None) -> dict:
     )
     if os.environ.get(SOURCE_COMMIT_ENV):
         source_commit(message)
+        require_own_top_level(names, dist_info, entry_points)
     requirements = message.get_all("Requires-Dist", [])
     for raw in requirements:
         require(Requirement(raw).url is None, "direct URL dependency is forbidden")
