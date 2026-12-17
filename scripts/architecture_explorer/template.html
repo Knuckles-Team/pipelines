@@ -793,7 +793,7 @@ const safeName=t=>{ const o=String(t).replace(/[^A-Za-z0-9._-]/g,"_"); return (o
 function loadDetail(s){ const key=s.repo+"/"+s.family; if(!detailCache.has(key)){
   const p=fetch("spec-details/"+safeName(s.repo)+"/"+safeName(s.family)+".json").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
   p.catch(()=>detailCache.delete(key)); detailCache.set(key,p); } return detailCache.get(key); }
-function linkEl(label,url){ return /^https:\/\/github\.com\//.test(url||"")?el("a",{href:url,target:"_blank",rel:"noopener noreferrer",text:label}):el("code",{text:label}); }
+function linkEl(label,url){ return /^https:\/\/(github\.com|knuckles-team\.github\.io)\//.test(url||"")?el("a",{href:url,target:"_blank",rel:"noopener noreferrer",text:label}):el("code",{text:label}); }
 function sect(title,body){ return el("div",{class:"xs"},[el("h4",{class:"xh",text:title}),body]); }
 function mdBox(markup){ return safeHtml(el("div",{class:"md"}),markup); }
 function detailBody(s,d){ const r=d.rows[s.id], box=document.createDocumentFragment();
