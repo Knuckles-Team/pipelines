@@ -235,7 +235,7 @@ def test_packaging_role_contract_is_opt_in_and_runs_after_readiness():
         '--wheel "$wheel"',
         '--wheel-sha256 "$wheel_sha256"',
         "--receipt release-readiness.json",
-        "--readiness-checker .pipeline-contract/.github/actions/wheel-readiness/readiness.py",
+        '--readiness-checker "$GITHUB_WORKSPACE"/.pipeline-contract/.github/actions/wheel-readiness/readiness.py',
         '--runtime-profiles "$RUNTIME_PROFILES"',
     ):
         assert argument in command
