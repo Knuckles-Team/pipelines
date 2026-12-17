@@ -356,10 +356,10 @@ def run(root: Path, *, census: bool) -> Report:
     sources, tests = _files(root, policy)
     changed = set() if census else _changed(root)
     machines, partial, unresolved = _machines(root, sources, _must_parse_in_census if census else changed.__contains__)
-    test_files = [(path, _read(root, path)) for path in tests]
-    for machine in machines:
-        bind_tests(machine, test_files)
     kept = machines if census else [machine for machine in machines if _touches(machine, changed)]
+    test_files = [(path, _read(root, path)) for path in tests] if kept else []
+    for machine in kept:
+        bind_tests(machine, test_files)
     stray = [finding for finding in unresolved if census or finding.file in changed]
     return Report([*(finding for machine in kept for finding in findings(machine)), *stray], partial)
 

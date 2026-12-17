@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import textwrap
+from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.code import state_machine
 from pipelines_hooks.code.state_machine_model import Machine
 from pipelines_hooks.code.state_machine_rules import findings
 from pipelines_hooks.code.state_machine_tests import bind_tests
+from tests.hooks.state_machine_repo import fixture_repo, git
 
 
 def _machine() -> Machine:
@@ -100,8 +103,8 @@ def test_a_missing_edge_test_names_the_edge() -> None:
 def test_rust_file_without_tests_yields_no_cases():
     from pipelines_hooks.code.state_machine_tests import read_cases
 
-    assert read_cases("tests/helpers.rs", "pub fn helper() -> u8 { 1 }\n") == []
-    assert read_cases("tests/empty.rs", "") == []
+    assert read_cases("tests/helpers.rs", "pub fn helper() -> u8 { 1 }\n") == ()
+    assert read_cases("tests/empty.rs", "") == ()
     machine = _machine()
     bind_tests(machine, [("tests/helpers.rs", "pub fn helper() {}\n")])
     assert machine.untested_edges == [("QUEUED", "start"), ("InProgress", "finish")]
@@ -126,3 +129,21 @@ def test_rust_tests_inside_mod_tests_with_attributes():
         "    #[tokio::test]\n    async fn in_progress_finish() { f(); }\n}\n"
     )
     assert [c.name for c in read_cases("src/job.rs", source)] == ["queued_start_runs", "in_progress_finish"]
+
+
+@pytest.mark.spec("PIPE-GATES-R086.29")
+def test_only_touched_machines_are_bound(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A change that touches no machine binds none; a change to its file binds it."""
+    root = fixture_repo(tmp_path, "py/compliant")
+    bound: list[str] = []
+    monkeypatch.setattr(state_machine, "bind_tests", lambda machine, files: bound.append(machine.file))
+    monkeypatch.setattr(state_machine, "upstream_base", lambda *_: None)
+    (root / "README.md").write_text("notes\n", encoding="utf-8")
+    git(root, "add", "README.md")
+    state_machine.run(root, census=False)
+    assert bound == []
+    (source,) = {m.file for m in state_machine._machines(root, git(root, "ls-files", "pkg/*.py").split(), bool)[0]}
+    (root / source).write_text((root / source).read_text(encoding="utf-8") + "# touched\n", encoding="utf-8")
+    git(root, "add", source)
+    state_machine.run(root, census=False)
+    assert set(bound) == {source}

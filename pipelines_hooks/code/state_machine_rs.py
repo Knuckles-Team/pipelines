@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from functools import lru_cache
 from pathlib import PurePosixPath
 
 import tree_sitter_rust
@@ -35,6 +36,7 @@ STRING_TYPES = re.compile(r"^(&('\w+\s+)?str|String|str|[iu](8|16|32|64|128|size
 ENUM_SUFFIXES = ("Status", "State", "Phase", "Stage", "Lifecycle")
 _OPTION = re.compile(r"^Option<(.*)>$")
 _REFUSAL = re.compile(r"Result<.*,\s*(?:[\w:]+::)?(\w+Refused)\s*>")
+_STATUS_WORD = re.compile(rb"\b(?:" + "|".join(STATUS_FIELDS).encode() + rb")\b")
 _PARSER = Parser(Language(tree_sitter_rust.language()))
 
 
@@ -58,6 +60,22 @@ def _normalise(data: bytes) -> bytes:
     return _REFERENCE_HOLE.sub(rb"\1X", blanked)
 
 
+@lru_cache(maxsize=2)
+def _tree(data: bytes) -> tuple[Tree, bytes]:
+    """The tree of ``data`` and the buffer its nodes point into, kept together.
+
+    The hook reads one file through five readers in a row; the last files stay
+    parsed so that a file is parsed once, not once per reader.
+    """
+    tree = _PARSER.parse(data)
+    if tree.root_node.has_error:
+        # Retry once with same-length rewrites of the constructs the grammar lacks.
+        # Offsets, and so line numbers, are unchanged; a file that still fails is not read.
+        data = _normalise(data)
+        tree = _PARSER.parse(data)
+    return tree, data
+
+
 def parse(path: str, data: bytes, *, strict: bool = True) -> Tree:
     """The syntax tree of ``data``; a parse error cannot run unless ``strict`` is off.
 
@@ -69,12 +87,7 @@ def parse(path: str, data: bytes, *, strict: bool = True) -> Tree:
     ``data`` (and the tree) for as long as it reads nodes; a temporary buffer is
     freed under the nodes and a large file segfaults.
     """
-    tree = _PARSER.parse(data)
-    if tree.root_node.has_error:
-        # Retry once with same-length rewrites of the constructs the grammar lacks.
-        # Offsets, and so line numbers, are unchanged; a file that still fails is not read.
-        data = _normalise(data)
-        tree = _PARSER.parse(data)
+    tree, _ = _tree(data)
     if strict and tree.root_node.has_error:
         raise CannotRun(f"{path}: Rust source does not parse")
     return tree
@@ -120,7 +133,7 @@ def read_rust(path: str, source: str, *, strict: bool = True) -> list[Machine]:
     }
     function = _transition(items)
     machines = [m for i in items if i.type == "struct_item" for m in [_machine(path, i, enums, consts, function)] if m]
-    for use in _uses(path, items, frozenset(re.findall(r"\w+", source))):
+    for use in _file_uses(path, data):
         for machine in machines:
             if use.field == machine.status_field and use.receiver == machine.type_name:
                 attach(machine, use)
@@ -269,9 +282,17 @@ def loose_sites(path: str, source: str, *, strict: bool = True) -> list[Use]:
     if _skipped(path):
         return []
     data = source.encode("utf-8")
-    tree = parse(path, data, strict=strict)
-    items = list(_items(tree.root_node))
-    return [use for use in _uses(path, items, frozenset(re.findall(r"\w+", source))) if not use.local]
+    parse(path, data, strict=strict)
+    return [use for use in _file_uses(path, data) if not use.local]
+
+
+@lru_cache(maxsize=1)
+def _file_uses(path: str, data: bytes) -> tuple[Use, ...]:
+    """Every use in one file, computed once for the two readers that split it by receiver."""
+    if not _STATUS_WORD.search(data):
+        return ()
+    tree, _ = _tree(data)
+    return tuple(_uses(path, list(_items(tree.root_node)), frozenset(re.findall(r"\w+", data.decode("utf-8")))))
 
 
 def _kind(type_text: str, enums: dict[str, tuple[str, ...]]) -> tuple[str, str, bool]:
@@ -505,6 +526,9 @@ def _uses(path: str, items: list[Node], names: frozenset[str]) -> list[Use]:
     uses: list[Use] = []
     fields = _struct_fields(items)
     for item in (i for i in items if i.type == "function_item"):
+        # Every use names a status field, so a function without one of those words has none.
+        if not _STATUS_WORD.search(item.text or b""):
+            continue
         owner = _impl_type(item)
         name = _text(item.child_by_field_name("name"))
         label = f"{owner}.{name}" if owner else name

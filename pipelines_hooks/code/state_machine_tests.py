@@ -13,6 +13,7 @@ import ast
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cache
 
 from pipelines_hooks.code.state_machine_model import Machine
 
@@ -34,19 +35,20 @@ def snake(token: str) -> str:
     return _CAMEL.sub("_", token).replace("-", "_").lower()
 
 
-def read_cases(path: str, source: str) -> list[Case]:
-    """The test functions of one Python or Rust test file."""
+@cache
+def read_cases(path: str, source: str) -> tuple[Case, ...]:
+    """The test functions of one Python or Rust test file, read once however many machines bind to it."""
     if path.endswith(".rs"):
-        return _rust_cases(source)
+        return tuple(_rust_cases(source))
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return []
-    return [
+        return ()
+    return tuple(
         Case(node.name, _ids(node), ast.unparse(node))
         for node in ast.walk(tree)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test")
-    ]
+    )
 
 
 def _ids(node: ast.FunctionDef | ast.AsyncFunctionDef) -> tuple[str, ...]:

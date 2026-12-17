@@ -5,9 +5,12 @@ from __future__ import annotations
 import subprocess
 import sys
 import textwrap
+from collections.abc import Iterator
 
 import pytest
+from tree_sitter import Node
 
+from pipelines_hooks.code import state_machine_rs
 from pipelines_hooks.code.state_machine_model import Machine
 from pipelines_hooks.code.state_machine_rs import loose_sites, parse, read_rust
 from pipelines_hooks.core.errors import CannotRun
@@ -179,3 +182,40 @@ def test_rust_reader_survives_a_large_file_in_a_fresh_process() -> None:
     done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=120, check=False)
     assert done.returncode == 0, done.stderr[-2000:]
     assert done.stdout.strip() == "400"
+
+
+@pytest.mark.spec("PIPE-GATES-R086.29")
+def test_one_file_is_parsed_once_for_every_reader() -> None:
+    """The five readers of one file share one tree (PIPE-GATES-R086.29)."""
+    source = "pub enum OnceState { Open, Shut }\npub struct Once { state: OnceState }\n"
+    state_machine_rs._tree.cache_clear()
+    for reader in (
+        state_machine_rs.read_rust,
+        state_machine_rs.loose_sites,
+        state_machine_rs.enum_declarations,
+        state_machine_rs.enum_names,
+        state_machine_rs.definition_refusals,
+    ):
+        reader("src/once.rs", source)
+    assert state_machine_rs._tree.cache_info().misses == 1
+
+
+@pytest.mark.spec("PIPE-GATES-R086.29")
+def test_a_function_without_a_status_word_is_not_walked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every use names a status field, so only the function that names one is walked (PIPE-GATES-R086.29)."""
+    walked: list[str] = []
+    walk = state_machine_rs._walk_uses
+
+    def spy(root: Node) -> Iterator[tuple[Node, str, str, str]]:
+        walked.append(state_machine_rs._text(root.child_by_field_name("name")))
+        return walk(root)
+
+    monkeypatch.setattr(state_machine_rs, "_walk_uses", spy)
+    source = (
+        "pub struct Door { state: String }\n"
+        "fn plain(a: u8) -> u8 { a + 1 }\n"
+        'fn shut(door: &mut Door) { door.state = "shut".into(); }\n'
+    )
+    uses = state_machine_rs.loose_sites("src/door.rs", source)
+    assert walked == ["shut"]
+    assert [(use.field, use.kind, use.receiver) for use in uses] == [("state", "assign", "Door")]

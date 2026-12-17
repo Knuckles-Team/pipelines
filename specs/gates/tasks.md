@@ -276,6 +276,7 @@
 - [ ] T289 PIPE-GATES-R086.26 A local assigned a display takes the display's element type. Size: S, 1 PR, 1 hour.
 - [ ] T290 PIPE-GATES-R086.27 A flag is a lifecycle flag only when some function assigns it after construction. Size: S, 1 PR, 2 hours.
 - [ ] T291 PIPE-GATES-R086.28 A status that is only recomputed and copied is a derived rollup, not a lifecycle. Size: S, 1 PR, 2 hours.
+- [ ] T353 PIPE-GATES-R086.29 The shape hook reads each file once and binds tests only for touched types. Size: S, 1 PR, 2 hours.
 - [ ] T242 PIPE-GATES-R091 A Rust dependency is never resolved from outside crates.io.
 - [ ] T243 PIPE-GATES-R092 Rust formatting is checked only for the files a change touches.
 - [ ] T244 PIPE-GATES-R093 A Rust dependency advisory is accepted only with a dated, justified entry.
