@@ -114,6 +114,26 @@ The SDK renders the declarations as the served resource `ontology://<connector>/
 
 A package may keep the served order in modules inside its package and re-export the five tuples from the declaration module: the gate follows the in-package imports from `<package>/connector_contracts.py` and reads the declarations of every reachable module with the same rules, and only reachable modules count — a sibling module no import reaches holds no served declaration. A cycle, a star import, a name the imported module does not bind, a module that does not parse or a tuple built by any other means than builder calls, literals and imported names is a CANNOT RUN (exit 2) naming the module and the line, never a silent pass. Rows: `PIPE-GATES-R014.17`.
 
+## Provided capabilities
+
+A connector declares, in typed code, what the core may ask it for. The module is `<package>/connector_declaration.py` and holds `DECLARATION`, a `ConnectorDeclaration` of the Scion SDK (`scion_sdk.manifest.connector_declaration`): its title, its `capabilities` (each a `CapabilityClaim` with the capability id, the tool or resource that serves it, and the argument mapping), its dashboard card and the protocols it enforces. The declaration is never a JSON file and never a committed generated file; the served `connector://resources` is derived from it.
+
+```python
+from scion_sdk.manifest.connector_declaration import CapabilityClaim, ConnectorDeclaration
+
+DECLARATION = ConnectorDeclaration(
+    title="Demo",
+    capabilities=(CapabilityClaim(id="web.search", tool="demo_search"),),
+)
+# a connector that provides nothing says so:
+# DECLARATION = ConnectorDeclaration.provides_nothing(title="Demo")
+```
+
+- Capability ids come from the core vocabulary: the built-in agent classes and the dotted ids of `venue.*`, `web.*`, `host.*`, `cluster.*`, `workload.*`, `secrets.*`, `messaging.*` and `mining.*`. The core decides which are sensitive (they write, move money or carry a credential); a connector never declares sensitivity and a priority never wins one.
+- Every tool and parameter a claim names must be served. The `provided` member builds the server in the connector's own interpreter and reports each miss.
+- A refusal starts with its code: `DECLARATION_MISSING`, `DECLARATION_INVALID` or `DECLARATION_DEFECT`. There is no suppression and no baseline.
+- A content-only connector declares too: it writes `provides_nothing`.
+
 ## Destructive operations
 
 A connector declares which operations are destructive, once, and defines no guard of its own.

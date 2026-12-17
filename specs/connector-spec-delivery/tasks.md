@@ -500,3 +500,4 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T473 [US1] PIPE-CONNSPEC-R198 Add the `## Merging overlapping connectors` section (hard cutover, RETIRED rows with pointers) to `reference/connector-surface.md` and bind the standard test.
 - [ ] T474 [US1] PIPE-CONNSPEC-R199 Add the Overlap check refusal to the spec-standard gate (`pipelines_hooks/specs/overlap_check.py`) and bind its tests.
 - [ ] T475 [US1] PIPE-CONNSPEC-R200 Ship the repository development skill under `skills/pipelines-development`.
+- [ ] T492 PIPE-CONNSPEC-R192 Add the `provided` member to `connector-standard` and the "Provided capabilities" section to the connector surface page.
