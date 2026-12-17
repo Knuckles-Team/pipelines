@@ -43,12 +43,12 @@
     {"slug": "overstory", "name": "Overstory", "group": "surfaces", "purpose": "The browser interface.", "pages": true},
     {"slug": "tuig", "name": "Tuig", "group": "surfaces", "purpose": "The terminal interface.", "pages": true},
     {"slug": "axil", "name": "Axil", "group": "surfaces", "purpose": "The desktop interface.", "pages": true},
-    {"slug": "understory", "name": "Understory", "group": "surfaces", "purpose": "The phone app for Android and iOS.", "pages": false},
-    {"slug": "arbora-city", "name": "Arbora City", "group": "surfaces", "purpose": "The ecosystem drawn as a living city.", "pages": false},
+    {"slug": "understory", "name": "Understory", "group": "surfaces", "purpose": "The phone app for Android and iOS.", "pages": true},
+    {"slug": "arbora-city", "name": "Arbora City", "group": "surfaces", "purpose": "The ecosystem drawn as a living city.", "pages": true},
     {"slug": "pipelines", "name": "Pipelines", "group": "foundations", "purpose": "Shared gates, release rules and the spec standard.", "pages": true},
     {"slug": "universal-skills", "name": "Universal Skills", "group": "foundations", "purpose": "The skills agents and contributors share.", "pages": true},
     {"slug": "skill-graphs", "name": "Skill Graphs", "group": "foundations", "purpose": "Knowledge distilled into skills Medulla can import.", "pages": true},
     {"slug": "repository-manager", "name": "Repository Manager", "group": "foundations", "purpose": "Workspace and repository lifecycle.", "pages": true},
-    {"slug": "autoversioner", "name": "Autoversioner", "group": "foundations", "purpose": "One version, propagated everywhere.", "pages": false}
+    {"slug": "autoversioner", "name": "Autoversioner", "group": "foundations", "purpose": "One version, propagated everywhere.", "pages": true}
   ]
 }
