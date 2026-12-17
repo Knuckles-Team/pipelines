@@ -76,7 +76,7 @@ def test_theme_components_use_accessible_native_controls() -> None:
     shell_css = (ROOT / "templates/mkdocs-theme/shell/shell.css").read_text(encoding="utf-8")
     header = header_html(load_shell(), current="scion-sdk", section="canopy")
 
-    assert header.count("<details") == 1 and 'class="sx-projects"' in header
+    assert "<details" not in header and 'class="sx-projects"' not in header
     assert 'aria-current="page"' in header
     assert "<script" not in header.lower()
     assert ":focus-visible" in css and ":focus-visible" in shell_css

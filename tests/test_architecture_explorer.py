@@ -1626,7 +1626,7 @@ setTimeout(async()=>{
     key(q,'ArrowDown'); key(q,'ArrowUp'); key(q,'Enter');
     check(get('results').hidden && location.hash.includes('q=GraphQL'),'search selection deep link');
     q.focus(); key(q,'Escape'); check(get('results').hidden,'search Escape');
-    const theme=document.documentElement.getAttribute('data-theme'); get('theme').click();
+    const theme=document.documentElement.getAttribute('data-theme'); document.querySelector('[data-sx-theme]').click();
     check(document.documentElement.getAttribute('data-theme')!==theme,'theme switch');
     check(getComputedStyle(cv).transitionDuration==='0s','reduced motion');
     check(get('ocean-motion').disabled && document.documentElement.dataset.oceanMotion==='paused','reduced-motion wallpaper off');
