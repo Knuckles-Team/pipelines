@@ -338,7 +338,7 @@ def test_every_connector_release_step_requires_the_commit_and_stamps_before_the_
     assert names.index("Stamp the source commit") < names.index("Verify release version")
     assert names.index("Stamp the source commit") < names.index("Build, publish and release")
     publish = steps[names.index("Build, publish and release")]
-    assert publish["with"]["require-source-commit"] == "${{ inputs.connector }}"
+    assert publish["with"]["require-source-commit"] == "${{ inputs.connector && matrix.package.root }}"
     action = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text(encoding="utf-8"))
     readiness_steps = [s for s in action["runs"]["steps"] if str(s.get("uses", "")).endswith("wheel-readiness")]
     assert len(readiness_steps) == 2

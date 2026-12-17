@@ -219,3 +219,19 @@ def test_hosted_release_skips_the_upload_of_a_locally_published_version():
     # The hosted-only platform wheels still build after a local Linux release.
     for job in ("macos", "windows"):
         assert "if" not in native[job]
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.5")
+def test_a_declared_package_already_on_the_index_is_skipped_not_refused(guard, tmp_path, monkeypatch, capsys):
+    package(tmp_path)
+    output = tmp_path / "github_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setattr(guard, "pypi_has_version", uploaded_at("2026-11-07T12:01:00Z"))
+
+    assert guard.main(["--root", str(tmp_path), "--ref", "refs/heads/declared-package"]) == 1
+    assert not output.exists()
+    assert "already on PyPI" in capsys.readouterr().err
+
+    assert guard.main(["--root", str(tmp_path), "--ref", "refs/heads/declared-package", "--skip-published"]) == 0
+    assert output.read_text() == "published=true\n"
+    assert "unchanged" in capsys.readouterr().out
