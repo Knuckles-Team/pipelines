@@ -63,7 +63,7 @@ def test_footer_and_drawer_carry_the_site_links() -> None:
     footer = footer_html(SHELL, repo="https://github.com/Knuckles-Team/x", extra_links=[("This project in Canopy", "/architecture/#sdk")])
     assert footer.count("<footer") == 1 and "/contribute/" in footer and "/architecture/#sdk" in footer
     assert "Source of this site" in footer
-    assert "Home" in drawer_links(SHELL, "/assets/shell/") and "Understory" in drawer_links(SHELL, "/assets/shell/")
+    assert "Ecosystem home" in drawer_links(SHELL, "/assets/shell/") and "Understory" in drawer_links(SHELL, "/assets/shell/")
 
 
 @pytest.mark.spec("PIPE-PAGES-R092")
