@@ -36,8 +36,10 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const revealMap=`new Promise(resolve=>{document.querySelector('#cv').scrollIntoView({block:'nearest'});requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))})`;
 const resetScroll=`new Promise(resolve=>{scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))})`;
 const results=[];
+// Engine proofs target the repository's own part: since the R063 cutover eg.decide is a leaf of 1296
+// specs whose parts all sit directly under eg, so eg is the engine node that owns stories and native children.
 (async()=>{
- for(const device of [{name:'desktop',width:1440,height:1000},{name:'mobile',width:390,height:844}])for(const node of ['arbora','webui','eg.decide'])for(const route of ['center','left-gap','right-gap','child-focus']){
+ for(const device of [{name:'desktop',width:1440,height:1000},{name:'mobile',width:390,height:844}])for(const node of ['arbora','webui','eg'])for(const route of ['center','left-gap','right-gap','child-focus']){
   const revealed=results.filter(r=>r.device===device.name&&r.node===node&&r.story?.owner===node&&r.story?.placement==='canvas');
   if(route!=='center'&&(node==='webui'&&device.name==='desktop'?['priority','dependencies'].every(k=>revealed.some(r=>r.story.kind===k)):revealed.length>0))continue;
   if(route==='right-gap'&&node!=='webui')continue;
@@ -161,7 +163,7 @@ const results=[];
  const deferred=!sourceView.graph&&typeof sourceView.graphDeferredReason==='string'&&/readable budget of [0-9]+ rows and [0-9]+ edges \([0-9]+ rows, [0-9]+ edges\)/.test(sourceView.graphDeferredReason);
  for(const kind of ['priority','dependencies'])if(!(kind==='dependencies'&&deferred)&&!results.some(r=>r.device==='desktop'&&r.node==='webui'&&r.story?.owner==='webui'&&r.story?.placement==='canvas'&&r.story.kind===kind))throw Error('No actual native '+kind+' reveal; context count is not rich proof');
  if(!results.some(r=>r.device==='mobile'&&r.node==='arbora'&&r.route==='center'&&r.story?.placement==='canvas'&&r.story.context?.visibleChildren.length>0))throw Error('Mobile Arbora central context-preserving reveal absent');
- for(const device of ['desktop','mobile'])for(const node of ['arbora','webui','eg.decide'])if(!results.some(r=>r.device===device&&r.node===node&&r.story?.owner===node&&r.story?.placement==='canvas'))throw Error('No trusted mouse-wheel chart reveal on '+device+' / '+node+'; not visual proof');
+ for(const device of ['desktop','mobile'])for(const node of ['arbora','webui','eg'])if(!results.some(r=>r.device===device&&r.node===node&&r.story?.owner===node&&r.story?.placement==='canvas'))throw Error('No trusted mouse-wheel chart reveal on '+device+' / '+node+'; not visual proof');
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   writeFileSync(join(output,'browser.log'),logs);
   try{await call('Browser.close');}catch{}
