@@ -6,7 +6,6 @@ from pathlib import Path
 import sys
 
 import pytest
-import yaml
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
@@ -33,7 +32,12 @@ def _sx(**extra):
     spec = importlib.util.spec_from_file_location("shell_hook", THEME / "hooks/shell_hook.py")
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
-    config = {"site_name": "Scion SDK", "site_url": "https://example.test/scion-sdk/", "repo_url": "https://example.test/r", "extra": extra}
+    config = {
+        "site_name": "Scion SDK",
+        "site_url": "https://example.test/scion-sdk/",
+        "repo_url": "https://example.test/r",
+        "extra": extra,
+    }
     return hook.on_config(config)["extra"]["sx"]
 
 

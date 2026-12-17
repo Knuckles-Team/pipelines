@@ -30,13 +30,23 @@ This repository is actively maintained - Contributions are welcome!
 ## Usage
 Run it.
 """
-COPY = [{"repo": "mealie-mcp", "name": "Mealie", "sentence": "Browse recipes and plan meals in your Mealie kitchen.", "questions": ["What is on the meal plan?", "Find a vegetarian recipe.", "Add milk to the shopping list."], "changes_data": ["add_shopping_item"]}]
+COPY = [
+    {
+        "repo": "mealie-mcp",
+        "name": "Mealie",
+        "sentence": "Browse recipes and plan meals in your Mealie kitchen.",
+        "questions": ["What is on the meal plan?", "Find a vegetarian recipe.", "Add milk to the shopping list."],
+        "changes_data": ["add_shopping_item"],
+    }
+]
 
 
 def _repo(tmp_path: Path, copy: list | None = None) -> tuple[Path, Path | None]:
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs/index.md").write_text(INDEX, encoding="utf-8")
-    (tmp_path / "pyproject.toml").write_text('[project]\nname = "mealie-mcp"\nversion = "2.4.0"\ndescription = "Mealie MCP Server"\n', encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "mealie-mcp"\nversion = "2.4.0"\ndescription = "Mealie MCP Server"\n', encoding="utf-8"
+    )
     if copy is None:
         return tmp_path, None
     path = tmp_path / "copy.json"
@@ -64,6 +74,20 @@ def test_known_damage_is_repaired(tmp_path: Path) -> None:
     assert "and an Agent2Agent" in text and "Manage your self-hosted Mealie" in text
     assert repair("Query the operator's records") == "Query your records"
     assert repair("the operator's laptop") == "the operator's laptop"  # a real operator stays
+    assert repair("Add to the operator's `Caddyfile`:") == "Add to your `Caddyfile`:"
+    assert repair("Add to the operator's client's config") == "Add to your client's config"
+
+
+@pytest.mark.spec("PIPE-PAGES-R095")
+def test_every_page_of_the_docs_is_repaired(tmp_path: Path) -> None:
+    from scripts.connector_opening import repair_tree
+
+    docs = tmp_path / "docs"
+    (docs / "deep").mkdir(parents=True)
+    (docs / "deep/a.md").write_text("Use the operator's own key.\n", encoding="utf-8")
+    (docs / "b.md").write_text("Nothing to fix.\n", encoding="utf-8")
+    assert repair_tree(docs) == 1
+    assert (docs / "deep/a.md").read_text(encoding="utf-8") == "Use your own key.\n"
 
 
 @pytest.mark.spec("PIPE-PAGES-R095")

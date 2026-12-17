@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parents[1]))
 from scripts.site_links import check_tree, main  # noqa: E402
 
-HEADER = '<header data-sx-header></header>'
+HEADER = "<header data-sx-header></header>"
 
 
 def _page(root: Path, rel: str, body: str, header: str = HEADER) -> None:
@@ -21,7 +21,11 @@ def _page(root: Path, rel: str, body: str, header: str = HEADER) -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R094")
 def test_a_clean_tree_with_one_header_per_page_passes(tmp_path: Path) -> None:
-    _page(tmp_path, "index.html", '<a href="/connectors/">c</a><a href="/proj/#top-id">p</a><a href="https://example.org/x">x</a>')
+    _page(
+        tmp_path,
+        "index.html",
+        '<a href="/connectors/">c</a><a href="/proj/#top-id">p</a><a href="https://example.org/x">x</a>',
+    )
     _page(tmp_path, "connectors/index.html", '<a href="../">home</a><img src="/a.png">')
     _page(tmp_path, "proj/index.html", '<h2 id="top-id">t</h2>')
     (tmp_path / "a.png").write_bytes(b"x")

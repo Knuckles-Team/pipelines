@@ -145,7 +145,9 @@ def _sync_files(source: Path, content_root: Path, repository: Path, *, mode: Lit
     """Write or compare every theme file and describe each divergence."""
     mismatches: list[str] = []
     icons = sorted((source / SHELL_ICONS).glob("*"))
-    generated = THEME_FILES + tuple(ThemeFile(f"{SHELL_ICONS}/{icon.name}", f"assets/shell/icons/{icon.name}") for icon in icons)
+    generated = THEME_FILES + tuple(
+        ThemeFile(f"{SHELL_ICONS}/{icon.name}", f"assets/shell/icons/{icon.name}") for icon in icons
+    )
     for item in generated:
         source_file = source / item.source
         if not source_file.is_file():

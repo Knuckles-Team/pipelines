@@ -481,7 +481,7 @@ def template_source() -> str:
     template itself holds no colour literal.
     """
     from ..pages_tokens import explorer_theme_css
-    from ..site_shell import SHELL_DIR, footer_html, header_html, load_shell
+    from ..site_shell import SHELL_DIR, header_html, load_shell
 
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
     notice = html.escape((HERE / "assets/Inter-LICENSE.txt").read_text()).replace("--", "-&#45;")

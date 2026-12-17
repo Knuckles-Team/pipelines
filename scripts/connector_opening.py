@@ -15,13 +15,17 @@ import sys
 import tomllib
 from pathlib import Path
 
-BADGE = re.compile(r"^\s*!\[[^\]]*\]\(\s*https?://(?:img\.shields\.io|badge\.mcpx\.dev|github\.com/[^)]*/badge\.svg)[^)]*\)\s*$")
+BADGE = re.compile(
+    r"^\s*!\[[^\]]*\]\(\s*https?://(?:img\.shields\.io|badge\.mcpx\.dev|github\.com/[^)]*/badge\.svg)[^)]*\)\s*$"
+)
 VERSION_LINE = re.compile(r"^\s*\*?Version:\s*[\w.\-+]+\*?\s*$", re.IGNORECASE)
 # prose damaged by an earlier machine rewrite: the word and the phrase it should have been
 REPAIRS = (
     (re.compile(r"\ban by default\b"), "an"),
     (re.compile(r"\bthe operator's self-hosted\b"), "your self-hosted"),
     (re.compile(r"\b(Manage|Query|Search|Browse|Control|Monitor) the operator's\b"), r"\1 your"),
+    # a possessive that only the reader can own: their file, client, URL, own things
+    (re.compile(r"\bthe operator's (?=`|own\b|self-hosted\b|client's\b|transport\b|instance\b)"), "your "),
 )
 FILLER = re.compile(r"^\s*This repository is actively maintained.*$", re.IGNORECASE)
 
@@ -56,13 +60,28 @@ def rewrite(index_text: str, name: str, package: str, entry: dict | None, summar
     lines = index_text.splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
     body_from = next((i for i, line in enumerate(lines) if i > (start or -1) and line.startswith("## ")), len(lines))
-    kept = [line for line in lines[body_from:] if not (FILLER.match(line) or BADGE.match(line) or VERSION_LINE.match(line))]
+    kept = [
+        line for line in lines[body_from:] if not (FILLER.match(line) or BADGE.match(line) or VERSION_LINE.match(line))
+    ]
     head = [line for line in lines[: start if start is not None else 0]]
     return repair("\n".join(head + opening(name, package, entry, summary).splitlines() + [""] + kept)).rstrip() + "\n"
 
 
+def repair_tree(docs: Path) -> int:
+    """Repair the known damage in every page of the documentation; returns the number of pages changed."""
+    changed = 0
+    for page in sorted(docs.rglob("*.md")):
+        text = page.read_text(encoding="utf-8")
+        fixed = repair(text)
+        if fixed != text:
+            page.write_text(fixed, encoding="utf-8")
+            changed += 1
+    return changed
+
+
 def apply(docs: Path, *, copy_path: Path | None, pyproject: Path, repo: str) -> bool:
     """Rewrite ``docs/index.md`` in place. Returns False when there is nothing to rewrite."""
+    repair_tree(docs)
     index = docs / "index.md"
     if not index.is_file():
         return False
@@ -72,9 +91,14 @@ def apply(docs: Path, *, copy_path: Path | None, pyproject: Path, repo: str) -> 
     if copy_path and copy_path.is_file():
         entries = {e["repo"]: e for e in json.loads(copy_path.read_text(encoding="utf-8"))}
     entry = entries.get(repo)
-    first = next((l[2:].strip() for l in index.read_text(encoding="utf-8").splitlines() if l.startswith("# ")), package)
+    first = next(
+        (ln[2:].strip() for ln in index.read_text(encoding="utf-8").splitlines() if ln.startswith("# ")), package
+    )
     name = (entry or {}).get("name") or first
-    index.write_text(rewrite(index.read_text(encoding="utf-8"), name, package, entry, project.get("description", "")), encoding="utf-8")
+    index.write_text(
+        rewrite(index.read_text(encoding="utf-8"), name, package, entry, project.get("description", "")),
+        encoding="utf-8",
+    )
     return True
 
 

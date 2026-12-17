@@ -38,7 +38,9 @@ CONTENT_DIRS = ("docs", "pages", ".config", "specs")
 def tracked_copy(repo: Path, dest: Path) -> None:
     """The repository's tracked content and config, without touching the checkout."""
     dest.mkdir(parents=True)
-    archive = subprocess.run(["git", "-C", str(repo), "archive", "HEAD", "mkdocs.yml", *CONTENT_DIRS], capture_output=True)
+    archive = subprocess.run(
+        ["git", "-C", str(repo), "archive", "HEAD", "mkdocs.yml", *CONTENT_DIRS], capture_output=True
+    )
     if archive.returncode != 0:
         archive = subprocess.run(["git", "-C", str(repo), "archive", "HEAD"], capture_output=True, check=True)
     subprocess.run(["tar", "x", "-C", str(dest)], input=archive.stdout, check=True)
@@ -66,7 +68,9 @@ def build_site(slug: str, repo: Path, out: Path, tokens_css: str, origin: str, w
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hub", type=Path, required=True, help="the front-site repository checkout")
-    parser.add_argument("--site", action="append", default=[], metavar="SLUG=PATH", help="a documentation site repository")
+    parser.add_argument(
+        "--site", action="append", default=[], metavar="SLUG=PATH", help="a documentation site repository"
+    )
     parser.add_argument("--canopy", type=Path, help="a built Canopy directory, published at /architecture/")
     parser.add_argument("--use-cases", type=Path, help="the use-case site directory, published at /use-cases/")
     parser.add_argument("--out", type=Path, default=Path(tempfile.gettempdir()) / "site-preview")

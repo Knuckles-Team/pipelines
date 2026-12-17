@@ -392,7 +392,9 @@ def test_theme_link_bypasses_instant_navigation() -> None:
     """The explorer is a standalone page; instant navigation would swap in its body without its styles."""
     from scripts.site_shell import load_shell, nav_html
 
-    link = next(part for part in nav_html(load_shell(), None, "/assets/shell/").split("<a ") if "/architecture/" in part)
+    link = next(
+        part for part in nav_html(load_shell(), None, "/assets/shell/").split("<a ") if "/architecture/" in part
+    )
     assert 'target="_self"' in link
 
 
@@ -853,7 +855,10 @@ def test_the_map_fills_the_viewport_with_full_screen_and_panel_toggle() -> None:
     """PIPE-PAGES-R042.5: no page width cap, the map fills the viewport height, wide overview."""
     html = (ROOT / "scripts/architecture_explorer/template.html").read_text()
     assert "max-width:1880px" not in html
-    assert ".app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));" in html
+    assert (
+        ".app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));"
+        in html
+    )
     assert "calc(100vh - 150px)" not in html
     assert 'id="zfull"' in html and "requestFullscreen" in html and ".canvas:fullscreen" in html
     assert 'id="zpanel"' in html and "main.work.nopanel" in html
@@ -1284,7 +1289,7 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
     html = page.read_text()
     # PIPE-PAGES-R093: the shared header is the only title; the strip sits under the map.
     head = html[html.index("<header") : html.index("</header>")]
-    assert 'data-sx-header' in head and "<h1>" not in head and 'class="top"' not in html
+    assert "data-sx-header" in head and "<h1>" not in head and 'class="top"' not in html
     strip = html[html.index('id="agent-strip"') : html.index("</script>", html.index('id="agent-strip"'))]
     assert f'href="{_GUIDE}"' in strip and "at least every 30 minutes" in strip
     assert strip.rindex("<details") > strip.index("at least every 30 minutes")

@@ -60,10 +60,14 @@ def test_the_header_tolerates_an_unavailable_registry() -> None:
 
 @pytest.mark.spec("PIPE-PAGES-R090")
 def test_footer_and_drawer_carry_the_site_links() -> None:
-    footer = footer_html(SHELL, repo="https://github.com/Knuckles-Team/x", extra_links=[("This project in Canopy", "/architecture/#sdk")])
+    footer = footer_html(
+        SHELL, repo="https://github.com/Knuckles-Team/x", extra_links=[("This project in Canopy", "/architecture/#sdk")]
+    )
     assert footer.count("<footer") == 1 and "/contribute/" in footer and "/architecture/#sdk" in footer
     assert "Source of this site" in footer
-    assert "Ecosystem home" in drawer_links(SHELL, "/assets/shell/") and "Understory" in drawer_links(SHELL, "/assets/shell/")
+    assert "Ecosystem home" in drawer_links(SHELL, "/assets/shell/") and "Understory" in drawer_links(
+        SHELL, "/assets/shell/"
+    )
 
 
 @pytest.mark.spec("PIPE-PAGES-R092")
@@ -71,9 +75,18 @@ def test_every_project_has_an_icon_and_the_family_is_complete() -> None:
     for project in SHELL["projects"]:
         assert (SHELL_DIR / "icons" / f"{project['slug']}.png").read_bytes().startswith(b"\x89PNG")
     brands = THEME / "assets/brands"
-    for slug in ("understory", "arbora-city", "autoversioner", "pipelines", "universal-skills", "skill-graphs", "repository-manager", "connector"):
+    for slug in (
+        "understory",
+        "arbora-city",
+        "autoversioner",
+        "pipelines",
+        "universal-skills",
+        "skill-graphs",
+        "repository-manager",
+        "connector",
+    ):
         svg = (brands / f"{slug}-logo-v1.svg").read_text(encoding="utf-8")
-        assert 'viewBox="-10 -10 276 276"' in svg and "<title" in svg and "fill=\"#" not in svg.split("<defs>")[0]
+        assert 'viewBox="-10 -10 276 276"' in svg and "<title" in svg and 'fill="#' not in svg.split("<defs>")[0]
         assert (brands / f"{slug}-logo-v1.png").read_bytes().startswith(b"\x89PNG")
     glyphs = sorted(p.name for p in (SHELL_DIR / "icons").glob("connector-*.svg"))
     assert len(glyphs) == 9 and (SHELL_DIR / "icons/connector.svg").is_file()

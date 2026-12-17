@@ -79,7 +79,7 @@ def projects_menu(shell: dict, current: str | None, assets: str) -> str:
             out.append(
                 f'<li><a href="{_e(project_href(shell, project))}"{cur} target="_self">'
                 f'<img src="{_e(icon_src(assets, project["slug"]))}" alt="" width="28" height="28" loading="lazy">'
-                f'<span><b>{_e(project["name"])}</b><small>{_e(project["purpose"])}</small></span></a></li>'
+                f"<span><b>{_e(project['name'])}</b><small>{_e(project['purpose'])}</small></span></a></li>"
             )
         out.append("</ul></div>")
     return "".join(out)
@@ -98,7 +98,9 @@ def nav_html(shell: dict, current: str | None, assets: str, section: str | None 
             continue
         hidden = ' hidden data-sx-needs="video"' if item.get("needs") == "video" else ""
         cur = ' aria-current="page"' if item["id"] == section else ""
-        parts.append(f'<a class="sx-link" href="{_e(item["href"])}" target="_self"{cur}{hidden}>{_e(item["label"])}</a>')
+        parts.append(
+            f'<a class="sx-link" href="{_e(item["href"])}" target="_self"{cur}{hidden}>{_e(item["label"])}</a>'
+        )
     return "".join(parts)
 
 
@@ -125,7 +127,9 @@ def brand_html(shell: dict, assets: str) -> str:
     )
 
 
-def project_html(shell: dict, current: str | None, assets: str, *, name: str | None = None, href: str | None = None) -> str:
+def project_html(
+    shell: dict, current: str | None, assets: str, *, name: str | None = None, href: str | None = None
+) -> str:
     """The current project: its icon and name, linked to its own home page."""
     project = find_project(shell, current) if current else None
     if project is None and not name:
@@ -147,7 +151,9 @@ def theme_button() -> str:
 def repo_link(url: str | None) -> str:
     if not url:
         return ""
-    return f'<a class="sx-btn" href="{_e(url)}" aria-label="Source repository" title="Source repository">{_GITHUB_SVG}</a>'
+    return (
+        f'<a class="sx-btn" href="{_e(url)}" aria-label="Source repository" title="Source repository">{_GITHUB_SVG}</a>'
+    )
 
 
 def static_search() -> str:
@@ -187,14 +193,16 @@ def footer_html(shell: dict, *, repo: str | None = None, extra_links: list[tuple
     """The one footer: what this is, where to go, where to help."""
     cols = []
     for column in shell["footer"]:
-        links = "".join(f'<li><a href="{_e(link["href"])}" target="_self">{_e(link["label"])}</a></li>' for link in column["links"])
-        cols.append(f"<div><p class=\"sx-group__title\">{_e(column['title'])}</p><ul>{links}</ul></div>")
+        links = "".join(
+            f'<li><a href="{_e(link["href"])}" target="_self">{_e(link["label"])}</a></li>' for link in column["links"]
+        )
+        cols.append(f'<div><p class="sx-group__title">{_e(column["title"])}</p><ul>{links}</ul></div>')
     source = f'<li><a href="{_e(repo)}">Source of this site</a></li>' if repo else ""
     source += "".join(f'<li><a href="{_e(href)}">{_e(label)}</a></li>' for label, href in extra_links or [])
     return (
         '<footer class="sx-footer"><div class="sx-footer__inner">'
         f'<div class="sx-footer__about"><b>{_e(shell["origin_name"])}</b><p>{_e(shell["tagline"])}</p></div>'
-        f'{"".join(cols)}'
+        f"{''.join(cols)}"
         f'<div><p class="sx-group__title">This site</p><ul>{source}<li><a href="/" target="_self">Ecosystem home</a></li></ul></div>'
         "</div></footer>"
     )
@@ -247,7 +255,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dest", type=Path, help="directory that receives the shell assets")
     parser.add_argument("--no-tokens", action="store_true", help="skip the verified token download")
-    parser.add_argument("--tokens-only", action="store_true", help="write only tokens.css (the sync step owns the rest)")
+    parser.add_argument(
+        "--tokens-only", action="store_true", help="write only tokens.css (the sync step owns the rest)"
+    )
     args = parser.parse_args(argv)
     css = None if args.no_tokens else shell_tokens_css()
     if args.tokens_only:
