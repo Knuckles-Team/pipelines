@@ -13,7 +13,7 @@ import ast
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, cached_property
 
 from pipelines_hooks.code.state_machine_model import Machine
 
@@ -28,6 +28,11 @@ class Case:
     name: str
     ids: tuple[str, ...]
     body: str
+
+    @cached_property
+    def labels(self) -> tuple[str, ...]:
+        """The test name and every parametrize id in snake case."""
+        return tuple(snake(label) for label in (self.name, *self.ids))
 
 
 def snake(token: str) -> str:
@@ -76,7 +81,7 @@ def _rust_cases(source: str) -> list[Case]:
 def names_edge(case: Case, source: str, event: str) -> bool:
     """Whether the test name or one parametrize id holds both tokens."""
     wanted = (snake(source), snake(event))
-    return any(all(token in snake(label) for token in wanted) for label in (case.name, *case.ids))
+    return any(all(token in label for token in wanted) for label in case.labels)
 
 
 def is_refusal_test(case: Case, refusal: str | None) -> bool:
@@ -125,17 +130,22 @@ def product_helpers(test_files: Sequence[tuple[str, str]], table: str | None) ->
     """Rust helper functions that read the table constant and loop at least twice (states by events)."""
     if table is None:
         return []
-    found: list[str] = []
-    for path, source in test_files:
-        if not path.endswith(".rs"):
-            continue
-        matches = list(_RUST_FN.finditer(source))
-        ends = [m.start() for m in matches[1:]] + [len(source)]
-        for match, end in zip(matches, ends, strict=False):
-            body = source[match.end() : end]
-            if table in body and body.count("for ") >= 2:
-                found.append(match.group(1))
-    return found
+    return [
+        name
+        for path, source in test_files
+        if path.endswith(".rs") and table in source
+        for name, body in _looping_functions(source)
+        if table in body
+    ]
+
+
+@cache
+def _looping_functions(source: str) -> tuple[tuple[str, str], ...]:
+    """``(name, body)`` of every function of a Rust file that loops at least twice, read once for every machine."""
+    matches = list(_RUST_FN.finditer(source))
+    ends = [m.start() for m in matches[1:]] + [len(source)]
+    bodies = ((match.group(1), source[match.end() : end]) for match, end in zip(matches, ends, strict=False))
+    return tuple((name, body) for name, body in bodies if body.count("for ") >= 2)
 
 
 def body_names(case: Case, state: str, event: str) -> bool:
@@ -145,6 +155,8 @@ def body_names(case: Case, state: str, event: str) -> bool:
 
 def lists_edge(case: Case, source: str, event: str, target: str) -> bool:
     """A test body that lists the edge as a literal triple ``(From, Event, To)``, with paths or quotes."""
+    if not all(part in case.body for part in (source, event, target)):
+        return False
     token = r"""(?:\w+::)*["']?{}["']?"""
     parts = [token.format(re.escape(part)) for part in (source, event, target)]
     return re.search(r"\b" + r"\s*,\s*".join(parts) + r"\b", case.body) is not None
@@ -155,7 +167,9 @@ def loops_table(case: Case, table: str | None) -> bool:
 
     It runs every edge, so it binds each one without naming it.
     """
-    return table is not None and re.search(rf"\bfor\b[^\n{{]*\b{re.escape(table)}\b", case.body) is not None
+    if table is None or table not in case.body:
+        return False
+    return re.search(rf"\bfor\b[^\n{{]*\b{re.escape(table)}\b", case.body) is not None
 
 
 def iterates_product(case: Case, table: str | None) -> bool:
