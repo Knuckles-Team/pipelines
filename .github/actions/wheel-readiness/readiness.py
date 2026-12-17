@@ -50,6 +50,8 @@ SOURCE_BUILD_ENV = "READINESS_SOURCE_BUILDS"
 # PIPE-RELEASE-R019.2: a connector wheel names its source commit; any non-empty value requires it.
 SOURCE_COMMIT_ENV = "READINESS_REQUIRE_SOURCE_COMMIT"
 COMMIT_DIGEST = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+MAX_URL_LABEL = 32
+MAX_URL_LENGTH = 2048
 # PIPE-RELEASE-R019.4: the one declared connector identity; its module is the connector's own import package.
 CONNECTOR_GROUP = "scion_sdk.connector"
 
@@ -142,13 +144,39 @@ def declared_extras(message) -> list[str]:
     return list(dict.fromkeys(normalized))
 
 
+def project_urls(message) -> list[tuple[str, str]]:
+    """Every ``Project-URL`` of the METADATA as ``(label, url)``."""
+    return [
+        (label.strip(), url.strip())
+        for label, _, url in (value.partition(",") for value in message.get_all("Project-URL", []) if isinstance(value, str))
+    ]
+
+
+def validate_project_urls(message) -> None:
+    """Apply the rules PyPI applies to every Project-URL: a label of at most 32 characters and an http(s) URL with a host."""
+    for label, url in project_urls(message):
+        require(bool(label) and len(label) <= MAX_URL_LABEL, f"the Project-URL label {label!r} is empty or longer than {MAX_URL_LABEL} characters")
+        parts = urlsplit(url)
+        require(
+            len(url) <= MAX_URL_LENGTH and parts.scheme in ("http", "https") and bool(parts.netloc) and not any(c.isspace() for c in url),
+            f"the Project-URL {label!r} is not a valid http(s) URL: {url[:80]!r}",
+        )
+
+
 def source_commit(message) -> str:
-    """The one 40 or 64 lowercase hex digest the wheel's ``Commit`` Project-URL names."""
-    labelled = [value.partition(",")[::2] for value in message.get_all("Project-URL", []) if isinstance(value, str)]
-    commits = [rest.strip() for label, rest in labelled if label.strip().lower() == "commit"]
+    """The one 40 or 64 lowercase hex digest the wheel's ``Commit`` Project-URL (``<Source>/commit/<digest>``) names."""
+    urls = project_urls(message)
+    commits = [url for label, url in urls if label.lower() == "commit"]
+    sources = [url for label, url in urls if label.lower() == "source"]
     require(len(commits) == 1, "a connector wheel must carry exactly one Commit Project-URL")
-    require(bool(COMMIT_DIGEST.fullmatch(commits[0])), "the Commit Project-URL is not a 40 or 64 hex commit digest")
-    return commits[0]
+    require(len(sources) == 1, "a connector wheel must carry exactly one Source Project-URL")
+    repository, separator, digest = commits[0].rpartition("/commit/")
+    require(bool(separator) and repository == sources[0], "the Commit Project-URL is not <Source>/commit/<digest>")
+    require(bool(COMMIT_DIGEST.fullmatch(digest)), "the Commit Project-URL is not a 40 or 64 hex commit digest")
+    for label, url in urls:
+        if label.lower() == "tag":
+            require(url.startswith(f"{sources[0]}/releases/tag/"), "the Tag Project-URL is not <Source>/releases/tag/<tag>")
+    return digest
 
 
 def own_packages(entry_points: str) -> set[str]:
@@ -211,6 +239,7 @@ def metadata(path: Path, context: dict | None = None) -> dict:
         Version(context["environment"]["python_full_version"]) in SpecifierSet(message.get("Requires-Python", "")),
         "wheel does not support the readiness interpreter",
     )
+    validate_project_urls(message)
     if os.environ.get(SOURCE_COMMIT_ENV):
         source_commit(message)
         require_own_top_level(names, dist_info, entry_points)

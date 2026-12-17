@@ -72,7 +72,11 @@ def urls(root: Path) -> dict[str, str]:
 def test_the_stamp_names_the_head_commit_the_public_remote_and_the_tag(repo: Path) -> None:
     head = git(repo, "rev-parse", "HEAD")
     entries = run(repo, expect=head)
-    assert entries == {"Commit": head, "Source": "https://github.com/acme/demo-mcp", "Tag": "v1.2.3"}
+    assert entries == {
+        "Commit": f"https://github.com/acme/demo-mcp/commit/{head}",
+        "Source": "https://github.com/acme/demo-mcp",
+        "Tag": "https://github.com/acme/demo-mcp/releases/tag/v1.2.3",
+    }
     assert urls(repo) == entries
     # the stamp is a build-tree change only: HEAD does not move and nothing is staged
     assert git(repo, "rev-parse", "HEAD") == head and git(repo, "diff", "--cached", "--name-only") == ""
@@ -100,7 +104,7 @@ def test_the_releases_own_stamps_are_not_a_dirty_tree(repo: Path) -> None:
     (generated / "connector.shacl.ttl").write_text("@prefix : <x> .\n", encoding="utf-8")
     (repo / ".pipeline-contract").mkdir()
     (repo / ".pipeline-contract" / "marker").write_text("x", encoding="utf-8")
-    assert run(repo, tag="v1.2.4")["Tag"] == "v1.2.4"
+    assert run(repo, tag="v1.2.4")["Tag"] == "https://github.com/acme/demo-mcp/releases/tag/v1.2.4"
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.1")
@@ -217,7 +221,12 @@ def test_the_built_wheel_carries_the_three_entries_the_consumer_reads(
     with zipfile.ZipFile(wheel) as archive:
         metadata = archive.read("demo_mcp-1.2.3.dist-info/METADATA").decode()
     found = {label.strip().lower(): value.strip() for label, value in CONSUMER.findall(metadata)}
-    assert found == {"commit": head, "source": "https://github.com/acme/demo-mcp", "tag": "v1.2.3"}
+    assert found == {
+        "commit": f"https://github.com/acme/demo-mcp/commit/{head}",
+        "source": "https://github.com/acme/demo-mcp",
+        "tag": "https://github.com/acme/demo-mcp/releases/tag/v1.2.3",
+    }
+    readiness.validate_project_urls(email.parser.Parser().parsestr(metadata))
     assert readiness.source_commit(email.parser.Parser().parsestr(metadata)) == head
 
 
@@ -226,9 +235,36 @@ def message(*urls: str):
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.2")
+def test_a_wheel_with_the_bare_digest_stamp_is_refused_by_the_index_rules(
+    repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first stamp wrote the bare digest and tag; the index answered "is not a valid url" for all releases."""
+    head = git(repo, "rev-parse", "HEAD")
+    pyproject = repo / "pyproject.toml"
+    pyproject.write_text(
+        pyproject.read_text(encoding="utf-8")
+        + f'\n[project.urls]\nCommit = "{head}"\nSource = "https://github.com/acme/demo-mcp"\nTag = "v1.2.3"\n',
+        encoding="utf-8",
+    )
+    wheel = build_wheel(repo, monkeypatch, tmp_path / "dist")
+    with zipfile.ZipFile(wheel) as archive:
+        metadata = archive.read("demo_mcp-1.2.3.dist-info/METADATA").decode()
+    with pytest.raises(ValueError, match="not a valid http"):
+        readiness.validate_project_urls(email.parser.Parser().parsestr(metadata))
+
+
+SRC = "https://github.com/acme/x"
+
+
+def wheel_stamp(digest: str) -> tuple[str, str]:
+    return f"Commit, {SRC}/commit/{digest}", f"Source, {SRC}"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.2")
 def test_readiness_accepts_a_wheel_with_one_valid_commit() -> None:
-    assert readiness.source_commit(message("Commit, " + "a" * 40, "Source, https://github.com/acme/x")) == "a" * 40
-    assert readiness.source_commit(message("commit, " + "b" * 64)) == "b" * 64
+    assert readiness.source_commit(message(*wheel_stamp("a" * 40))) == "a" * 40
+    assert readiness.source_commit(message(f"commit, {SRC}/commit/{'b' * 64}", f"source, {SRC}")) == "b" * 64
+    assert readiness.source_commit(message(*wheel_stamp("c" * 40), f"Tag, {SRC}/releases/tag/v1.0.0")) == "c" * 40
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.2")
@@ -236,17 +272,38 @@ def test_readiness_accepts_a_wheel_with_one_valid_commit() -> None:
     "entries",
     [
         (),
-        ("Source, https://github.com/acme/x",),
-        ("Commit, " + "A" * 40,),
-        ("Commit, " + "a" * 39,),
-        ("Commit, " + "a" * 41,),
-        ("Commit, main",),
-        ("Commit, " + "a" * 40, "Commit, " + "b" * 40),
+        (f"Source, {SRC}",),
+        (f"Commit, {SRC}/commit/{'a' * 40}",),
+        (f"Commit, {'a' * 40}", f"Source, {SRC}"),
+        (f"Commit, {SRC}/commit/{'A' * 40}", f"Source, {SRC}"),
+        (f"Commit, {SRC}/commit/{'a' * 39}", f"Source, {SRC}"),
+        (f"Commit, {SRC}/commit/{'a' * 41}", f"Source, {SRC}"),
+        (f"Commit, {SRC}/commit/main", f"Source, {SRC}"),
+        (f"Commit, https://github.com/acme/other/commit/{'a' * 40}", f"Source, {SRC}"),
+        (*wheel_stamp("a" * 40), f"Commit, {SRC}/commit/{'b' * 40}"),
+        (*wheel_stamp("a" * 40), "Tag, v1.0.0"),
     ],
 )
 def test_readiness_refuses_a_wheel_without_one_valid_commit(entries: tuple[str, ...]) -> None:
     with pytest.raises(ValueError):
         readiness.source_commit(message(*entries))
+
+
+@pytest.mark.spec("PIPE-RELEASE-R019.2")
+def test_every_project_url_follows_the_rules_the_index_applies() -> None:
+    readiness.validate_project_urls(message(*wheel_stamp("a" * 40), "Homepage, https://example.org/x"))
+    bad = [
+        f"Commit, {'a' * 40}",  # the bare digest the first stamp wrote: the index answers "is not a valid url"
+        "Tag, v1.2.3",
+        "Source, ftp://example.org/x",
+        "Source, https://",
+        "Source, not a url",
+        f"{'L' * 33}, https://example.org/x",
+        f"Docs, https://example.org/{'p' * 2100}",
+    ]
+    for entry in bad:
+        with pytest.raises(ValueError):
+            readiness.validate_project_urls(message(entry))
 
 
 def wheel_without_commit(tmp_path: Path) -> Path:
