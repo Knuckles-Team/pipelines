@@ -64,7 +64,14 @@ def row(
 
 ROWS = {
     "scion-sdk": [
-        row(f"{PREFIX}-R030", "SDK provides GraphQL introspection context helpers"),
+        # The family's spec declares its part (PIPE-PAGES-R063.5): R030 then sits alone on sdk.control
+        # while the undeclared sibling specs place on the repository's top part.
+        row(
+            f"{PREFIX}-R030",
+            "SDK provides GraphQL introspection context helpers",
+            part="sdk.control",
+            part_label="Connector Control",
+        ),
         row(f"{PREFIX}-R043", "SDK declares a source access contract", depends_on=[f"{PREFIX}-R030"]),
         row(f"{PREFIX}-R050", "SDK owns the one client", "VERIFIED"),
         row(f"{PREFIX}-R060", "SDK ships the client", "LANDED"),

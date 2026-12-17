@@ -593,24 +593,39 @@ _NEEDS_LAYOUT = pytest.mark.skipif(
 )
 _SEARCH_ROWS = {
     "scion-sdk": [
-        _row(
-            "SCION-CONNECTOR-CONTROL-R030",
-            "SDK provides GraphQL introspection context helpers for connector tools",
-            "scion-connector-control",
-            "scion-sdk",
-        ),
-        _row(
-            "SCION-CONNECTOR-CONTROL-R030.1",
-            "SDK owns the one GraphQL client for connectors",
-            "scion-connector-control",
-            "scion-sdk",
-        ),
-        _row(
-            "SCION-CONNECTOR-CONTROL-R043",
-            "SDK declares a source access contract for the engine client",
-            "scion-connector-control",
-            "scion-sdk",
-        ),
+        {
+            **_row(
+                "SCION-CONNECTOR-CONTROL-R030",
+                "SDK provides GraphQL introspection context helpers for connector tools",
+                "scion-connector-control",
+                "scion-sdk",
+            ),
+            # The family's spec declares its part; the row description carries the capability context
+            # the search reads from the page's own rows (PIPE-PAGES-R042.6).
+            "part": "sdk.control",
+            "part_label": "Connector Control",
+            "desc": "SDK provides GraphQL introspection context helpers for connector tools. The helpers resolve a named type through the connector's GraphQL client session.",
+        },
+        {
+            **_row(
+                "SCION-CONNECTOR-CONTROL-R030.1",
+                "SDK owns the one GraphQL client for connectors",
+                "scion-connector-control",
+                "scion-sdk",
+            ),
+            "part": "sdk.control",
+            "part_label": "Connector Control",
+        },
+        {
+            **_row(
+                "SCION-CONNECTOR-CONTROL-R043",
+                "SDK declares a source access contract for the engine client",
+                "scion-connector-control",
+                "scion-sdk",
+            ),
+            "part": "sdk.control",
+            "part_label": "Connector Control",
+        },
     ],
     "adguard-home-agent": [
         _row("CONN-ADGUARD-HOME-AGENT-R002", "Shared GraphQL client", "connector-identity", "adguard-home-agent")
@@ -646,16 +661,21 @@ def _payload(html: str) -> dict:
     return json.loads(html[start : html.index(";\n(function(){", start)].replace("<\\/", "</"))
 
 
-def _node_search(index: dict, queries: list[str]) -> list[list[dict]]:
-    """Run the page's own search module under node and return the hits for each query."""
+def _node_search(index: dict, queries: list[str], desc_of: dict | None = None) -> list[list[dict]]:
+    """Run the page's own search module under node and return the hits for each query.
+
+    ``desc_of`` optionally supplies each row's short description, exactly like the page does
+    (``ArchSearch.create(PAYLOAD.search, id=>DESC[id])``); without it the scorer sees no row text.
+    """
     import subprocess
 
     script = (
-        "const A=require('./search.cjs');const s=A.create(JSON.parse(process.argv[1]));"
-        "console.log(JSON.stringify(JSON.parse(process.argv[2]).map(q=>s.search(q))));"
+        "const A=require('./search.cjs');const D=JSON.parse(process.argv[2]);"
+        "const s=A.create(JSON.parse(process.argv[1]),id=>D[id]||'');"
+        "console.log(JSON.stringify(JSON.parse(process.argv[3]).map(q=>s.search(q))));"
     )
     out = subprocess.run(
-        ["node", "-e", script, json.dumps(index), json.dumps(queries)],
+        ["node", "-e", script, json.dumps(index), json.dumps(desc_of or {}), json.dumps(queries)],
         cwd=PKG,
         capture_output=True,
         text=True,
@@ -700,8 +720,18 @@ def test_search_index_carries_repository_aliases(monkeypatch, tmp_path: Path) ->
 @pytest.mark.spec("PIPE-PAGES-R042.2")
 @_NEEDS_LAYOUT
 def test_a_capability_search_ranks_the_owning_row_first(monkeypatch, tmp_path: Path) -> None:
-    index = _payload(_build_page(monkeypatch, tmp_path, _SEARCH_ROWS))["search"]
-    (hits,) = _node_search(index, ["GraphQL client"])
+    payload = _payload(_build_page(monkeypatch, tmp_path, _SEARCH_ROWS))
+    descs: dict[str, str] = {}
+
+    def collect(node: dict) -> None:
+        for spec in node["specs"]:
+            if spec.get("desc"):
+                descs[spec["id"]] = spec["desc"]
+        for child in node["children"]:
+            collect(child)
+
+    collect(payload["tree"])
+    (hits,) = _node_search(payload["search"], ["GraphQL client"], descs)
     ids = [h["id"] for h in hits]
     assert ids[0] == "SCION-CONNECTOR-CONTROL-R030.1"
     assert {"CONN-ADGUARD-HOME-AGENT-R002", "SCION-CONNECTOR-CONTROL-R030"} <= set(ids[:4])
@@ -1496,9 +1526,9 @@ def test_display_brands_survive_generation_without_renaming_repositories(monkeyp
     assert payload["tree"]["label"] == "Arbora Ecosystem"
     assert nodes["eg"]["label"] == "Medulla"
     assert "egserver" not in nodes
-    stem = {node["id"]: node for node in nodes["eg"]["children"]}["egserver"]
-    assert stem["label"] == "Medulla Stem"
-    assert {child["id"] for child in stem["children"]} >= {"egserver.bin", "egserver.dispatch", "egserver.wire"}
+    # The R063 cutover removed the static stem subtree: the Medulla Stem brand survives in the
+    # engine part's description, and the engine's children come from the medulla specs' Part: lines.
+    assert "Medulla Stem" in nodes["eg"]["description"]
     assert nodes["arbora"]["label"] == "Arbora"
     assert nodes["geniusbot"]["role"] == "Desktop GUI"
     assert nodes["au"]["role"] == "Agent Harness"
@@ -1525,8 +1555,15 @@ _AXIL_PARTS = {
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 def test_axil_parts_survive_generation_without_changing_rows_or_statuses(monkeypatch, tmp_path: Path) -> None:
+    # Placement comes from the specs' Part: lines only (PIPE-PAGES-R063.5): the rows' specs declare
+    # each desktop part, so the build creates them under the axil repository's top part (geniusbot).
+    part_of = {number: part for part, numbers in _AXIL_PARTS.items() for number in numbers}
     rows = [
-        {**_row(f"AXIL-CLIENT-R{number:03d}", "Requirement", "desktop-client", "axil"), "status": status}
+        {
+            **_row(f"AXIL-CLIENT-R{number:03d}", "Requirement", "desktop-client", "axil"),
+            "status": status,
+            "part": f"geniusbot.{part_of[number]}",
+        }
         for number, status in zip(range(1, 21), ("VERIFIED", "LANDED", "SPECIFIED", "RETIRED") * 5)
     ]
     payload = _payload(_build_page(monkeypatch, tmp_path, {"axil": rows}))
@@ -1782,6 +1819,19 @@ def test_ocean_browser_count_text_and_completion_tracks_never_overlap(
     import os
     import subprocess
 
+    destination = Path(os.environ.get("ARCHITECTURE_EVIDENCE_DIR", str(tmp_path))).resolve()
+    destination.mkdir(exist_ok=True, parents=True)
+    # Hosted capture already retained the original public payload with this exact renderer.
+    # Exercise its real default-card sizes, not only the smaller unit-test data fixture.
+    captured_page = destination / "index.html"
+    source = (
+        _with_document_mode_probe(captured_page.read_text())
+        if captured_page.is_file()
+        else _build_page(monkeypatch, tmp_path, _SEARCH_ROWS)
+    )
+    # The page's own tree names every part the build can draw: since the R063 cutover the child parts
+    # exist only in the built payload (declared from the specs' Part: lines), never in model.json, so
+    # the paint evidence must cover the real cards of the page under test.
     ids = []
 
     def visit(n):
@@ -1789,7 +1839,7 @@ def test_ocean_browser_count_text_and_completion_tracks_never_overlap(
         for child in n.get("children", []):
             visit(child)
 
-    visit(json.loads((PKG / "model.json").read_text()))
+    visit(_payload(source)["tree"])
     spy = """<script>
 window.__countPaint=[];window.__barPaint=[];window.__allPaint=[];
 const originalText=CanvasRenderingContext2D.prototype.fillText, originalRect=CanvasRenderingContext2D.prototype.fillRect, originalClear=CanvasRenderingContext2D.prototype.clearRect;
@@ -1849,16 +1899,6 @@ setTimeout(async()=>{
  document.body.append(result);
 },1600);
 </script>""".replace("IDS", json.dumps(ids))
-    destination = Path(os.environ.get("ARCHITECTURE_EVIDENCE_DIR", str(tmp_path))).resolve()
-    destination.mkdir(exist_ok=True, parents=True)
-    # Hosted capture already retained the original public payload with this exact renderer.
-    # Exercise its real default-card sizes, not only the smaller unit-test data fixture.
-    captured_page = destination / "index.html"
-    source = (
-        _with_document_mode_probe(captured_page.read_text())
-        if captured_page.is_file()
-        else _build_page(monkeypatch, tmp_path, _SEARCH_ROWS)
-    )
     source_kind = (
         "Original captured public payload with candidate renderer"
         if captured_page.is_file()
