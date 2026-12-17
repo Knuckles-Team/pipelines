@@ -6,9 +6,11 @@ A connector release is recorded from the wheel alone, so the wheel must say whic
 Before the build, this command writes three entries into the ``[project.urls]`` table of the build
 tree's ``pyproject.toml`` (the same build-tree stamp as ``version set``; nothing is committed):
 
-* ``Commit``: the 40 or 64 lowercase hex digest of ``HEAD``;
+PyPI refuses a Project-URL whose value is not an http(s) URL, so every value is one:
+
+* ``Commit``: ``<Source>/commit/<digest>`` with the 40 or 64 lowercase hex digest of ``HEAD``;
 * ``Source``: the public repository URL (``https://github.com/<owner>/<repo>``) of the configured remote;
-* ``Tag``: the release tag (``v<version>`` unless given).
+* ``Tag``: ``<Source>/releases/tag/<tag>`` with the release tag (``v<version>`` unless given).
 
 It refuses (exit 2, ``CANNOT RUN``) when ``HEAD`` is unknown or differs from ``--expect``, when the tree
 differs from ``HEAD`` beyond the release's own stamps (the ``version`` line, the three entries, the generated
@@ -200,7 +202,7 @@ def stamp_source(
     source = public_source_url(result.stdout)
     if not is_public(source):
         raise CannotRun(f"{source} is not a public repository")
-    entries = {"Commit": head, "Source": source, "Tag": tag}
+    entries = {"Commit": f"{source}/commit/{head}", "Source": source, "Tag": f"{source}/releases/tag/{tag}"}
     stamped = _with_entries(text, entries)
     urls = _project(stamped)["project"].get("urls", {})
     if any(urls.get(key) != value for key, value in entries.items()):
