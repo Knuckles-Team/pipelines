@@ -110,3 +110,38 @@ def test_the_connector_pipeline_turns_the_opening_on() -> None:
     assert "connector_opening_enabled: true" in text
     pages = (ROOT / ".github/workflows/pages_pipeline.yml").read_text(encoding="utf-8")
     assert "scripts/connector_opening.py" in pages and "Knuckles-Team/knuckles-team.github.io" in pages
+
+
+DESIGNED = "\n".join(
+    ["# Mealie", "", "Pages | Canopy | Organization", "", "Browse recipes.", ""]
+    + [
+        f"{h}\n\nText.\n"
+        for h in (
+            "## What you can ask",
+            "## Use it through Arbora",
+            "## Example",
+            "## Tools by purpose",
+            "## Settings",
+            "## Development",
+            "## License",
+        )
+    ]
+)
+
+
+@pytest.mark.spec("PIPE-PAGES-R095")
+def test_a_designed_readme_is_the_page_home_verbatim() -> None:
+    from scripts.connector_opening import rewrite
+
+    assert rewrite(DESIGNED, "Mealie", "mealie-mcp", None, "") == DESIGNED.rstrip() + "\n"
+
+
+@pytest.mark.spec("PIPE-PAGES-R095")
+def test_a_designed_readme_with_a_missing_heading_or_many_badges_is_refused() -> None:
+    from scripts.connector_opening import rewrite
+
+    with pytest.raises(SystemExit, match="CONNECTOR_HOME_INVALID.*Settings"):
+        rewrite(DESIGNED.replace("## Settings", "## Config"), "Mealie", "mealie-mcp", None, "")
+    badges = "\n".join(f"[![b{i}](https://img.shields.io/x{i})](u)" for i in range(4))
+    with pytest.raises(SystemExit, match="4 badges"):
+        rewrite(DESIGNED.replace("Browse recipes.", badges), "Mealie", "mealie-mcp", None, "")

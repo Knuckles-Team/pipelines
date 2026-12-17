@@ -68,8 +68,51 @@ def opening(name: str, package: str, entry: dict | None, summary: str) -> str:
     return "\n".join(lines)
 
 
+DESIGNED_HEADINGS = (
+    "## What you can ask",
+    "## Use it through Arbora",
+    "## Example",
+    "## Tools by purpose",
+    "## Settings",
+    "## Development",
+    "## License",
+)
+MAX_BADGES = 3
+
+
+def is_designed(index_text: str) -> bool:
+    """True when the readme already is the designed page home (it opens with the heading below the sentence)."""
+    return any(line.strip() == DESIGNED_HEADINGS[0] for line in index_text.splitlines())
+
+
+def designed_problems(index_text: str) -> list[str]:
+    """What a designed home lacks: each heading in order, and no more than three badges."""
+    lines = [line.strip() for line in index_text.splitlines()]
+    problems = []
+    cursor = -1
+    for heading in DESIGNED_HEADINGS:
+        found = next((i for i in range(cursor + 1, len(lines)) if lines[i] == heading), None)
+        if found is None:
+            problems.append(f"missing or out of order: {heading}")
+        else:
+            cursor = found
+    badges = sum(1 for line in lines for _ in re.finditer(r"!\[[^\]]*\]\([^)]*\)\]?", line) if "img.shields.io" in line)
+    if badges > MAX_BADGES:
+        problems.append(f"{badges} badges; at most {MAX_BADGES} (version, licence, CI)")
+    return problems
+
+
 def rewrite(index_text: str, name: str, package: str, entry: dict | None, summary: str) -> str:
-    """Replace the heading, badges and version line with the opening; keep every section after it."""
+    """Replace the heading, badges and version line with the opening; keep every section after it.
+
+    A readme that already is the designed home (one source for the readme and the page) is kept verbatim,
+    after the known damage is repaired, and refused when its headings or badge row are wrong.
+    """
+    if is_designed(index_text):
+        problems = designed_problems(index_text)
+        if problems:
+            raise SystemExit("CONNECTOR_HOME_INVALID: " + "; ".join(problems))
+        return repair(index_text).rstrip() + "\n"
     lines = index_text.splitlines()
     start = next((i for i, line in enumerate(lines) if line.startswith("# ")), None)
     body_from = next((i for i, line in enumerate(lines) if i > (start or -1) and line.startswith("## ")), len(lines))
