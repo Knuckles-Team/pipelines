@@ -75,6 +75,7 @@ KEPT = {
     "packaging-roles",
     "release-phases",
     "npm-tag-version",
+    "release-packages",
     "harness-bundles-untracked",
     "upgrade-test",
     "consumer-gate",

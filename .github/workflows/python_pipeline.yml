@@ -249,12 +249,45 @@ jobs:
             mcp-first-try-digest.json
           if-no-files-found: error
 
+  # PIPE-RELEASE-R019.5: the packages this repository publishes, in the declared order. A repository that
+  # declares none publishes its own package alone.
+  packages:
+    runs-on: self-hosted
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.resolve.outputs.list }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Resolve the declared packages
+        id: resolve
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet uv
+          list="$(uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-hook release-packages --root .)"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
+  # One matrix entry per declared package, one at a time, in the declared order: a failed package stops the
+  # packages after it, and a package waits until each earlier one is served by the index.
   publish-pypi:
-    needs: [harness-bundles, upgrade-test, consumer-gate, candidate-sandbox, first-try]
+    needs: [packages, harness-bundles, upgrade-test, consumer-gate, candidate-sandbox, first-try]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: self-hosted
     permissions:
       contents: write
+    strategy:
+      fail-fast: true
+      max-parallel: 1
+      matrix:
+        package: ${{ fromJSON(needs.packages.outputs.list) }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -300,7 +333,7 @@ jobs:
       # PIPE-RELEASE-R018: the tag carries the version. Main's pyproject lags until the sync
       # pull request merges, so the build workspace takes the tag's version before anything reads it.
       - name: Stamp the tag version
-        if: inputs.stamp-version-from-tag && (startsWith(github.ref, 'refs/tags/v') || inputs.release-tag != '')
+        if: matrix.package.root && inputs.stamp-version-from-tag && (startsWith(github.ref, 'refs/tags/v') || inputs.release-tag != '')
         env:
           REF_NAME: ${{ inputs.release-tag || github.ref_name }}
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
@@ -321,10 +354,11 @@ jobs:
           PIPELINES_SHA: ${{ job.workflow_sha }}
           SOURCE_SHA: ${{ github.sha }}
           RELEASE_TAG: ${{ inputs.release-tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+          PACKAGE_DIRECTORY: ${{ matrix.package.directory }}
         run: |
           set -euo pipefail
           python3 -m pip install --quiet uv
-          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector stamp-source --root . --expect "$SOURCE_SHA" --tag "$RELEASE_TAG"
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector stamp-source --root "$PACKAGE_DIRECTORY" --expect "$SOURCE_SHA" --tag "$RELEASE_TAG"
 
       # PIPE-RELEASE-R002: refuse a stale-version tag, a bumpversion mismatch or an
       # already-published version before any build time is spent. A version a maintainer
@@ -333,7 +367,9 @@ jobs:
         id: version
         uses: ./.pipeline-contract/.github/actions/verify-release-version
         with:
-          ref: ${{ inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '' }}
+          root: ${{ matrix.package.directory }}
+          ref: ${{ !matrix.package.root && 'refs/heads/declared-package' || (inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '') }}
+          skip-published: ${{ !matrix.package.root }}
 
       - name: Setup Node.js
         if: steps.version.outputs.published != 'true' && (inputs.web-assets && hashFiles('package.json') != '')
@@ -369,7 +405,7 @@ jobs:
 
       # A connector served by the SDK ships no legacy ontology mapping; it has nothing to generate.
       - name: Generate the connector ontology artifacts
-        if: steps.version.outputs.published != 'true' && inputs.connector && hashFiles('*/ontology/mappings/source.yaml') != ''
+        if: steps.version.outputs.published != 'true' && matrix.package.root && inputs.connector && hashFiles('*/ontology/mappings/source.yaml') != ''
         env:
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
           PIPELINES_SHA: ${{ job.workflow_sha }}
@@ -393,6 +429,19 @@ jobs:
           name: candidate-digests
           path: candidate
 
+      # PIPE-RELEASE-R019.5: the declared order holds even if the runner picks another matrix order, because a
+      # package builds only once every package declared before it is served by the index.
+      - name: Wait for the packages declared before this one
+        if: steps.version.outputs.published != 'true'
+        env:
+          AFTER: ${{ toJSON(matrix.package.after) }}
+        run: |
+          set -euo pipefail
+          python3 -I -c 'import json, os; [print(n, v) for n, v in json.loads(os.environ["AFTER"])]' |
+            while read -r name version; do
+              python3 -I .pipeline-contract/scripts/wait_for_pypi_version.py "$name" "$version"
+            done
+
       - name: Build, publish and release
         if: steps.version.outputs.published != 'true'
         uses: ./.pipeline-contract/.github/actions/publish-python-package
@@ -403,5 +452,7 @@ jobs:
           runtime-profiles: ${{ inputs.runtime-profiles }}
           role-contract: ${{ inputs.role-contract }}
           release-digests: ${{ inputs.connector && 'release-digests.json' || '' }}
-          require-source-commit: ${{ inputs.connector }}
+          require-source-commit: ${{ inputs.connector && matrix.package.root }}
+          directory: ${{ matrix.package.directory }}
+          create-release: ${{ matrix.package.root }}
           release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}

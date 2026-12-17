@@ -45,6 +45,17 @@ inputs:
       and its transcript digest). Empty attaches none.
     required: false
     default: ''
+  directory:
+    description: >-
+      Directory of the package to build, relative to the repository root (PIPE-RELEASE-R019.5). The default
+      builds the repository's own package; a declared package in a subdirectory is built, checked and
+      published by the same steps.
+    required: false
+    default: '.'
+  create-release:
+    description: Create the GitHub release of the tag. Only the repository's own package does.
+    required: false
+    default: 'true'
 runs:
   using: composite
   steps:
@@ -70,9 +81,16 @@ runs:
       with:
         phase: before
 
+    - name: Read the package name
+      id: package_name
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
+
     - name: Build package
       id: build_package
       shell: bash
+      working-directory: ${{ inputs.directory }}
       run: |
         echo "Creating virtual environment"
         # Release builds run on the environment version (reference/gate-standard.md
@@ -112,10 +130,13 @@ runs:
       with:
         runtime-profiles: ${{ inputs.runtime-profiles }}
         require-source-commit: ${{ inputs.require-source-commit }}
+        working-directory: ${{ inputs.directory }}
+        artifact-name: release-readiness-${{ steps.package_name.outputs.name }}
 
     - name: Prove opt-in packaging role closure
       if: inputs.role-contract != ''
       shell: bash
+      working-directory: ${{ inputs.directory }}
       env:
         ROLE_CONTRACT: ${{ inputs.role-contract }}
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
@@ -133,7 +154,7 @@ runs:
           --wheel "$wheel" \
           --wheel-sha256 "$wheel_sha256" \
           --receipt release-readiness.json \
-          --readiness-checker .pipeline-contract/.github/actions/wheel-readiness/readiness.py \
+          --readiness-checker "$GITHUB_WORKSPACE"/.pipeline-contract/.github/actions/wheel-readiness/readiness.py \
           --runtime-profiles "$RUNTIME_PROFILES"
 
     # PIPE-RELEASE-R008: the wheel and the source distribution publish together.
@@ -141,6 +162,7 @@ runs:
     # wheel guard, and the source phase proves it by an isolated wheel rebuild.
     - name: Build source distribution
       shell: bash
+      working-directory: ${{ inputs.directory }}
       run: |
         rm -rf dist-sdist
         uv build --sdist --no-create-gitignore --out-dir dist-sdist
@@ -153,16 +175,17 @@ runs:
         runtime-profiles: ${{ inputs.runtime-profiles }}
         require-source-commit: ${{ inputs.require-source-commit }}
         receipt: sdist-readiness.json
-        artifact-name: release-readiness-sdist
+        working-directory: ${{ inputs.directory }}
+        artifact-name: release-readiness-sdist-${{ steps.package_name.outputs.name }}
 
     - name: Upload Artifact
       id: upload_artifact
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
-        name: ${{ github.event.repository.name }}-${{ env.BUILD_VERSION }}
+        name: ${{ github.event.repository.name }}-${{ steps.package_name.outputs.name }}-${{ env.BUILD_VERSION }}
         path: |
-          dist/*.whl
-          dist-sdist/*.tar.gz
+          ${{ inputs.directory }}/dist/*.whl
+          ${{ inputs.directory }}/dist-sdist/*.tar.gz
         if-no-files-found: error
 
     - name: Verify the artifacts match the candidate digests
@@ -179,6 +202,7 @@ runs:
     - name: Compute the release digests
       if: inputs.release-digests != ''
       shell: bash
+      working-directory: ${{ inputs.directory }}
       env:
         RELEASE_DIGESTS: ${{ inputs.release-digests }}
       run: |
@@ -204,8 +228,9 @@ runs:
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
         READINESS_REQUIRE_SOURCE_COMMIT: ${{ inputs.require-source-commit == 'true' && '1' || '' }}
       shell: bash
+      working-directory: ${{ inputs.directory }}
       run: |
-        "$READINESS_PYTHON" -I .pipeline-contract/.github/actions/wheel-readiness/readiness.py verify --release-version "$BUILD_VERSION"
+        "$READINESS_PYTHON" -I "$GITHUB_WORKSPACE"/.pipeline-contract/.github/actions/wheel-readiness/readiness.py verify --release-version "$BUILD_VERSION"
         sdists=(dist-sdist/*-"$BUILD_VERSION".tar.gz)
         [ "${#sdists[@]}" -eq 1 ] && [ -f "${sdists[0]}" ] || { echo "the source distribution does not carry release $BUILD_VERSION" >&2; exit 1; }
         .venv/bin/twine upload --config-file /dev/null --repository-url https://upload.pypi.org/legacy/ dist/*.whl dist-sdist/*.tar.gz --verbose -u "__token__" -p "${{ inputs.pypi-token }}"
@@ -214,6 +239,7 @@ runs:
     # PyPI serves this exact version with the wheel and sdist this run built.
     - name: Verify the PyPI release
       shell: bash
+      working-directory: ${{ inputs.directory }}
       run: |
         set -euo pipefail
         name="$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')"
@@ -236,6 +262,7 @@ runs:
     - name: Read the package name
       id: package
       shell: bash
+      working-directory: ${{ inputs.directory }}
       run: echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
 
     - name: Wait for the simple index
@@ -245,6 +272,7 @@ runs:
         version: ${{ env.BUILD_VERSION }}
 
     - name: Create Release
+      if: inputs.create-release == 'true'
       uses: ./.pipeline-contract/.github/actions/create-version-release
       with:
         github-token: ${{ inputs.github-token }}

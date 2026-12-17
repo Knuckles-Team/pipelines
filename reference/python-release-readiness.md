@@ -151,6 +151,23 @@ An exclude map in the script names each skipped repository and its reason.
    re-tag. Anything published: cut the next patch; PyPI never accepts a version
    twice.
 
+### Several packages in one repository
+
+A repository that publishes more than one distribution declares them in its root `pyproject.toml`
+(PIPE-RELEASE-R019.5):
+
+```toml
+[tool.pipelines]
+release-packages = ["frappe_app", "."]
+```
+
+Each entry is a directory, relative to the repository root, holding a `pyproject.toml`; `"."` is the repository's
+own package, the one the release tag names. The list is the publish order: a package that requires another declared
+package comes after it, or `pipelines-hook release-packages` refuses (`PACKAGES_ORDER`). Without the key the
+repository publishes `"."` alone. Every declared package is built, checked, stamped and published by the same steps,
+one at a time. A declared package that is not the repository's own publishes its committed version, is skipped when
+that version is already on the index, and creates no GitHub release.
+
 ### Local release
 
 A maintainer may build and publish a release on its own hosts (PIPE-RELEASE-R029.2).

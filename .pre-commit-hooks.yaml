@@ -643,6 +643,13 @@
   pass_filenames: false
   always_run: true
   stages: [manual]
+- id: release-packages
+  name: Release packages - the declared package directories exist, are distinct and are listed in dependency order
+  entry: pipelines-hook release-packages
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
 - id: packaging-roles
   name: Packaging role/extra closure (explicit contract and evidence paths)
   entry: pipelines-hook packaging-roles

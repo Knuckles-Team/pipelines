@@ -162,6 +162,7 @@ commit).
 - [ ] T147 [US1] PIPE-RELEASE-R019.2 Wheel readiness fails a connector wheel without a valid Commit entry.
 - [ ] T148 [US1] PIPE-RELEASE-R019.3 One script stamps every connector release.
 - [ ] T149 [US1] PIPE-RELEASE-R019.4 A connector wheel installs only its own package.
+- [ ] T152 [US1] PIPE-RELEASE-R019.5 One repository publishes every package it declares, in the declared order.
 - [ ] T075 PIPE-RELEASE-R020 A release ships one delivered spec bundle.
 - [ ] T076 PIPE-RELEASE-R021 Release bundles are cross-repository spec manifests.
 - [ ] T077 PIPE-RELEASE-R022 A row is delivered only when it meets the delivered qualification.

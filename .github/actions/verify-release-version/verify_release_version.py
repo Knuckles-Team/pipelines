@@ -29,6 +29,10 @@ class GuardError(ValueError):
     """A release identity disagreement; the message names the fix."""
 
 
+class AlreadyOnIndex(GuardError):
+    """The package version is on the index and nothing says a local release put it there."""
+
+
 class AlreadyPublished(GuardError):
     """The tagged commit's version was published after that commit: a local release, not a stale tag."""
 
@@ -152,7 +156,7 @@ def verify(root: Path, ref: str, pypi_base: str = PYPI, *, lookup=None, committe
                 f"{name} {version} was published at {found}, after this commit ({committed}): "
                 f"a maintainer released this commit from an attested local build; the hosted upload skips."
             )
-        raise GuardError(
+        raise AlreadyOnIndex(
             f"{name} {version} is already on PyPI; PyPI never accepts a version twice. "
             f"Bump to the next version, merge it, and tag that commit."
         )
@@ -166,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
         "--ref", default="", help="git ref, for example refs/tags/v1.2.3; a non-tag skips the tag check"
     )
     parser.add_argument("--pypi", default=PYPI)
+    parser.add_argument(
+        "--skip-published",
+        action="store_true",
+        help="a version already on the index is a package that did not change (PIPE-RELEASE-R019.5): skip it, do not refuse",
+    )
     arguments = parser.parse_args(argv)
     root = Path(arguments.root)
     committed = commit_time(root) if arguments.ref.startswith("refs/tags/") else ""
@@ -173,6 +182,13 @@ def main(argv: list[str] | None = None) -> int:
         version = verify(root, arguments.ref, arguments.pypi, committed=committed)
     except AlreadyPublished as error:
         print(f"::notice::Release already published: {error}")
+        write_output("published", "true")
+        return 0
+    except AlreadyOnIndex as error:
+        if not arguments.skip_published:
+            print(f"::error::Release version blocked: {error}", file=sys.stderr)
+            return 1
+        print(f"::notice::Package unchanged, nothing to publish: {error}")
         write_output("published", "true")
         return 0
     except GuardError as error:
