@@ -32,6 +32,7 @@ import re
 import sys
 import tarfile
 import urllib.request
+from functools import partial
 from pathlib import Path
 
 LOCK_PATH = Path(__file__).resolve().with_name("pages-tokens.lock.json")
@@ -210,7 +211,7 @@ def _channels(value: str) -> tuple[int, int, int] | None:
     match = _HEX_RE.match(value)
     if match:
         hexed = match.group(1)
-        return (*(int(hexed[i : i + 2], 16) for i in (0, 2, 4)),)  # type: ignore[return-value]
+        return (int(hexed[0:2], 16), int(hexed[2:4], 16), int(hexed[4:6], 16))
     match = _RGB_RE.match(value)
     if match:
         return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -228,7 +229,8 @@ def _opaque(tokens: dict, section: str, name: str, theme: str) -> tuple[int, int
 
 def _mix(first: tuple[int, int, int], second: tuple[int, int, int], part: float) -> tuple[int, int, int]:
     """Blend two opaque colours; ``part`` is the share of the second."""
-    return tuple(round(a + (b - a) * part) for a, b in zip(first, second))  # type: ignore[return-value]
+    red, green, blue = (round(a + (b - a) * part) for a, b in zip(first, second, strict=True))
+    return (red, green, blue)
 
 
 def _hex(rgb: tuple[int, int, int]) -> str:
@@ -298,7 +300,7 @@ def derive_canopy(tokens: dict) -> dict[str, dict[str, str]]:
     """
     palette: dict[str, dict[str, str]] = {"light": {}, "dark": {}}
     for theme in ("light", "dark"):
-        pick = lambda section, name: _opaque(tokens, section, name, theme)  # noqa: E731
+        pick = partial(_opaque, tokens, theme=theme)
         out = palette[theme]
 
         # Ground and ink.

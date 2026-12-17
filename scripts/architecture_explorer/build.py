@@ -480,7 +480,7 @@ def template_source() -> str:
     build time from the pinned package, verified against the lock, and the
     template itself holds no colour literal.
     """
-    from ..pages_tokens import explorer_theme_css  # noqa: PLC0415
+    from ..pages_tokens import explorer_theme_css
 
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
     notice = html.escape((HERE / "assets/Inter-LICENSE.txt").read_text()).replace("--", "-&#45;")
