@@ -2,7 +2,7 @@
 
 This constitution states the principles that every repository of the ecosystem follows. Each principle traces to a gate, a standard or a test that enforces it today. A `plan.md` Constitution Check answers the "Plan check" question of each article.
 
-**Version**: 1.14.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-29
+**Version**: 1.15.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-17
 
 ## Core Principles
 
@@ -849,6 +849,27 @@ Standards and tests:
 
 **Plan check:** Does each new or changed served path state its peak rate and latency budget, keep servers stateless, declare its consistency choice and read-your-writes behaviour, give every call a timeout, retry only retryable errors with backoff and jitter, carry idempotency keys with idempotent handlers and a dead-letter path, rate-limit per principal with a retry time, and cache only with delete-on-write, jittered expiry, single-flight refill and a reported hit rate?
 
+### XXXV. Releases are built on our own hosts and published from tested bytes
+
+A release is built on our own build hosts. Hosted runners only build what our hosts cannot: macOS, Windows (for now) and aarch64. The candidate set carries a sha256 fingerprint and the exact platform tag of every file. A Kubernetes prerelease smoke runs on those exact bytes, then the owner signs off the evidence. The release candidate is one state machine: SIGNED_OFF, PUBLISHING, then PUBLISHED, or INTERRUPTED back to SIGNED_OFF. Publication matches fingerprints only, so a file the evidence does not list is never uploaded. PyPI publishes from a short-lived in-cluster job that reads its token from the secret store; npm publishes through trusted publishing with provenance. Packages release in the order of their declared dependencies. The [release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md) is the one statement of this article. A repository's constitution records only what differs for it and links to this article.
+
+*Rationale*: A release that tests one set of bytes and publishes another is untested. Fingerprints make the tested set and the published set one set, and a short-lived credential leaves nothing to leak from a developer host.
+
+**Enforced by:**
+
+Gates:
+
+<!-- generated:begin constitution hooks: release-standard -->
+- `release-standard`: release standard (connector calls the shared container pipeline; npm package calls the shared npm lane; warns)
+<!-- generated:end -->
+
+Standards and tests:
+
+- [Release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md).
+- `PIPE-RELEASE-R035` and its children: `tests/test_release_candidate_machine.py`, `tests/test_release_candidate_evidence.py`, `tests/test_release_publish.py`.
+
+**Plan check:** Does the release build on our own hosts, seal fingerprints, smoke the exact bytes, take the owner's sign-off, and publish only the files the evidence lists?
+
 ## Additional Constraints
 
 The limits below are rendered from the gate configuration by `scripts/constitution.py`. A change to a limit changes the configuration, and the table follows. `python scripts/constitution.py --check` fails when the table is out of date.
@@ -924,4 +945,4 @@ Every contributor and agent works in isolation:
 - **Inheritance.** Each repository keeps `.specify/memory/constitution.md`, which states the organization version it inherits and links this file.
 - **Compliance.** A plan that cannot answer yes to a Plan check records the deviation. It records it in the section "Risks, alternatives, and decisions" with an owner.
 
-**Version**: 1.14.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-11-29
+**Version**: 1.15.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-17
