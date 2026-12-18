@@ -3,7 +3,7 @@
 Provider: pipelines PIPE-ALERT-RULES-R003.3
 Consumer: arbora ARBORA-MONITORING-R020
 
-The provider rows are PIPE-ALERT-RULES-R003.3, PIPE-ALERT-RULES-R003.4, PIPE-ALERT-RULES-R003.5 and PIPE-ALERT-RULES-R003.6. The alert manager configuration in the rules repository is the artifact the rows check; arbora lists the prerequisite signals (ARBORA-MONITORING-R020) and must not appear in the receiver.
+The provider rows are PIPE-ALERT-RULES-R003.3, PIPE-ALERT-RULES-R003.4, PIPE-ALERT-RULES-R003.5, PIPE-ALERT-RULES-R003.6 and PIPE-ALERT-RULES-R003.7. The alert manager configuration in the rules repository is the artifact the rows check; arbora lists the prerequisite signals (ARBORA-MONITORING-R020) and must not appear in the receiver.
 
 ## Wire shape
 
@@ -11,7 +11,7 @@ Role `owner-pager`: an off-cluster messaging, mail or phone delivery service. It
 
 ## Refusal codes
 
-`ALERT_PAGER_NOT_INDEPENDENT`, `ALERT_PAGER_NO_RECEIPT`, `ALERT_PREREQUISITE_NOT_CRITICAL` and `ALERT_NO_EXTERNAL_DEADMAN`.
+`ALERT_PAGER_NOT_INDEPENDENT`, `ALERT_PAGER_NO_RECEIPT`, `ALERT_PREREQUISITE_NOT_CRITICAL`, `ALERT_NO_EXTERNAL_DEADMAN` and `ALERT_SYNTHETIC_ROUTE_NOT_TERMINAL`.
 
 ## Authoritative types
 
@@ -32,4 +32,5 @@ The hook `alert-rules` runs `pipelines-hook alert-rules`; the scheduled job of t
 ## Cross-repo seams
 
 - arbora R020 lists the prerequisite signals whose rules R003.5 requires to be critical.
+- The synthetic route of R003.7 must come before every route that names the arbora receiver.
 - The services configuration holds the concrete receiver and heartbeat service.

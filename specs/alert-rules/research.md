@@ -53,6 +53,6 @@
 ## Review
 
 - Author: spec author lane
-- Reviewer: pending
+- Reviewer: independent spec red-team, 2026-12-18
 - R-1: A rule may pass the gate yet use a label the exporter never sets. Closed by: PIPE-ALERT-RULES-R004.1
 - R-2: A noise job in a gates repository could edit a rule. Closed by: PIPE-ALERT-RULES-R002.1
