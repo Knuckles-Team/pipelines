@@ -334,7 +334,7 @@
   {
    "id": "connectors",
    "label": "Connector Fleet",
-   "role": "101 Connectors in 9 Domains",
+   "role": "114 Connectors in 9 Domains",
    "layer": "source",
    "desc": "The connector fleet holds one connector per external system. Each connector serves one tool per API operation through the Arbora multiplexer and ingests records through the SDK. Each connector depends on the SDK only.",
    "links": [
@@ -521,7 +521,7 @@
     {
      "id": "conn.infra",
      "label": "Infrastructure and DevOps",
-     "role": "20 connectors",
+     "role": "22 connectors",
      "desc": "These connectors operate hosts, containers, networks, code hosting and monitoring. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -799,6 +799,32 @@
        "code": [],
        "layer": "source",
        "desc": "The cloudflare-mcp connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.infra.firmwright-connector",
+       "label": "firmwright-connector",
+       "role": "connector",
+       "repo": "firmwright-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The firmwright-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.infra.tracewright-connector",
+       "label": "tracewright-connector",
+       "role": "connector",
+       "repo": "tracewright-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The tracewright-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"
@@ -1121,7 +1147,7 @@
     {
      "id": "conn.business",
      "label": "Business applications",
-     "role": "19 connectors",
+     "role": "20 connectors",
      "desc": "These connectors reach work tracking, CRM, ERP, documents, messaging and process models. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -1390,13 +1416,26 @@
         "sdk",
         "ar.mcp.mux"
        ]
+      },
+      {
+       "id": "conn.business.partsbin-connector",
+       "label": "partsbin-connector",
+       "role": "connector",
+       "repo": "partsbin-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The partsbin-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
       }
      ]
     },
     {
      "id": "conn.knowledge",
      "label": "Knowledge and research",
-     "role": "9 connectors",
+     "role": "13 connectors",
      "desc": "These connectors search, archive and read the web, feeds and papers. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -1525,6 +1564,58 @@
         "sdk",
         "ar.mcp.mux"
        ]
+      },
+      {
+       "id": "conn.knowledge.concordance-connector",
+       "label": "concordance-connector",
+       "role": "connector",
+       "repo": "concordance-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The concordance-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.knowledge.fieldguide-connector",
+       "label": "fieldguide-connector",
+       "role": "connector",
+       "repo": "fieldguide-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The fieldguide-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.knowledge.periodica-connector",
+       "label": "periodica-connector",
+       "role": "connector",
+       "repo": "periodica-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The periodica-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.knowledge.theorema-connector",
+       "label": "theorema-connector",
+       "role": "connector",
+       "repo": "theorema-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The theorema-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
       }
      ]
     },
@@ -1647,7 +1738,7 @@
     {
      "id": "conn.world",
      "label": "World data and live feeds",
-     "role": "13 connectors",
+     "role": "19 connectors",
      "desc": "These connectors read open world data: air quality, weather, earth observation, seismic and wildfire events, ships, aircraft, transit, orbits and launches, news events, public cameras and bundled infrastructure catalogs. Each one depends on the SDK and is served through the multiplexer.",
      "layer": "source",
      "children": [
@@ -1815,6 +1906,84 @@
        "code": [],
        "layer": "source",
        "desc": "The static-infra-content connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.astrolabe-connector",
+       "label": "astrolabe-connector",
+       "role": "connector",
+       "repo": "astrolabe-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The astrolabe-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.breakwater-connector",
+       "label": "breakwater-connector",
+       "role": "connector",
+       "repo": "breakwater-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The breakwater-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.deedline-connector",
+       "label": "deedline-connector",
+       "role": "connector",
+       "repo": "deedline-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The deedline-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.stratigraph-connector",
+       "label": "stratigraph-connector",
+       "role": "connector",
+       "repo": "stratigraph-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The stratigraph-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.townsquare-connector",
+       "label": "townsquare-connector",
+       "role": "connector",
+       "repo": "townsquare-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The townsquare-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
+       "links": [
+        "sdk",
+        "ar.mcp.mux"
+       ]
+      },
+      {
+       "id": "conn.world.utilityline-connector",
+       "label": "utilityline-connector",
+       "role": "connector",
+       "repo": "utilityline-connector",
+       "code": [],
+       "layer": "source",
+       "desc": "The utilityline-connector connector reaches one external system. It serves its operation tools through the multiplexer and ingests records through the SDK.",
        "links": [
         "sdk",
         "ar.mcp.mux"

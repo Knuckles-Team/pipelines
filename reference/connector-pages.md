@@ -42,7 +42,7 @@ The page heading is the one `h1` of the opening and equals the given name. The b
 | `docs/stylesheets/extra.css` | The synced shared copy, byte-identical, or absent. No other stylesheet. |
 | `.github/workflows/connector.yml` | The one caller of the connector pipeline, with the Pages inputs left at their defaults (`pages-enabled` true, content source `docs`). |
 | `README.md` | Opens with the front-door header line. |
-| `pyproject.toml` | `[tool.pipelines.connector]` carries `pages = "standard"` once the connector follows this standard; the connector-standard hook then runs the page checks (`pages` member). The default, `legacy`, skips them until the whole fleet has adopted and the default flips. |
+| `pyproject.toml` | `[tool.pipelines.connector]` carries `pages = "standard"` once the connector follows this standard; the connector-standard hook then runs the page checks (`pages` member). `legacy` is transitional only: it is the default until the fleet has flipped, and it ends with a hard cutover (see the cutover step in the adoption section). |
 | Repository settings | Pages enabled, source Actions, and the `github-pages` environment allows `v*` tags and `main`. An agent cannot change settings; the owner is given the list. |
 
 ## Checks
@@ -62,3 +62,7 @@ The page heading is the one `h1` of the opening and equals the given name. The b
 5. Build with the one-origin preview and run the link check on the built tree; read the home page at 1280 by 800, 1920 by 1080 and 390 by 844, light and dark.
 6. Run both hook stages. Commit with a `Spec:` trailer paragraph. Do not push.
 7. Report: the branch head, the check output, the link check result, the repository settings the owner must change.
+
+## The cutover
+
+The `legacy` mode and the `connector_standard_enabled` input exist only for the transition. Every connector flips by step 4 above. `scripts/connector_pages_cutover.py <directory of connector checkouts>` prints each connector that still does not declare `pages = "standard"` and exits 1 while any does. When it exits 0, one change ends the transition: the `legacy` value, the `pages` key, the workflow input and the opt-in test in the `pages` member are removed, and the checks CP001 to CP009 run for every connector. A connector without the standard then fails the hook and the preview. No legacy path is kept.
