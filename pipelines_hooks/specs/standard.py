@@ -27,6 +27,7 @@ from pipelines_hooks.specs import (
     explorer_registry,
     howto,
     narrative,
+    overlap_check,
     part_line,
     placement,
     readiness,
@@ -310,6 +311,7 @@ def check_spec(
         base = root or spec_dir.parent.parent
         mark = "" if narrative.is_touched(touched or set(), spec_dir, base, "") else ADVISORY_TAG
         found += [f"connector use cases: {m}" + mark for m in connector_use_cases.check_use_cases(spec_dir)]
+        found += [f"overlap check: {m}" + mark for m in overlap_check.check_overlap(spec_dir)]
     if f"]({spec_dir.name}/spec.md)" not in index:
         found.append("not listed in specs/README.md")
     return [f"spec-standard: specs/{spec_dir.name}: {m}" for m in found]

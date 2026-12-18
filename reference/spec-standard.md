@@ -434,6 +434,7 @@ The six sections `Grounding`, `Assumptions`, `Gap sweep`, `Contradictions`, `Alt
 | Index | `specs/README.md` does not list the spec |
 | Part declaration | `spec.md` holds no `Part:` line, more than one, a malformed id, an id whose first segment is not the repository's own top-level part, or two specs label one part id differently (Delivery relationships). A spec directory the change does not touch is advisory |
 | Contract coverage | A touched spec's row cites another repository's row and no contract names the pair |
+| Connector overlap check | A connector repository's `CONN-` spec `spec.md` holds no `## Overlap check` section; the finding is blocking when the change touches the spec directory and advisory for an untouched one |
 | Readiness | A row the change adds or edits, or a research item it edits or such a row cites, lacks a thick-spec element: a failure-mode matrix line, a test-spec entry, the row shape, a state machine, a held research item or a closed item (hook IDs `READY-*`; staged until 2026-12-15, then blocking for what the change reaches; the rest is printed debt) |
 | Third-party names | Authored `specs/**/*.md` text names a product or project on the denylist in `pipelines_hooks/specs/third_party_names.toml` |
 
