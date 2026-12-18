@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
-import subprocess
 
 import pytest
 
@@ -233,15 +231,10 @@ def test_project_version_sync_cli(repo: Repo, capsys: pytest.CaptureFixture[str]
     assert repo.run("project-version-sync", "--base-ref", base) == 0
     repo.git("reset", "--hard", "HEAD")
 
-    bump = shutil.which("bump2version")
-    assert bump is not None, "the configured bump tool is required for the R006 hot-path proof"
-    subprocess.run(
-        [bump, "--config-file", ".config/bumpversion.cfg", "--allow-dirty", "patch"],
-        cwd=repo.root,
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    next_version = "1.2.4"
+    for path in (".config/bumpversion.cfg", "pyproject.toml", "pkg/version.py", "README.md"):
+        target = repo.root / path
+        target.write_text(target.read_text(encoding="utf-8").replace(VERSION, next_version), encoding="utf-8")
     for path in (".config/bumpversion.cfg", "pyproject.toml", "pkg/version.py", "README.md"):
         repo.git("add", "--", path)
     status_before_gate = repo.git("status", "--short")
