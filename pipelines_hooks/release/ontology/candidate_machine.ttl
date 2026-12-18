@@ -41,7 +41,7 @@ rl:WithdrawEvent a owl:Class ; rdfs:subClassOf kg:Event .
 rl:SupersedeEvent a owl:Class ; rdfs:subClassOf kg:Event .
 
 rl:ReleaseCandidateTransitionRefused a owl:Class ; rdfs:subClassOf kg:TransitionRefused ;
-    rdfs:comment "Typed refusal codes: ILLEGAL_TRANSITION, EVIDENCE_UNUSABLE, EVIDENCE_FAILED, MANIFEST_MISMATCH, PLATFORM_LEG_MISSING, PLATFORM_LEG_FAILED, NOT_SIGNED_OFF, SIGN_OFF_STALE, NOT_TESTED_BYTES, WRONG_COMMIT, CANDIDATE_RECORD_UNREADABLE." .
+    rdfs:comment "Typed refusal codes: ILLEGAL_TRANSITION, EVIDENCE_UNUSABLE, EVIDENCE_FAILED, MANIFEST_MISMATCH, PLATFORM_LEG_MISSING, PLATFORM_LEG_FAILED, NOT_SIGNED_OFF, SIGN_OFF_STALE, NOT_TESTED_BYTES, WRONG_COMMIT, CANDIDATE_RECORD_UNREADABLE, PREFLIGHT_MISSING, CANDIDATE_BYTECODE, CANDIDATE_NOT_REPRODUCIBLE, LOCK_HASH_MISMATCH." .
 
 rl:Edge_built-start-smoke a owl:Class ; rdfs:subClassOf kg:Transition ;
     kg:fromState rl:Built ;

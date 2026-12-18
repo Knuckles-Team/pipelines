@@ -23,7 +23,7 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from pipelines_hooks.release import candidate
+from pipelines_hooks.release import candidate, candidate_source
 
 SCHEMA = 2
 INITIAL = "BUILT"
@@ -66,6 +66,10 @@ CODES = (
     "NOT_TESTED_BYTES",
     "WRONG_COMMIT",
     "CANDIDATE_RECORD_UNREADABLE",
+    "PREFLIGHT_MISSING",
+    "CANDIDATE_BYTECODE",
+    "CANDIDATE_NOT_REPRODUCIBLE",
+    "LOCK_HASH_MISMATCH",
 )
 
 
@@ -150,8 +154,19 @@ def _evidence_guard(record: dict, evidence: object) -> None:
         raise Refusal(code, "; ".join(t for _, t in findings))
 
 
+def _preflight_guard(record: dict, report: object) -> None:
+    """start_smoke needs the preflight of the sealed manifest: clean files that rebuild and match the refreshed lock."""
+    found = candidate_source.findings(report, record["manifest_digest"], manifest_digest)
+    if found:
+        order = ("PREFLIGHT_MISSING", "CANDIDATE_BYTECODE", "CANDIDATE_NOT_REPRODUCIBLE", "LOCK_HASH_MISMATCH")
+        code = min((c for c, _ in found), key=order.index)
+        raise Refusal(code, "; ".join(t for c, t in found if c == code))
+
+
 def _guard(record: dict, event: str, evidence: object, files: list[Path], signer: str) -> None:
-    if event == "record_evidence_pass":
+    if event == "start_smoke":
+        _preflight_guard(record, evidence)
+    elif event == "record_evidence_pass":
         _evidence_guard(record, evidence)
     elif event == "sign_off":
         if not signer.strip():

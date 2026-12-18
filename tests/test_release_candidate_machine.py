@@ -51,6 +51,15 @@ def _evidence() -> dict:
     }
 
 
+def _preflight(**row) -> dict:
+    """A passing candidate preflight report of the fixture manifest; ``row`` overrides one flag on every row."""
+    rows = [
+        {**r, "file": "f", "clean": True, "bytecode": [], "rebuilt": True, "source": True, "in_lock": True, **row}
+        for r in _manifest()
+    ]
+    return {"schema": 1, "rows": rows, "lock_checked": True, "lock_extra": []}
+
+
 def _record(state: str = "BUILT", **extra) -> dict:
     record = machine.seal("c1", COMMIT, _manifest(), PLATFORMS)
     return {**record, "state": state, **extra}
@@ -84,7 +93,7 @@ def _refused(code: str, *args, **kwargs):
 
 
 def test_a_sealed_candidate_starts_its_smoke():
-    assert machine.transition(_record(), "start_smoke")["state"] == "SMOKING"
+    assert machine.transition(_record(), "start_smoke", evidence=_preflight())["state"] == "SMOKING"
 
 
 def test_passing_evidence_with_every_required_leg_is_recorded():
@@ -294,10 +303,12 @@ def test_the_cli_runs_the_whole_path_and_persists_each_step(tmp_path, files):
     record, evidence, manifest = tmp_path / "record.json", tmp_path / "evidence.json", tmp_path / "manifest.json"
     evidence.write_text(json.dumps(_evidence()))
     manifest.write_text(json.dumps(_manifest()))
+    preflight = tmp_path / "preflight.json"
+    preflight.write_text(json.dumps(_preflight()))
     init = ["init", "--record", str(record), "--candidate-id", "c1", "--commit", COMMIT, "--manifest", str(manifest)]
     assert machine.main([*init, *itertools.chain.from_iterable(["--required", p] for p in PLATFORMS)]) == 0
     steps = [
-        ("start_smoke", []),
+        ("start_smoke", ["--evidence", str(preflight)]),
         ("record_evidence_pass", []),
         ("sign_off", ["--signer", "owner"]),
         ("begin_publish", [*map(str, files)]),
@@ -325,7 +336,12 @@ def _reachable_publish(evidence: dict, files: list[Path], sealed: dict, depth: i
             for event in machine.EVENTS:
                 try:
                     after = machine.transition(
-                        record, event, evidence=evidence, files=files, signer="owner", reason="r"
+                        record,
+                        event,
+                        evidence=_preflight() if event == "start_smoke" else evidence,
+                        files=files,
+                        signer="owner",
+                        reason="r",
                     )
                 except machine.Refusal:
                     continue
@@ -390,3 +406,25 @@ def test_the_ontology_names_the_same_states_events_and_edges():
     assert (RL.ReleaseCandidateMachine, RDFS.subClassOf, KG.StateMachine) in graph
     comment = str(next(graph.objects(RL.ReleaseCandidateTransitionRefused, RDFS.comment)))
     assert all(code in comment for code in machine.CODES)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R035.7")
+@pytest.mark.parametrize(
+    ("flag", "code"),
+    [("clean", "CANDIDATE_BYTECODE"), ("rebuilt", "CANDIDATE_NOT_REPRODUCIBLE"), ("in_lock", "LOCK_HASH_MISMATCH")],
+)
+def test_a_smoke_never_starts_on_a_candidate_that_fails_its_preflight(flag, code):
+    _refused(code, _record(), "start_smoke", evidence=_preflight(**{flag: False}))
+
+
+@pytest.mark.spec("PIPE-RELEASE-R035.7")
+def test_a_smoke_never_starts_without_a_preflight_that_covers_the_sealed_manifest():
+    _refused("PREFLIGHT_MISSING", _record(), "start_smoke")
+    _refused("PREFLIGHT_MISSING", _record(), "start_smoke", evidence={"schema": 1, "rows": []})
+    short = _preflight()
+    short["rows"] = short["rows"][:1]
+    _refused("PREFLIGHT_MISSING", _record(), "start_smoke", evidence=short)
+    unlocked = {**_preflight(), "lock_checked": False}
+    _refused("LOCK_HASH_MISMATCH", _record(), "start_smoke", evidence=unlocked)
+    stale = {**_preflight(), "lock_extra": ["medulla 3.3.6: abcdef012345"]}
+    _refused("LOCK_HASH_MISMATCH", _record(), "start_smoke", evidence=stale)

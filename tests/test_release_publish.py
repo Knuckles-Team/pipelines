@@ -130,8 +130,16 @@ def _record(directory: Path, state: str = "SIGNED_OFF") -> Path:
     evidence = json.loads((directory / "evidence.json").read_text())
     record = machine.seal("c1", COMMIT, evidence["manifest"], [])
     steps = ["start_smoke", "record_evidence_pass", "sign_off"]
+    preflight = {
+        "schema": 1,
+        "lock_checked": True,
+        "lock_extra": [],
+        "rows": [{**r, "clean": True, "rebuilt": True, "source": True, "in_lock": True} for r in evidence["manifest"]],
+    }
     for event in steps[: ["BUILT", "SMOKING", "EVIDENCED", "SIGNED_OFF"].index(state)]:
-        record = machine.transition(record, event, evidence=evidence, signer="the owner")
+        record = machine.transition(
+            record, event, evidence=preflight if event == "start_smoke" else evidence, signer="the owner"
+        )
     path = directory / "release-state.json"
     machine.save(path, record)
     return path

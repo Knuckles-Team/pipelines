@@ -104,6 +104,7 @@ GATES: dict[str, str] = {
     "release-candidate": "pipelines_hooks.release.candidate",
     "release-publish": "pipelines_hooks.release.publish",
     "release-state": "pipelines_hooks.release.candidate_machine",
+    "candidate-preflight": "pipelines_hooks.release.candidate_source",
     "spec-artifacts": "pipelines_hooks.specs.spec_bundle",
     "capability-coverage": "pipelines_hooks.specs.capability_inventory",
     "ste-staged": "pipelines_hooks.ste.staged",

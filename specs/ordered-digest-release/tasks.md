@@ -232,3 +232,5 @@ commit).
 - [ ] T163 PIPE-RELEASE-R035.4 Only evidenced bytes are published.
 - [ ] T164 PIPE-RELEASE-R035.5 A candidate missing a required platform is never published.
 - [ ] T165 PIPE-RELEASE-R035.6 Every release tool binds to the one machine.
+- [ ] T166 PIPE-RELEASE-R035.7 The smoke starts only on clean files that rebuild from their commit.
+- [ ] T167 PIPE-RELEASE-R035.8 The lock is refreshed against the candidate index and carries the candidate hashes.
