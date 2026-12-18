@@ -451,3 +451,10 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
 - [ ] T535 [US1] PIPE-PAGES-R095 Every connector home page opens the same short way: build it, bind the tests named on the row and run them.
 - [ ] T536 [US1] PIPE-PAGES-R096 A repository address opens that repository's part: build it, bind the tests named on the row and run them.
+- [ ] T537 [US1] PIPE-PAGES-R097 The connector pages standard is one reference document: build it, bind the tests named on the row and run them.
+- [ ] T538 [US1] PIPE-PAGES-R098 A connector site builds from its manifest keys only: build it, bind the tests named on the row and run them.
+- [ ] T539 [US1] PIPE-PAGES-R099 A connector page links the hub design assets twice, and a design change reaches it without a release: build it, bind the tests named on the row and run them.
+- [ ] T540 [US1] PIPE-PAGES-R100 A connector page shows the name it was given: build it, bind the tests named on the row and run them.
+- [ ] T541 [US1] PIPE-PAGES-R101 Every connector page carries one connector bar that leads back: build it, bind the tests named on the row and run them.
+- [ ] T542 [US1] PIPE-PAGES-R102 A connector repository is checked against the standard before it merges: build it, bind the tests named on the row and run them.
+- [ ] T543 [US1] PIPE-PAGES-R103 The built connector tree and the live fleet are both checked: build it, bind the tests named on the row and run them.
