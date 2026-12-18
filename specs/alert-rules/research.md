@@ -7,9 +7,9 @@
 - Existing gate owner for structural checks: PIPE-GATES-R045 (complete rows) and PIPE-GATES-R005 (third-party names); this spec adds no overlap with them.
 - Release row family: PIPE-RELEASE-R001 owns the digest release flow; the release signals here are only names, so no PIPE-RELEASE row changes.
 - Row checks this spec follows: PIPE-READINESS-R001.1 for the row shape and PIPE-READINESS-R006.1 for the generator.
-- Observed state (row PIPE-ALERT-RULES-R002.1): the live rule set holds 37 rules in 10 groups; the live alert manager sends every alert to one webhook bridge whose calls to the served door were refused as unknown tools (24 hour log, 15 and 18 refusals), so no triage agent ran.
-- Observed noise: 24 per-connector probe warnings fire at once and stay firing, which is the case PIPE-ALERT-RULES-R002.1 detects.
-- Cross-repo rows (row PIPE-ALERT-RULES-R004.1): the signal exporters are rows in repository-manager (`RM-RELEASE`, `RM-GOVERNANCE`) filed on the same branch name; the triage agent and the proposal operation are rows in arbora (`ARBORA-MONITORING`).
+- Observed state (row PIPE-ALERT-RULES-R002.3): an earlier alert relay called operations the served door no longer offered, so no triage ran; the severity and page rows therefore require a page route that does not depend on the engine.
+- Observed noise (row PIPE-ALERT-RULES-R002.1): many per-connector probe warnings stayed firing together, which the continuous-firing threshold detects.
+- Cross-repo rows (row PIPE-ALERT-RULES-R004.1): the signal exporters are rows in repository-manager (`RM-RELEASE`, `RM-GOVERNANCE`) filed on the same branch name; the weekly review is a row in arbora (`ARBORA-MONITORING-R017`).
 
 ## Assumptions
 
@@ -27,10 +27,10 @@
 ## Gap sweep
 
 - crud: PIPE-ALERT-RULES-R001.1
-- consumers: PIPE-ALERT-RULES-R002.3
+- consumers: PIPE-ALERT-RULES-R002.1
 - config: PIPE-ALERT-RULES-R001.4
 - docs: n/a: the standard text in `reference/` gains one link line in the delivery step, not a row
-- observability: PIPE-ALERT-RULES-R002.1
+- observability: PIPE-ALERT-RULES-R002.2
 - security-privacy: n/a: the gate reads rule text and names credentials only, never values
 - performance: n/a: file reads and one bounded query
 - deploy: PIPE-ALERT-RULES-R005.2
@@ -45,8 +45,9 @@
 
 ## Alternatives
 
+- Run the noise and drift jobs from pipelines. Rejected: arbora owns the weekly review and the case records, so one owner runs it.
 - Put the rule schema in the rules repository only. Rejected: a gate that lives with the files cannot protect other rule sets.
-- Mute noisy rules by hand. Rejected: a muted alert hides the next real fault, so the noise report proposes a rule change instead.
+- Mute noisy rules by hand. Rejected: a muted alert hides the next real fault, so the arbora review proposes a rule change instead.
 - A baseline of rules without tests. Rejected: the owner rule is no ratchets.
 
 ## Review
@@ -54,4 +55,4 @@
 - Author: spec author lane
 - Reviewer: spec-red-team reviewer lane
 - R-1: A rule may pass the gate yet use a label the exporter never sets. Closed by: PIPE-ALERT-RULES-R004.1
-- R-2: The noise report could edit a rule. Closed by: PIPE-ALERT-RULES-R002.3
+- R-2: A noise job in a gates repository could edit a rule. Closed by: PIPE-ALERT-RULES-R002.1
