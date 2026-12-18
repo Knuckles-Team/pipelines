@@ -158,3 +158,7 @@ New connectors are named `<creative-name>-connector`: a creative, intent-describ
 ## Overlap search: fewest connectors wins
 
 The fleet rule is fewest connectors: overlapping sources share one connector. Before scaffolding a new connector repository, the generator must search the workspace manifest (the repository-manager seed shape: connector repositories with their descriptions) and the core catalog for a connector that already covers the domain or the record classes of the brief. When one exists, the generator must refuse to scaffold, name the covering connector and offer the extension path: extend that connector instead of creating a new repository. A manifest that does not load refuses instead of guessing; a manifest without connectors declares no overlap. The universal-skills connector-builder scaffold enforces this from its brief step (`SCION-CONNECTOR-BUILDER-R020.9`; row PIPE-CONNSPEC-R195).
+
+## Merging overlapping connectors
+
+When the overlap search (`PIPE-CONNSPEC-R195`) finds a covering connector, the merge is a hard cutover. The absorbed connector repository is retired. Its tools and ontology classes move to the covering connector under one shared ontology mapping and identity resolution. The absorbed side's `CONN-` rows are marked RETIRED with a pointer to the covering connector's rows, and the consolidation decision that files them cites this section. A merged connector leaves no second registry of its operations: the covering connector stays the one registry behind the served tools.

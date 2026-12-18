@@ -31,3 +31,14 @@ def test_the_standard_names_the_fewest_connectors_rule():
     assert "fewest connectors" in text
     assert "PIPE-CONNSPEC-R195" in text
     assert "SCION-CONNECTOR-BUILDER-R020.9" in text
+
+
+# spec: PIPE-CONNSPEC-R198
+@pytest.mark.spec("PIPE-CONNSPEC-R198")
+def test_the_standard_names_the_merge_procedure():
+    text = STANDARD.read_text(encoding="utf-8")
+    assert "## Merging overlapping connectors" in text
+    assert "hard cutover" in text and "RETIRED" in text and "pointer" in text
+    assert "one shared ontology mapping and identity resolution" in text
+    assert "no second registry" in text
+    assert "PIPE-CONNSPEC-R195" in text
