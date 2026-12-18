@@ -84,7 +84,7 @@ def landing_commits(root: Path, head: str) -> dict[str, str]:
     log_format = (
         f"--format={_RECORD_SEP}%H{_FIELD_SEP}%B{_FIELD_SEP}%(trailers:key=Spec,valueonly,unfold=true){_FIELD_SEP}"
     )
-    raw = git_text(root, ("log", head, "--no-merges", log_format, "--name-only"))
+    raw = git_text(root, ("log", head, "--no-merges", "--no-renames", log_format, "--name-only"))
     commits: dict[str, str] = {}
     reverted: set[str] = set()
     for record in raw.split(_RECORD_SEP):
