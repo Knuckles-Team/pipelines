@@ -234,3 +234,4 @@ commit).
 - [ ] T165 PIPE-RELEASE-R035.6 Every release tool binds to the one machine.
 - [ ] T166 PIPE-RELEASE-R035.7 The smoke starts only on clean files that rebuild from their commit.
 - [ ] T167 PIPE-RELEASE-R035.8 The lock is refreshed against the candidate index and carries the candidate hashes.
+- [ ] T168 PIPE-RELEASE-R035.9 One build step makes a release reproducible and proves it by building twice.

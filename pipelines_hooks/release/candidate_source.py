@@ -28,6 +28,8 @@ import tomllib
 import zipfile
 from pathlib import Path
 
+from pipelines_hooks.release import reproducible_build
+
 SCHEMA = 1
 BYTECODE_SUFFIXES = (".pyc", ".pyo")
 UNREADABLE = "<unreadable archive>"
@@ -73,6 +75,7 @@ def rebuild(path: Path, repo: Path, commit: str, build: str = DEFAULT_BUILD) -> 
         done = subprocess.run(
             ["bash", "-c", build.format(out=shlex.quote(str(out)))], cwd=source, env=env, capture_output=True
         )
+        reproducible_build.normalize_dir(out)
         built = out / path.name
         return _sha256(built) if done.returncode == 0 and built.is_file() else ""
 

@@ -12,6 +12,7 @@ import pytest
 
 from pipelines_hooks.release import candidate_machine as machine
 from pipelines_hooks.release import candidate_source as source
+from pipelines_hooks.release import reproducible_build
 
 
 def _wheel(path: Path, extra: dict[str, bytes] | None = None) -> Path:
@@ -28,6 +29,7 @@ def _sdist(path: Path, extra: dict[str, bytes] | None = None) -> Path:
             info = tarfile.TarInfo(name)
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
+    reproducible_build.normalize_sdist(path)  # a published sdist went through the one reproducible build step
     return path
 
 
