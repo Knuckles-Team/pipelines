@@ -16,7 +16,7 @@ An operator of the ecosystem wants every alert rule held as reviewed data with a
 **Acceptance Scenarios**:
 
 1. **Given** a rules repository where one rule has no playbook id, **When** `pipelines-hook alert-rules` runs, **Then** it prints `ALERT_RULE_NO_PLAYBOOK` naming that rule and exits non-zero.
-2. **Given** a rules repository whose alert manager configuration has no route from severity critical to the receiver `owner-pager`, **When** `pipelines-hook alert-rules` runs, **Then** it prints `ALERT_CRITICAL_NO_PAGER` and exits non-zero.
+2. **Given** a rules repository whose alert manager configuration has no route from severity critical to the arbora receiver, **When** `pipelines-hook alert-rules` runs, **Then** it prints `ALERT_CRITICAL_NO_INTAKE_ROUTE` and exits non-zero.
 
 ### Edge Cases
 
@@ -28,14 +28,14 @@ An operator of the ecosystem wants every alert rule held as reviewed data with a
 
 - **FR-001**: Every rule is a record with a playbook, a unit test and a checked expression. Rows: `PIPE-ALERT-RULES-R001`.
 - **FR-002**: Noise has one standard threshold that the arbora review applies. Rows: `PIPE-ALERT-RULES-R002`.
-- **FR-003**: Severity is a closed vocabulary and a critical alert pages without the engine. Rows: `PIPE-ALERT-RULES-R003`.
+- **FR-003**: Severity is a closed vocabulary, every alert goes to arbora for an agent to filter, and one dead-man notice covers a down triage path. Rows: `PIPE-ALERT-RULES-R003`.
 - **FR-004**: Lifecycle signals have fixed names and labels. Rows: `PIPE-ALERT-RULES-R004`.
 - **FR-005**: A rule change is a change-set with its test and the deployed set matches it. Rows: `PIPE-ALERT-RULES-R005`.
 
 ## Success Criteria
 
 - **SC-001**: Each single defect in a rule fixture yields exactly one named finding. Rows: `PIPE-ALERT-RULES-R001`.
-- **SC-002**: A critical alert reaches the owner within 2 minutes of firing, from the alert manager, with the engine down. The gate checks the route, the independent receiver and the external dead-man, and a scheduled synthetic page proves delivery. Rows: `PIPE-ALERT-RULES-R003.1`, `PIPE-ALERT-RULES-R003.3`, `PIPE-ALERT-RULES-R003.4`, `PIPE-ALERT-RULES-R003.6`.
+- **SC-002**: A critical alert is decided or escalated to the owner through arbora's messaging within 5 minutes and a warning within 15 minutes. The gate checks that the alert manager has no direct owner route, the critical intake route, the independent dead-man notifier and the Watchdog route, and a scheduled synthetic dead-man notice proves delivery. Rows: `PIPE-ALERT-RULES-R003.1`, `PIPE-ALERT-RULES-R003.3`, `PIPE-ALERT-RULES-R003.4`, `PIPE-ALERT-RULES-R003.6`, `PIPE-ALERT-RULES-R003.8`.
 
 ## Assumptions
 

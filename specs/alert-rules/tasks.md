@@ -9,7 +9,7 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T005 [US1] PIPE-ALERT-RULES-R002.1 Add the continuous-firing constant; bind the test.
 - [ ] T006 [US1] PIPE-ALERT-RULES-R002.2 Add the storm and window constants; bind the test.
 - [ ] T007 [US1] PIPE-ALERT-RULES-R002.3 Implement `check_noise_exempt`; bind the test.
-- [ ] T008 [US1] PIPE-ALERT-RULES-R003.1 Implement `check_severity` and `check_pager_route`; bind the test.
+- [ ] T008 [US1] PIPE-ALERT-RULES-R003.1 Implement `check_severity` and `check_intake_route`; bind the test.
 - [ ] T009 [US1] PIPE-ALERT-RULES-R003.2 Implement `check_page_caps` as a label refusal; bind the test.
 - [ ] T010 [US1] PIPE-ALERT-RULES-R004.1 Add the signal table and the CI row; bind the test.
 - [ ] T011 [US1] PIPE-ALERT-RULES-R004.2 Add the release train rows; bind the test.
@@ -22,3 +22,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T018 [US1] PIPE-ALERT-RULES-R003.5 Implement the check for the row; bind the test.
 - [ ] T019 [US1] PIPE-ALERT-RULES-R003.6 Implement the check for the row; bind the test.
 - [ ] T0191 [US1] PIPE-ALERT-RULES-R003.7 Implement the check for the row; bind the test.
+- [ ] T0192 [US1] PIPE-ALERT-RULES-R003.8 Implement `check_deadline_labels` as a label refusal; bind the test.
