@@ -792,6 +792,37 @@ def test_vendored_paths_and_skill_folder_files_are_not_stray_skills(tmp_path: Pa
     assert record["stray_skills"] == [] and record["vendored"] == ["demo_skills/upstream"] and record["complete"]
 
 
+@pytest.mark.spec("PIPE-GATES-R014.18")
+def test_a_member_package_is_checked_against_its_own_skills_and_a_gap_names_it(tmp_path: Path) -> None:
+    root = _content_only(tmp_path / "demo-skills")
+    member = _content_only(root / "packages" / "host")
+    parents = _parents(tmp_path)
+    record = audit.audit_connector(root, parents, served=[])
+    assert record["members"] == ["packages/host"]
+    assert record["stray_skills"] == [] and record["gaps"] == [] and record["complete"]
+    (member / "demo_skills" / "skills" / "demo-read" / "SKILL.md").unlink()
+    record = audit.audit_connector(root, parents, served=[])
+    assert [g for g in record["gaps"] if g.startswith("skills:")] == [
+        "skills: [packages/host] no packaged skill (<package>/skills/<name>/SKILL.md)"
+    ]
+    assert not record["complete"] and "skills" in record["missing"]
+
+
+@pytest.mark.spec("PIPE-GATES-R014.18")
+def test_a_skill_outside_every_package_is_still_stray_and_a_directory_without_an_entry_point_is_no_member(
+    tmp_path: Path,
+) -> None:
+    root = _content_only(tmp_path / "demo-skills")
+    _content_only(root / "packages" / "host")
+    loose = root / "packages" / "tools" / "skills" / "x"
+    loose.mkdir(parents=True)
+    (loose / "SKILL.md").write_text(SKILL)
+    (root / "packages" / "tools" / "pyproject.toml").write_text('[project]\nname = "tools"\n')
+    record = audit.audit_connector(root, _parents(tmp_path), served=[])
+    assert record["members"] == ["packages/host"]
+    assert record["stray_skills"] == ["packages/tools/skills/x/SKILL.md"]
+
+
 @pytest.mark.spec("PIPE-GATES-R014.15")
 def test_a_vendored_path_must_exist_stay_inside_and_leave_the_package_checked(tmp_path: Path) -> None:
     from pipelines_hooks.connector import declaration

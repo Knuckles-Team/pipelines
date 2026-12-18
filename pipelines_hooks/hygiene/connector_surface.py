@@ -242,6 +242,31 @@ def _prompt_ok(path: Path) -> bool:
     return isinstance(directive, str) and bool(directive.strip())
 
 
+def _member_roots(root: Path) -> list[Path]:
+    """The packages of a repository that publishes several: ``packages/<dir>`` with its own connector entry point."""
+    members = []
+    for pyproject in sorted((root / "packages").glob("*/pyproject.toml")):
+        try:
+            project = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        if CONNECTOR_GROUP in _entry_points(project):
+            members.append(pyproject.parent)
+    return members
+
+
+def _member_gaps(root: Path, members: list[Path], parents: set[str], geospatial: set[str] | None) -> list[str]:
+    """Each member package is audited as its own connector, against its own tools, skills and ontology."""
+    gaps = []
+    for member in members:
+        record = audit_connector(member, parents, geospatial=geospatial)
+        label = member.relative_to(root).as_posix()
+        for gap in record["gaps"]:
+            part, _, text = gap.partition(":")
+            gaps.append(f"{part}: [{label}]{text}")
+    return gaps
+
+
 def _package_root(root: Path, points: dict[str, dict[str, str]]) -> Path | None:
     for value in points.get(CONNECTOR_GROUP, {}).values():
         return _module_dir(root, value.split(".")[0])
@@ -277,7 +302,13 @@ class _Content:
     stray_skills: list[str] = field(default_factory=list)
 
     @classmethod
-    def read(cls, root: Path, pkg: Path | None, vendored: connector_declaration.Declaration) -> _Content:
+    def read(
+        cls,
+        root: Path,
+        pkg: Path | None,
+        vendored: connector_declaration.Declaration,
+        members: list[Path] | None = None,
+    ) -> _Content:
         def files(sub: str, pattern: str) -> list[Path]:
             return sorted((pkg / sub).glob(pattern)) if pkg else []
 
@@ -290,6 +321,7 @@ class _Content:
             and p not in skills
             and not folders.intersection(p.parents)
             and not vendored.is_vendored(p.relative_to(root).as_posix())
+            and not any(m in p.parents for m in members or [])
         )
         return cls(
             skills=skills,
@@ -485,7 +517,8 @@ def audit_connector(
     package = _package_root(root, points)
     pkg = package if package is not None and package.is_dir() else None
     declared_profile = connector_declaration.read(project, root, pkg.relative_to(root).as_posix() if pkg else None)
-    content = _Content.read(root, pkg, declared_profile)
+    members = _member_roots(root)
+    content = _Content.read(root, pkg, declared_profile, members)
     sources = list(_python_sources(pkg)) if pkg else []
     content_served = any(_SERVED.search(p.read_text(encoding="utf-8", errors="replace")) for p in sources)
     surface = tools.scan(sources, root)
@@ -544,6 +577,7 @@ def audit_connector(
             *_unmentioned(tool_names, content),
             *geo_gaps,
         ]
+    gaps = [*gaps, *_member_gaps(root, members, parents, geospatial)]
     for report in reports:
         del report["triples"]
     record = {
@@ -574,6 +608,7 @@ def audit_connector(
             "sources": sorted(set(declared.sources)),
         },
         "stray_skills": content.stray_skills,
+        "members": [m.relative_to(root).as_posix() for m in members],
         "served": content_served,
         "ontology": reports,
         "parent_linked": bool(reports) and not any(r["orphans"] or r["imports_parent"] for r in reports),

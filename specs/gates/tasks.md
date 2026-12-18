@@ -344,6 +344,7 @@
 - [ ] T348 [US1] PIPE-GATES-R046.1.1 Retry transient index reads with bounded exponential backoff and bind the fake-HTTP tests.
 - [ ] T349 [US1] PIPE-GATES-R046.1.2 Add the per-repository resume checkpoint beside the index and bind the rerun test.
 - [ ] T350 [US1] PIPE-GATES-R014.17 The static declaration reader follows the package's aggregator imports, refuses cycles, star imports, unresolvable names, missing modules and dynamic construction at their module and line, and the bound tests prove the single-file, aggregator, stray-module and refusal behaviour.
+- [x] T351a PIPE-GATES-R014.18 Audit each member package of a multi-package repository as its own connector.
 - [ ] T351 [US1] PIPE-GATES-R120 Add `pipelines_hooks/hygiene/name_resolution.py` (planned) and the `name-resolution` hook id: every named entity on a published surface resolves to a workspace-manifest repository, crate, package, served method, served prompt agent or ontology IRI, or is marked planned with its proposed row; the bound tests prove the refusal and the clean run.
 - [ ] T352 [US1] PIPE-GATES-R121 Publish `pipelines_hooks/rename_map.toml` (planned) and add `pipelines_hooks/hygiene/name_drift.py` (planned) with the `name-drift` hook id: a retired name outside the map and the changelogs is a `RETIRED_NAME_IN_USE` finding; the bound tests prove the refusal and the clean run.
 - [ ] T354 [US1] PIPE-GATES-R001.1 The audit step succeeds when the lock holds no runtime dependency.
