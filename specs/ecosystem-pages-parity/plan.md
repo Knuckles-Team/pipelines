@@ -805,6 +805,20 @@ extrema across the 128-second longest alternating cycle. These diagnostics are
 actual browser pixels, not a claim of elapsed full-cycle video. Require the new
 exact-head hosted receipts and pixel review before production promotion.
 
+### Benchmarks, case studies and first-agent time (PIPE-PAGES-R105 to PIPE-PAGES-R107)
+
+Pre-untangled design, one line per answer.
+
+- Owner. This repository owns the generators, the gate and the weekly job; the receipts come from the engine's release (MEDULLA-DURABLE-KERNEL-R042.9), the coverage report from the SDK (SCION-CONNECTOR-CONTROL-R954) and the transcripts from the cold-start eval.
+- Cohesion. Each generator is one script with one test file; the receipt format is defined once in `scripts/benchmarks_page.py` and the case-study gate and the first-agent job both reuse it.
+- Dependency direction. The scripts read receipts and reports downward and never import the producers; the case-study gate and the first-agent job import the receipt loader of the benchmarks script.
+- Interface depth. `render_page` takes parsed receipts and returns text; callers never build markdown.
+- Special cases. None. A missing receipt is `not run` through one path.
+- State. None; each script reads files and writes files.
+- Environment. No network: inputs are directories and files the workflow downloaded; the weekly job alone needs the fixture deployment.
+
+Choices made in the rows. Numbers reach a page only through a receipt file, so a figure with no receipt cannot render. Pages are generated at build time and ignored by git; a committed copy is rejected because it could drift from its receipts. The case-study numbers are tagged bullets compared as decimals; free-text matching is rejected because it cannot prove equality. The regression bound compares with the previous published receipt; a rolling mean is rejected because five weekly runs are too few to smooth.
+
 ## Phase 2: Task approach
 
 Tasks are ordered producer first. PIPE-PAGES-R057 (deep links and export) comes first because it fixes the row identity and file paths that agents and the other rows use. PIPE-PAGES-R053 (drawer) follows. PIPE-PAGES-R054.1 and PIPE-PAGES-R054.2 (phase model and predicates) come before PIPE-PAGES-R055 (chips) because the chips consume the phase. The canvas rows of PIPE-PAGES-R054 follow, then PIPE-PAGES-R056 (releases) and PIPE-PAGES-R058 (research overlay). The status bug is task T001 of the `.github` repository and runs in parallel with all of these.
@@ -864,12 +878,14 @@ none
 - Keep the complexity, duplication and type gates green. Add no baseline entry and no suppression.
 - Keep the page within 10 percent of its prior size (PIPE-PAGES-R051.9). Load drawer text from the family files.
 - One `export.py`; no second row-path list. The drawer, the export and the search extras read paths from the same helper.
+- Rows R097 to R099 add stdlib-only scripts and pytest files; each script ships with its test in the same change, and the new Pages workflow steps run only when their input is present.
 
 ## Production caller chain
 
 - Build: the site workflow runs `scripts/architecture_explorer/build.py` `main` (line 447). `build_with_sources` (line 302) reads rows through `sources.rows_for`, scores through `delivery.aggregate`, loads manifests through `releases.load_manifests`, builds cards through `sdd.build_cards`, and writes `write_details` (line 480) and `write_export`.
 - Page: `template.html` `applyHash` (line 1121) parses the hash through `search.cjs` `parseHash`. `renderPanel` (line 959) builds rows, chips and the drawer. `drawNode` (line 635) paints modes and badges.
 - Obsolete path to delete: the `## Delivery phase` heading read in `sdd.phase_of` (line 86) once the one-line form lands.
+- Benchmarks and coverage: the Pages workflow steps `benchmarks-page` and `connector-coverage-page` run `scripts/benchmarks_page.py` and `scripts/connector_coverage_page.py` before `mkdocs build`; the case-study gate runs in the same workflow and in `ci`; the weekly job runs `scripts/time_to_first_agent.py`.
 
 ## Cross-repo seams
 
@@ -905,3 +921,5 @@ multi-column grid; Canopy against its smallest declared label size (10 px) and
 the sheet-plus-panel layout. No assertion was dropped; both surfaces still have
 to hold no horizontal overflow, resolving token variables, one column with at
 least 44 px touch targets at phone width, and width use at 2560.
+- Benchmark receipts: `MEDULLA-DURABLE-KERNEL-R042.9` publishes them and `PIPE-PAGES-R105.1` renders them. The contract is [benchmark-receipts.md](contracts/benchmark-receipts.md).
+- Connector coverage report: `SCION-CONNECTOR-CONTROL-R954` produces it and `PIPE-PAGES-R105.2` renders it. The contract is [connector-coverage-report.md](contracts/connector-coverage-report.md).
