@@ -78,6 +78,27 @@ def fetch_token(address: str, role: str, path: str, key: str, jwt_file: Path = S
     return value
 
 
+def check_access(address: str, role: str, path: str, jwt_file: Path = SERVICE_ACCOUNT_TOKEN) -> dict[str, list[str]]:
+    """What the Job's login may do, without reading any value: the capabilities on the token path and a path it must not touch."""
+    try:
+        jwt = jwt_file.read_text(encoding="utf-8").strip()
+    except OSError:
+        raise PublishError("no service account token: this step only runs in its cluster Job") from None
+    session = ((_bao(address, "auth/kubernetes/login", body={"role": role, "jwt": jwt})).get("auth") or {}).get(
+        "client_token"
+    )
+    if not session:
+        raise PublishError("OpenBao login returned no token")
+    try:
+        answer: dict[str, list[str]] = {}
+        for checked in (f"apps/data/{path}", "apps/data/npm", "apps/data/ci/other", "sys/policies/acl"):
+            reply = _bao(address, "sys/capabilities-self", token=session, body={"paths": [checked]})
+            answer[checked] = list(reply.get("capabilities") or reply.get(checked) or [])
+    finally:
+        _bao(address, "auth/token/revoke-self", token=session, body={})
+    return answer
+
+
 def upload(files: list[Path], index_url: str, token: str) -> None:
     """Upload through twine's library; the credential goes into its settings object and nowhere else."""
     from twine import settings
@@ -142,6 +163,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--dir", type=Path, required=True, dest="directory")
     parser.add_argument("--index-url", default=DEFAULT_INDEX)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--check-access", action="store_true", help="log in, print what the role may do, read no value")
     parser.add_argument(
         "--bao-address", default=os.environ.get("BAO_ADDR", ""), help="OpenBao address; the Job passes it"
     )
@@ -150,6 +172,14 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--bao-path", default="ci/pypi")
     parser.add_argument("--bao-key", default="PYPI_API_TOKEN")
     args = parser.parse_args(argv)
+    if args.check_access:
+        try:
+            for path, caps in check_access(args.bao_address.rstrip("/"), args.bao_role, args.bao_path).items():
+                print(f"release-publish: {path}: {','.join(caps) or 'deny'}")
+        except PublishError as error:
+            print(f"release-publish: REFUSED {error}")
+            return 1
+        return 0
     if args.dry_run and args.index_url == DEFAULT_INDEX:
         print(
             "release-publish: a dry run needs an explicit stand-in --index-url, never the real index", file=sys.stderr

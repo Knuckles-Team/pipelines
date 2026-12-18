@@ -59,6 +59,9 @@ class _Bao(BaseHTTPRequestHandler):
     def do_POST(self):  # noqa: N802
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
         _Bao.seen.append(("POST", self.path, self.headers.get("X-Vault-Token")))
+        if self.path.endswith("sys/capabilities-self"):
+            path = json.loads(body)["paths"][0]
+            return self._reply(200, {"capabilities": ["read"] if path == "apps/data/ci/pypi" else ["deny"]})
         if self.path.endswith("auth/kubernetes/login"):
             ok = _Bao.allow and json.loads(body)["role"] == "release-publish"
             self._reply(200 if ok else 403, {"auth": {"client_token": "session-1"}} if ok else {"errors": ["denied"]})
@@ -253,3 +256,13 @@ def test_a_signed_off_record_whose_bytes_changed_ends_refused_and_uploads_nothin
     record = json.loads(path.read_text())
     assert record["state"] == "refused" and record["history"][-1]["event"] == "refuse"
     assert "NOT_TESTED_BYTES" in capsys.readouterr().out and _Index.received == [] and _Bao.seen == []
+
+
+def test_the_access_check_logs_in_names_what_the_role_may_do_and_reads_no_value(bao, tmp_path, capsys):
+    jwt = tmp_path / "jwt"
+    jwt.write_text("service-account-jwt")
+    capabilities = publish.check_access(bao, "release-publish", "ci/pypi", jwt)
+    assert capabilities["apps/data/ci/pypi"] == ["read"]
+    assert capabilities["apps/data/npm"] == ["deny"] and capabilities["sys/policies/acl"] == ["deny"]
+    assert not any(call[1].endswith("apps/data/ci/pypi") for call in _Bao.seen)  # no value was fetched
+    assert _Bao.seen[-1][1].endswith("auth/token/revoke-self")
