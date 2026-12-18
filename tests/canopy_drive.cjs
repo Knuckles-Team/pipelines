@@ -27,6 +27,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     const {targetInfos}=await call('Target.getTargets');const page=targetInfos.find(t=>t.type==='page');
     const {sessionId}=await call('Target.attachToTarget',{targetId:page.targetId,flatten:true});
     await call('Runtime.enable',{},sessionId);await call('Page.enable',{},sessionId);
+    if(process.env.CANOPY_VIEWPORT){const [w,h]=process.env.CANOPY_VIEWPORT.split('x').map(Number);await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false},sessionId);}
     if(process.env.CANOPY_NO_SCRIPT){ // a browser with scripting off: return the parsed document instead of evaluating a script
       await call('Emulation.setScriptExecutionDisabled',{value:true},sessionId);
       await call('Page.navigate',{url},sessionId);await sleep(1500);

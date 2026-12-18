@@ -2488,5 +2488,99 @@
    "around": "eg",
    "label": "Self-evolution loop: evaluate, promote, roll back"
   }
- }
+ },
+ "flows": [
+  {
+   "id": "request",
+   "title": "A request through the door to the engine",
+   "summary": "One question from a person or an agent, from admission to an answer with its evidence.",
+   "steps": [
+    {
+     "node": "people",
+     "text": "A person asks a question in a browser, a terminal, a desktop app or a phone."
+    },
+    {
+     "node": "clients",
+     "text": "An external agent may ask the same question by MCP, REST or A2A."
+    },
+    {
+     "node": "arbora",
+     "text": "The door admits the request. It checks who asks and what that caller may do, then runs a served operation."
+    },
+    {
+     "node": "eg",
+     "text": "The engine plans the query over its facts, retrieves the evidence and decides when a choice is needed."
+    },
+    {
+     "node": "arbora",
+     "text": "The door returns the answer with its evidence, and records what happened."
+    }
+   ]
+  },
+  {
+   "id": "agent-run",
+   "title": "An agent run",
+   "summary": "How a task becomes a run, and how the run is recorded as facts.",
+   "steps": [
+    {
+     "node": "arbora",
+     "text": "The door starts a run for a named agent and hands the harness the decision that the engine made."
+    },
+    {
+     "node": "au",
+     "text": "The harness runs the loop. It assembles context, calls tools and records each step."
+    },
+    {
+     "node": "connectors",
+     "text": "Each tool call goes back through the door, which admits it. A connector then acts on the external system."
+    },
+    {
+     "node": "eg",
+     "text": "The run's trace is written to the engine as facts that can be searched and explained."
+    }
+   ]
+  },
+  {
+   "id": "connector-joins",
+   "title": "A connector joins the graph",
+   "summary": "How one new external system becomes part of what agents can ask.",
+   "steps": [
+    {
+     "node": "sdk",
+     "text": "The connector is built on the SDK. It declares its tools, resources and prompts as data, and the SDK checks its surface."
+    },
+    {
+     "node": "eg",
+     "text": "The SDK sends the connector's ontology pack to the engine, which stores it and validates it against its shapes."
+    },
+    {
+     "node": "connectors",
+     "text": "The connector joins the fleet. Its spec rows appear on this map under its domain."
+    },
+    {
+     "node": "arbora",
+     "text": "The door lists the connector's tools. Agents find them with no change to the door."
+    }
+   ]
+  },
+  {
+   "id": "change-ships",
+   "title": "A change ships",
+   "summary": "The path of one requirement from a written row to a release.",
+   "steps": [
+    {
+     "node": "skills",
+     "text": "A requirement is written as a row in the specs of the repository that owns it. Skills guide each step."
+    },
+    {
+     "node": "pipelines",
+     "text": "Gates check the row, the plan and the tests. Landed rows ship in the next release, built from published packages only."
+    },
+    {
+     "node": "pipelines",
+     "text": "This page is rebuilt from the default branches, so its numbers are computed, not written."
+    }
+   ]
+  }
+ ]
 }
