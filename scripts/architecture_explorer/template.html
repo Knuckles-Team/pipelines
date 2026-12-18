@@ -83,6 +83,12 @@ main.work.prog .canvas{visibility:hidden}
 .edgetip{position:absolute;left:10px;bottom:44px;font:500 11px var(--font-body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none;max-width:calc(100% - 70px)}
 .edgelegend{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12px var(--font-body);color:var(--muted)}
 .edgelegend svg{width:34px;height:8px;vertical-align:middle;margin-right:4px}
+.flowpanel{position:absolute;left:10px;right:70px;bottom:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--glass-control);font:500 13px var(--font-body);color:var(--fg)}
+.flowpanel h3{margin:0 0 4px;font:600 13px var(--font-body)}.flowpanel p{margin:4px 0}.flowpanel .fstep{color:var(--muted);font:500 11px var(--font-mono)}
+.flowpanel .btn{margin-right:6px}
+.outline{padding:8px 12px;overflow:auto}.outline[hidden]{display:none}.outline details{margin:2px 0 2px 10px}.outline summary{cursor:pointer;display:flex;gap:8px;justify-content:space-between;font:500 13px var(--font-body);color:var(--fg)}
+.outline .oc{font:500 11px var(--font-mono);color:var(--muted)}.outline .ob{margin:4px 0 6px}
+.chain{margin:0 0 10px;padding-left:18px;font:500 12px var(--font-body)}.chain li{margin:2px 0}.chain .no{color:var(--s-specified)}
 .hint{position:absolute;left:10px;bottom:10px;font:500 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none;max-width:calc(100% - 70px)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12px var(--font-body);color:var(--muted)}
 .legend>span{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px}
@@ -286,6 +292,9 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 }
 @media (max-width:980px){.app{padding:8px}.brand h1{font-size:20px}.canvas{border-radius:18px}}
 @media (max-width:620px){
+  .toolbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.toolbar .btn,.toolbar .modes{flex:0 0 auto}.toolbar .modes{display:flex;gap:6px}
+  .search{flex:0 0 220px}
+  .flowpanel{left:6px;right:6px;bottom:6px}
   a,button,summary{min-height:44px}
   a{display:inline-flex;align-items:center}
   button{display:inline-flex;align-items:center}
@@ -337,6 +346,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <div class="sr" id="qstatus" role="status" aria-live="polite"></div>
     </div>
     <button class="btn" id="vnext" type="button" aria-pressed="false" title="Open rows whose prerequisites are done, best first">Next up</button>
+    <button class="btn" id="vout" type="button" aria-pressed="false" title="List the parts instead of drawing the map" hidden>Outline</button>
     <button class="btn" id="vpath" type="button" aria-pressed="false" title="Cross-repository release bundles in train order">Delivery path</button>
     <button class="btn" id="vprog" type="button" aria-pressed="false" title="Delivery program: phases P1 to P5 with their specs and concept-proof scenarios">Delivery</button>
     <button class="btn" id="vrel" type="button" aria-pressed="false" title="Release bundles: phase, scenario state and scoped rows">Releases</button>
@@ -360,8 +370,10 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       </div>
       <details class="fresh" id="fresh"><summary id="freshsum">Built</summary><ul id="freshlist"></ul></details>
       <div class="edgetip" id="edgetip" role="status" aria-live="polite" hidden></div>
+      <div class="flowpanel" id="flowpanel" role="region" aria-label="Flow" hidden></div>
       <div class="hint" id="hint">Click a part to zoom in. Scroll or pinch to zoom. Drag to pan. Esc zooms out.</div>
     </div>
+    <section class="outline panel" id="outline" aria-label="Parts outline" hidden></section>
     <section class="panel program" id="program" aria-label="Delivery program" hidden></section>
     <section class="panel reader" id="reader" aria-label="Document reader" hidden></section>
     <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -371,6 +383,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
   <div class="notes-row">
     <div class="totals" id="totals"></div>
     <div class="notes-tools" role="group" aria-label="Export and display">
+      <select class="sel" id="flowsel" aria-label="Play a flow through the system"><option value="">Flows</option></select>
       <button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button>
       <button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button>
       <button class="btn sm" id="ocean-motion" type="button" aria-pressed="true" title="Pause or resume background ocean motion">Ocean motion: on</button>
@@ -418,6 +431,8 @@ const nodes = {}, parentOf = {};
   n.specs.forEach(s=>{c.total++; c[s.status]=(c[s.status]||0)+1;});
   n.children.forEach(ch=>{const k=agg(ch); for(const x in k) c[x]+=k[x];}); n.count=c; return c; })(T);
 const $ = id => document.getElementById(id);
+const LEVEL_NAMES = ["Context","Container","Component"];
+const levelName = n => (n.code_view?"Code":(LEVEL_NAMES[Math.min(n.level,2)]))+" (level "+n.level+")";
 const el = (tag, attrs, kids) => { const e=document.createElement(tag); if(attrs) for(const k in attrs){ if(k==="text") e.textContent=attrs[k]; else e.setAttribute(k,attrs[k]); } (kids||[]).forEach(k=>k&&e.appendChild(k)); return e; };
 const store = { get(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} } };
 const gh = repo => "https://github.com/" + META.owner + "/" + (META.slugs[repo]||repo);
@@ -894,13 +909,19 @@ function renderModeLegend(){ const lg=$("modelegend"); lg.textContent=""; lg.dat
     SDD_LABELS.forEach((l,i)=>{ if(c[i]) lg.append(el("span",{"data-phase":l,style:"color:var(--fg)",text:l+" "+c[i]})); }); }
   else if(mode==="delivery") lg.append(el("span",{text:"Darker green means a larger share of the part's own rows is VERIFIED."}));
   else if(mode==="priority") lg.append(el("span",{text:"A thicker ring means a higher priority among the part's own rows."}));
-  else if(mode==="dependency") lg.append(el("span",{text:"Each line joins a part with prerequisite rows to a part that they unblock. Hover a line to list the row pairs."})); }
+  else if(mode==="dependency"){ const all=(T.deps||[]).length;
+    lg.append(el("span",{text:all+" connections join parts through prerequisite rows. Select a part to draw its connections; hover a line to list the row pairs. "}));
+    const b=el("button",{class:"btn sm",type:"button","aria-pressed":String(depAll),text:depAll?"Draw selected only":"Draw all "+all});
+    b.onclick=()=>{ depAll=!depAll; renderModeLegend(); dirty=true; }; lg.append(b); } }
 function setMode(m,quiet){ if(!VIEW_MODES.includes(m)) m="architecture"; mode=m;
   document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===m)));
   renderModeLegend(); dirty=true; if(!quiet) syncHash(); }
 document.querySelectorAll("#modes button").forEach(b=>{ b.onclick=()=>setMode(b.dataset.mode); });
+let depAll=false;
+const inside = (id, anc) => pathTo(id).includes(anc);
+function depVisible(d){ return depAll || (selected!=="root" && (inside(d[0],selected)||inside(d[1],selected))); }
 function drawDeps(){ depSegs=[]; ctx.save(); ctx.strokeStyle=C.accent; ctx.fillStyle=C.accent;
-  (T.deps||[]).forEach(d=>{ const a=R[d[0]], b=R[d[1]]; if(!a||!b) return; const p=toS(a[0]+a[2]/2,a[1]+a[3]/2), t=toS(b[0]+b[2]/2,b[1]+b[3]/2);
+  (T.deps||[]).forEach(d=>{ if(!depVisible(d)) return; const a=R[d[0]], b=R[d[1]]; if(!a||!b) return; const p=toS(a[0]+a[2]/2,a[1]+a[3]/2), t=toS(b[0]+b[2]/2,b[1]+b[3]/2);
     ctx.globalAlpha=0.55; ctx.lineWidth=Math.min(4,1+Math.log2(1+d[2])); ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(t[0],t[1]); ctx.stroke(); arrow(p[0],p[1],t[0],t[1],8); depSegs.push([p,t,d]); });
   ctx.restore(); }
 cv.addEventListener("pointermove",e=>{ if(mode!=="dependency"||!depSegs.length) return; const x=e.offsetX, y=e.offsetY; let best=null, bd=7;
@@ -916,6 +937,19 @@ cv.addEventListener("pointerleave",()=>{ $("edgetip").hidden=true; });
 (function edgeLegend(){ const lg=$("edgelegend"); Object.keys(EDGE_STYLE).forEach(k=>{ const st=EDGE_STYLE[k], ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg"), ln=document.createElementNS(ns,"line");
   svg.setAttribute("viewBox","0 0 34 8"); svg.setAttribute("aria-hidden","true"); ln.setAttribute("x1","1"); ln.setAttribute("x2","33"); ln.setAttribute("y1","4"); ln.setAttribute("y2","4"); ln.setAttribute("stroke","currentColor"); ln.setAttribute("stroke-width","2"); ln.setAttribute("stroke-dasharray",st.dash.join(" ")); svg.append(ln);
   lg.append(el("span",{"data-edge-type":k},[svg,document.createTextNode(st.name)])); }); })();
+const FLOWS = T.flows || [];
+let flow=null, flowAt=0;
+function showFlow(){ const p=$("flowpanel"); p.textContent="";
+  if(!flow){ p.hidden=true; return; }
+  const st=flow.steps[flowAt]; p.hidden=false;
+  const prev=el("button",{class:"btn sm",type:"button",text:"Back"}), next=el("button",{class:"btn sm",type:"button",text:flowAt===flow.steps.length-1?"Done":"Next"}), stop=el("button",{class:"btn sm",type:"button",text:"Close"});
+  prev.disabled=flowAt===0; prev.onclick=()=>{ flowAt--; showFlow(); }; next.onclick=()=>{ if(flowAt>=flow.steps.length-1) stopFlow(); else { flowAt++; showFlow(); } }; stop.onclick=stopFlow;
+  p.append(el("h3",{text:flow.title}),el("div",{class:"fstep",text:"Step "+(flowAt+1)+" of "+flow.steps.length+" · "+(nodes[st.node]?nodes[st.node].label:st.node)}),el("p",{text:st.text}),el("div",{},[prev,next,stop]));
+  go(st.node); }
+function stopFlow(){ flow=null; flowAt=0; $("flowsel").value=""; showFlow(); }
+(function flowMenu(){ const s=$("flowsel"); if(!FLOWS.length){ s.hidden=true; return; }
+  FLOWS.forEach(f=>s.append(el("option",{value:f.id,text:f.title})));
+  s.onchange=()=>{ flow=FLOWS.find(f=>f.id===s.value)||null; flowAt=0; showFlow(); }; })();
 const ROWOBJ={}; Object.values(nodes).forEach(n=>n.specs.forEach(r=>{ ROWOBJ[r.id]=r; }));
 function drawerMissing(body,h,id,why){ h.textContent="Row not found"; body.textContent=""; body.append(el("p",{class:"muted",role:"status",text:"Row not found: "+id+". "+why+" The map is unchanged."})); }
 function openDrawer(id,quiet){ const d=$("drawer"); drawerRow=id; d.hidden=false; d.textContent="";
@@ -933,6 +967,12 @@ function fillDrawer(body,h,s){ body.textContent=""; body.append(el("p",{class:"m
       body.append(el("p",{class:"muted",role:"alert",text:"The "+s.family+" family could not be loaded. "}),b); }); }
 function drawerBody(body,s,det,r){ const dr=r.drawer||{excerpts:{},none:[],tasks:[],progress:[0,0],checklist:[],unblocks:[],cqs:[],priority:null,questions:[]};
   body.append(el("div",{class:"ev"},[el("span",{class:"badge "+s.status,text:s.status}),el("span",{class:"muted",text:"priority "+(dr.priority===null||dr.priority===undefined?"none":dr.priority)}),goalBadges(dr.cqs)]));
+  const nTests=(r.verified_by||[]).length, nLand=(r.landed_in||[]).length, ch=el("ol",{class:"chain","aria-label":"How this requirement became proven"});
+  ch.append(el("li",{text:"Requirement: written in specs/"+s.family+"/requirements.md"}),el("li",{text:"Tasks: "+dr.progress[0]+" of "+dr.progress[1]+" checked"}),
+    el("li",{class:nTests?"":"no",text:nTests?"Tests: "+nTests+" bound":"Tests: none bound"}),el("li",{class:nLand?"":"no",text:nLand?"Landing: "+nLand+" commit"+(nLand>1?"s":"")+" on the default branch":"Landing: not landed"}),
+    el("li",{text:"Status: "+s.status+", computed from the default branch, never written"}));
+  const onMap=el("button",{class:"btn sm",type:"button",text:"Show its part on the map"}); onMap.onclick=()=>{ if(outlineOn) setOutline(false); go(ROWNODE[s.id]||"root"); };
+  body.append(sect("Chain",el("div",{},[ch,onMap])));
   body.append(sect("Requirement",r.req?mdBox(r.req):el("p",{class:"muted",text:"No requirement text."})));
   Object.keys(dr.excerpts).forEach(k=>body.append(sect("Excerpt: "+k,mdBox(dr.excerpts[k]))));
   if(dr.none.length) body.append(el("p",{class:"muted",text:"none: "+dr.none.join(", ")}));
@@ -1013,6 +1053,20 @@ function renderProgram(){
     cols.append(col); });
   const loose=fams.filter(f=>!cardOf(f.repo,f.family).p).length; pb.append(el("p",{class:"muted",text:loose+" specs name no phase in their plan or release bundle."})); }
 // ---- reader: one document beside the map, deep link #node=<id>&doc=<family>/<file>[&sec=<heading>]&repo=<repository>
+let outlineOn=false;
+function outlineItem(n){ const d=el("details"), c=n.count||{}, s=el("summary",{},[el("span",{text:n.label}),el("span",{class:"oc",text:fmt(n.count?n.count.total:0)+" specs"})]);
+  d.append(s); let built=false;
+  d.addEventListener("toggle",()=>{ if(!d.open||built) return; built=true;
+    const b=el("div",{class:"ob"}); if(n.description) b.append(el("p",{class:"desc",text:n.description}));
+    const m=el("button",{class:"btn sm",type:"button",text:"Show on the map"}); m.onclick=()=>{ setOutline(false); go(n.id); }; b.append(m); d.append(b); n.children.forEach(k=>d.append(outlineItem(k))); });
+  return d; }
+function renderOutline(){ const o=$("outline"); o.textContent=""; o.append(el("h2",{text:"Parts"}));
+  T.children.forEach(k=>o.append(outlineItem(k))); }
+function setOutline(on){ outlineOn=on; $("outline").hidden=!on; $("wrap").hidden=on; $("vout").setAttribute("aria-pressed",String(on)); if(!on) refit(); }
+$("vout").onclick=()=>setOutline(!outlineOn);
+(function phone(){ const mq=window.matchMedia("(max-width:600px)"); renderOutline();
+  const sync=()=>{ $("vout").hidden=!mq.matches; if(mq.matches&&!outlineOn&&!sync.done){ sync.done=true; if(!location.hash) setOutline(true); } if(!mq.matches&&outlineOn) setOutline(false); };
+  sync(); if(mq.addEventListener) mq.addEventListener("change",sync); })();
 let doc=null, rdTok=0, docDepth=0;
 const docRef = () => doc ? {doc:doc.family+"/"+doc.file,sec:doc.sec,repo:doc.repo} : null;
 const ID_RE = /[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9.]+)+/g;
@@ -1062,10 +1116,10 @@ function renderPanel(){
   if(view!=="map"&&view!=="prog") return renderDelivery();
   const n=nodes[selected], p=$("panel"); p.textContent=""; p.style.setProperty("--lc","var(--l-"+(n.layer||"core")+")");
   const ph=el("div",{class:"ph"});
-  ph.append(el("div",{class:"eyebrow"},[el("span",{text:n.id==="root"?"Overview":(LAYERS[n.layer]||"")}),el("span",{text:"Level "+n.level}),n.repo?el("span",{text:n.repo}):null]));
+  ph.append(el("div",{class:"eyebrow"},[el("span",{text:n.id==="root"?"Overview":(LAYERS[n.layer]||"")}),el("span",{text:levelName(n)}),n.repo?el("span",{text:n.repo}):null]));
   ph.append(el("h2",{text:n.label})); ph.append(el("div",{class:"path",text:pathTo(n.id).map(i=>nodes[i].label).join(" › ")})); p.append(ph);
   const pb=el("div",{class:"pb"}); p.append(pb);
-  pb.append(el("section",{},[el("h3",{text:"Description"}),el("p",{class:"desc",text:n.description+(diagramContext(n).length?" Diagram context: "+diagramContext(n).join("; ")+".":"")}), n.tools?el("p",{class:"tools",text:n.tools+" served operation tools"}):null]));
+  pb.append(el("section",{},[el("h3",{text:"Description"}),el("p",{class:n.description?"desc":"desc muted",text:(n.description||"No description is written for this part yet. Its specification families are listed below.")+(diagramContext(n).length?" Diagram context: "+diagramContext(n).join("; ")+".":"")}), n.tools?el("p",{class:"tools",text:n.tools+" served operation tools"}):null]));
   if(n.external){ pb.append(el("section",{},[el("h3",{text:"Outside the ecosystem"}),el("p",{class:"muted",text:"No spec rows are written for this box. The parts connected to it own the rows."})])); }
   else{ const own=tally(n.specs), tot=own.SPECIFIED+own.LANDED+own.VERIFIED, bar=el("div",{class:"pstack",role:"img","aria-label":"Own rows: "+countText(own)});
     [["SPECIFIED","specified"],["LANDED","landed"],["VERIFIED","verified"]].forEach(([k,l])=>{ if(own[k]&&tot) bar.append(el("i",{style:"width:"+(100*own[k]/tot)+"%;background:var(--p-"+l+")"})); });
@@ -1264,6 +1318,6 @@ if(location.hash.length>1) applyHash(true);
 window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||(h.repo&&!h.doc&&!h.q?repoTop(h.repo):"")||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
 scheduleSettle(); requestAnimationFrame(frame);
 window.__storyQA=()=>storyEvidence;
-window.__arch={ modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
+window.__arch={ get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
 })();
 </script>

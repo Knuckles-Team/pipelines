@@ -27,9 +27,17 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     __package__ = "scripts.architecture_explorer"
 
+from .canopy_data import (
+    constitution_doc,
+    core_slugs,
+    metrics as metrics_doc,
+    numbers as numbers_doc,
+    program as program_doc,
+    registered_connectors,
+)  # noqa: E402
 from .code_view import FULL_RECLUSTER_SHARE, attach  # noqa: E402
 from .details import write_details  # noqa: E402
-from .export import ExportRefused, write_export  # noqa: E402
+from .export import ExportRefused, write_documents, write_export  # noqa: E402
 from .sdd import (  # noqa: E402
     build_cards,
     constitutions,
@@ -53,6 +61,7 @@ from .sources import load_all, scan_set  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RELEASES = HERE.parents[1] / "releases"
+SHELL_JSON = HERE.parents[1] / "templates/mkdocs-theme/shell/shell.json"
 NEXT_UP = 25
 CQ_BADGES = 8
 STATUSES = ("VERIFIED", "LANDED", "SPECIFIED", "RETIRED")
@@ -107,6 +116,17 @@ def typed_edge(edge: list) -> dict:
         raise SystemExit(f"architecture model: edge {edge[:3]} needs a type from {sorted(EDGE_TYPES)}")
     rows = edge[4] if len(edge) > 4 else []
     return {"from": edge[0], "to": edge[1], "label": edge[2], "type": edge[3], "rows": rows}
+
+
+def validate_flows(flows: list[dict], known: set[str]) -> list[dict]:
+    """The authored flows (PIPE-PAGES-R108): each step names a node of the tree. An unknown node refuses the build."""
+    for flow in flows:
+        if not flow.get("id") or not flow.get("title") or not flow.get("steps"):
+            raise SystemExit(f"architecture model: flow {flow.get('id', '?')} needs an id, a title and steps")
+        for step in flow["steps"]:
+            if step.get("node") not in known or not step.get("text"):
+                raise SystemExit(f"FLOW_NODE_UNKNOWN: flow {flow['id']} names node {step.get('node')!r}")
+    return flows
 
 
 def natkey(text: str) -> list:
@@ -274,7 +294,7 @@ FLEET = "connectors"
 DISCOVERED = "conn.discovered"
 
 
-def fit_fleet(model: dict, scanned: list[dict]) -> None:
+def fit_fleet(model: dict, scanned: list[dict], core: frozenset[str] = frozenset()) -> None:
     """Make the connector fleet match the scan set.
 
     A connector part whose repository was not scanned (deleted, archived, or without
@@ -318,10 +338,20 @@ def fit_fleet(model: dict, scanned: list[dict]) -> None:
             }
         )
     fleet["children"] = [d for d in fleet["children"] if d.get("children")]
+    registered = set(registered_connectors(scanned, core))
     for domain in fleet["children"]:
-        domain["role"] = f"{sum(1 for c in domain['children'] if c.get('repo'))} connectors"
-    total = sum(1 for n in _walk(fleet) if n.get("repo") and not n.get("children"))
-    fleet["role"] = f"{total} connectors in {len(fleet['children'])} domains"
+        if domain["id"] == DISCOVERED:
+            domain["role"] = f"{_repos(len(domain['children']))} not yet in the directory"
+            continue
+        domain["role"] = f"{sum(1 for c in domain['children'] if c.get('repo') in registered)} connectors"
+    listed = [d for d in fleet["children"] if d["id"] != DISCOVERED]
+    fleet["role"] = f"{len(registered)} connectors in {len(listed)} domains"
+    if new:
+        fleet["role"] += f", and {_repos(len(new))} not yet in the directory"
+
+
+def _repos(n: int) -> str:
+    return f"{n} repositor{'y' if n == 1 else 'ies'}"
 
 
 def _walk(node: dict):
@@ -386,6 +416,7 @@ def build_with_sources(
     delivery_out: dict | None = None,
     code_graph: Path | None = None,
     full_recluster_share: float = FULL_RECLUSTER_SHARE,
+    records: Path | None = None,
 ) -> tuple[dict, dict, list]:
     model = json.loads((HERE / "model.json").read_text())
     registry = json.loads((HERE / "registry.json").read_text())
@@ -401,7 +432,8 @@ def build_with_sources(
         )
     canonical_model(model, merged_aliases(snaps))
     tag_family_keys(snaps)
-    fit_fleet(model, scanned)
+    core = core_slugs(SHELL_JSON)
+    fit_fleet(model, scanned, core)
     rows = [r for s in snaps for r in s.rows]
     tree = Tree(model)
     dropped = validate_code(tree, {s.repo: s.files for s in snaps})
@@ -423,6 +455,7 @@ def build_with_sources(
     delivery["cards"] = cards
     delivery["row_next"], delivery["row_questions"] = row_facts(snaps, cards, delivery["frontier_set"])
     data = emit(tree.root, direct, layouts, delivery)
+    data["flows"] = validate_flows(model.get("flows", []), {n["id"] for n in _walk(data)})
     for repo, summary in attach(snaps, code_graph, full_recluster_share).items():
         for node in _walk(data):
             if node.get("repo") == repo and not node.get("children"):
@@ -452,14 +485,29 @@ def build_with_sources(
         "status": dict(Counter(r["status"] for r in rows)),
         "nodes": len(tree.nodes),
         "depth": max(n["level"] for n in tree.nodes.values()),
-        "connectors": sum(1 for e in scanned if e["kind"] == "connector"),
+        "connectors": len(registered_connectors(scanned, core)),
+        "discovered": sum(1 for e in scanned if e.get("discovered")),
         "families": len({(r["repo"], r["family"]) for r in rows}),
         "how": dict(Counter(placer.how.values())),
+        "parts": {
+            "authored": sum(1 for n in _walk(data) if n is not data and n.get("description")),
+            "without_text": sum(1 for n in _walk(data) if n is not data and not n.get("description")),
+        },
         "dropped_code": len(dropped),
         "aliases": {k: v for snap in reversed(snaps) for k, v in snap.aliases.items()},
         "constitutions": constitutions(snaps),
         "crossings": count_crossings(layouts),
     }
+    nums = numbers_doc(snaps, rows, scanned, core, meta["built_at"], data["releases"])
+    prog = program_doc(snaps, rows, cards)
+    cons = constitution_doc(snaps)
+    if delivery_out is not None:
+        delivery_out["documents"] = {
+            "numbers": nums,
+            "program": prog,
+            "constitution": cons,
+            "metrics": metrics_doc(nums, prog, cons, data["releases"], meta["built_at"], records),
+        }
     if chart is not None:
         from .story_build import seal_chart
 
@@ -642,6 +690,9 @@ def main(argv: list[str] | None = None) -> int:
         default=FULL_RECLUSTER_SHARE,
         help="canopy.code_view.full_recluster_share: changed share above which every item is re-clustered",
     )
+    parser.add_argument(
+        "--records", type=Path, help="directory of published records the metrics read (PIPE-PAGES-R103)"
+    )
     parser.add_argument("--redirect", action="store_true", help="write a page that redirects to the canonical explorer")
     args = parser.parse_args(argv)
     if args.redirect:
@@ -666,6 +717,7 @@ def main(argv: list[str] | None = None) -> int:
             delivery_out=full,
             code_graph=args.code_graph,
             full_recluster_share=args.full_recluster_share,
+            records=args.records,
         )
     else:
         data, meta, snaps = build_with_sources(
@@ -674,6 +726,7 @@ def main(argv: list[str] | None = None) -> int:
             delivery_out=full,
             code_graph=args.code_graph,
             full_recluster_share=args.full_recluster_share,
+            records=args.records,
         )
     body = render(data, meta)
     target = args.page or args.artifact
@@ -684,6 +737,7 @@ def main(argv: list[str] | None = None) -> int:
             meta["export_files"] = [
                 p.relative_to(target.parent).as_posix()
                 for p in write_export(target.parent, snaps, [r for s in snaps for r in s.rows], full)
+                + write_documents(target.parent, full["documents"])
             ]
         except ExportRefused as refused:
             print(f"export refused: {refused}", file=sys.stderr)

@@ -169,11 +169,15 @@ def serve(directory: Path) -> Iterator[str]:
     yield (directory / "index.html").resolve().as_uri()
 
 
-def drive(tmp_path: Path, url: str, script: str, *, scripting: bool = True) -> dict:
+def drive(tmp_path: Path, url: str, script: str, *, scripting: bool = True, viewport: str = "") -> dict:
     """Load ``url`` in headless Chrome, run the async script body and return its JSON result; page errors fail."""
     source = tmp_path / "drive.js"
     source.write_text(script)
-    env = {**os.environ, **({} if scripting else {"CANOPY_NO_SCRIPT": "1"})}
+    env = {
+        **os.environ,
+        **({} if scripting else {"CANOPY_NO_SCRIPT": "1"}),
+        **({"CANOPY_VIEWPORT": viewport} if viewport else {}),
+    }
     out = subprocess.run(
         ["node", str(DRIVER), _chrome(), url, str(source)],
         capture_output=True,

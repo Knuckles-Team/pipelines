@@ -519,7 +519,9 @@ def test_the_fleet_matches_the_scan_set() -> None:
     repos = {n["repo"] for n in tree.nodes.values() if n["id"].startswith("conn.") and not n["children"]}
     assert "adguard-home-agent" not in repos
     assert tree.nodes["conn.discovered.brand-new-mcp"]["repo"] == "brand-new-mcp"
-    assert tree.nodes["connectors"]["role"].startswith(f"{len(repos)} connectors")
+    # The fleet label counts the directory's connectors; a discovered repository is named apart (PIPE-PAGES-R111).
+    assert tree.nodes["connectors"]["role"].startswith(f"{len(repos) - 1} connectors")
+    assert tree.nodes["connectors"]["role"].endswith("and 1 repository not yet in the directory")
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.14")
@@ -1651,7 +1653,7 @@ setTimeout(async()=>{
             f"--window-size={viewport}",
             "--virtual-time-budget=6000",
             "--dump-dom",
-            page.as_uri(),
+            page.as_uri() + "#view=map",
         ],
         capture_output=True,
         text=True,
@@ -1937,7 +1939,7 @@ setTimeout(async()=>{
         assert result.returncode == 0, result.stderr[-5000:]
         return result.stdout
 
-    out = capture_count(page.as_uri() + (f"#node={node}" if node != "root" else ""), name)
+    out = capture_count(page.as_uri() + (f"#node={node}" if node != "root" else "#view=map"), name)
     _assert_browser_document(out)
     match = re.search(r'<output[^>]*id="count-track-result"[^>]*>.*?</output>', out)
     (destination / (name + ".txt")).write_text(
@@ -2085,7 +2087,7 @@ setTimeout(async()=>{
     page = tmp_path / "annotations.html"
     page.write_text(source.replace("<script>", spy + "<script>", 1).replace("</body>", probe + "</body>"))
     name = f"annotations-{camera}-{viewport.replace(',', 'x')}"
-    url = page.as_uri() + (f"#node={camera}" if camera != "default" else "")
+    url = page.as_uri() + (f"#node={camera}" if camera != "default" else "#view=map")
 
     def capture_annotation(page_url: str, capture_name: str) -> str:
         result = subprocess.run(
@@ -2258,7 +2260,7 @@ setTimeout(async()=>{
             shutil.which("node"),
             str(ROOT / "tests/architecture_count_capture.cjs"),
             _chrome(),
-            page.as_uri(),
+            page.as_uri() + "#view=map",
             viewport,
             str(destination / (name + ".png")),
             "exact-viewport",
