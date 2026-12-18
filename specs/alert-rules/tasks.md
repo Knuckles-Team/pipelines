@@ -21,3 +21,4 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T017 [US1] PIPE-ALERT-RULES-R003.4 Implement the check for the row; bind the test.
 - [ ] T018 [US1] PIPE-ALERT-RULES-R003.5 Implement the check for the row; bind the test.
 - [ ] T019 [US1] PIPE-ALERT-RULES-R003.6 Implement the check for the row; bind the test.
+- [ ] T0191 [US1] PIPE-ALERT-RULES-R003.7 Implement the check for the row; bind the test.
