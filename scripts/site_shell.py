@@ -144,6 +144,40 @@ def project_html(
     )
 
 
+def connector_bar_html(record: dict) -> str:
+    """The connector bar (PIPE-PAGES-R101): breadcrumb, category and version chips, and the actions in their fixed order.
+
+    The bar holds no heading; the page's one ``h1`` is the opening and equals the given name. The repository link is
+    the one link that leaves the site, so it alone opens a new tab.
+    """
+    category = record["category"]
+    crumbs = [
+        ("Ecosystem", record["home_url"]),
+        ("Connectors", "/connectors/"),
+        (category["title"], record["category_url"]),
+    ]
+    items = "".join(f'<li><a href="{_e(href)}" target="_self">{_e(label)}</a></li>' for label, href in crumbs)
+    items += f'<li><span aria-current="page">{_e(record["name"])}</span></li>'
+    version = f'<span class="cx-chip cx-chip--version">{_e(record["version"])}</span>' if record.get("version") else ""
+    hub = _e(record["hub_url"])
+    return (
+        f'<div class="cx-bar" data-cx-bar data-category="{_e(category["key"])}">'
+        '<div class="cx-inner">'
+        f'<nav class="cx-crumbs" aria-label="Breadcrumb"><ol>{items}</ol></nav>'
+        f'<span class="cx-chip cx-chip--category">{_e(category["title"])}</span>{version}'
+        '<div class="cx-actions">'
+        f'<a class="cx-action cx-action--primary" href="{_e(record["home_url"])}" target="_self">Back to the ecosystem</a>'
+        f'<a class="cx-action" href="{hub}" target="_self">Connector page in the directory</a>'
+        f'<a class="cx-action" href="{hub}#use-cases" target="_self">Use cases</a>'
+        f'<a class="cx-action" href="/architecture/#repo={_e(record["id"])}" target="_self">Canopy</a>'
+        f'<a class="cx-action cx-action--source" href="{_e(record["repo_url"])}" target="_blank" '
+        'rel="noopener noreferrer">Source (opens in a new tab)</a>'
+        "</div>"
+        f'<a class="cx-search" href="/connectors/#search">Search all connectors</a>'
+        "</div></div>"
+    )
+
+
 def theme_button() -> str:
     return f'<button class="sx-btn" type="button" data-sx-theme aria-label="Switch colour theme" title="Switch colour theme">{_THEME_SVG}</button>'
 
