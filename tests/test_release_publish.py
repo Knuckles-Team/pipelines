@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.release import candidate_machine as machine
 from pipelines_hooks.release import publish
 
 pytestmark = pytest.mark.spec("PIPE-RELEASE-R029.6")
@@ -124,10 +125,15 @@ def candidate_dir(tmp_path: Path):
     return tmp_path
 
 
-def _record(directory: Path) -> Path:
-    record = {"schema": 1, "state": "signed_off", "commit": COMMIT, "history": []}
+def _record(directory: Path, state: str = "SIGNED_OFF") -> Path:
+    """The candidate record of the fixture's evidence, moved through the machine to ``state``."""
+    evidence = json.loads((directory / "evidence.json").read_text())
+    record = machine.seal("c1", COMMIT, evidence["manifest"], [])
+    steps = ["start_smoke", "record_evidence_pass", "sign_off"]
+    for event in steps[: ["BUILT", "SMOKING", "EVIDENCED", "SIGNED_OFF"].index(state)]:
+        record = machine.transition(record, event, evidence=evidence, signer="the owner")
     path = directory / "release-state.json"
-    path.write_text(json.dumps(record))
+    machine.save(path, record)
     return path
 
 
@@ -167,6 +173,7 @@ def test_a_dry_run_against_the_real_index_is_refused(candidate_dir, capsys):
 
 @pytest.mark.parametrize("fault", ["changed", "extra", "missing", "failed", "wrong-commit"])
 def test_nothing_is_uploaded_unless_the_evidence_vouches_for_every_file(candidate_dir, index, bao, fault, capsys):
+    record = _record(candidate_dir)
     evidence = json.loads((candidate_dir / "evidence.json").read_text())
     if fault == "changed":
         (candidate_dir / "alpha-1.0.0-py3-none-any.whl").write_bytes(b"other")
@@ -180,7 +187,7 @@ def test_nothing_is_uploaded_unless_the_evidence_vouches_for_every_file(candidat
     else:
         evidence["manifest"][0]["commit"] = "d" * 40
         (candidate_dir / "evidence.json").write_text(json.dumps(evidence))
-    assert _run(candidate_dir, index, "--bao-address", bao, "--record", str(_record(candidate_dir))) == 1
+    assert _run(candidate_dir, index, "--bao-address", bao, "--record", str(record)) == 1
     assert "REFUSED" in capsys.readouterr().out
     assert _Index.received == [] and _Bao.seen == []  # no credential is even requested
 
@@ -229,7 +236,9 @@ def test_the_token_never_reaches_an_output_a_file_or_the_environment(
     monkeypatch.setattr(publish, "fetch_token", lambda a, r, p, k: original(a, r, p, k, jwt))
     record = _record(candidate_dir)
     assert _run(candidate_dir, index, "--bao-address", bao, "--record", str(record)) == 0
-    assert json.loads(record.read_text())["state"] == "published"
+    document = json.loads(record.read_text())
+    assert document["state"] == "PUBLISHED"
+    assert [h["event"] for h in document["history"][-2:]] == ["begin_publish", "confirm_published"]
     out = capsys.readouterr()
     assert SECRET not in out.out + out.err
     assert SECRET not in "".join(os.environ.values())
@@ -242,19 +251,19 @@ def test_the_token_never_reaches_an_output_a_file_or_the_environment(
 
 
 def test_a_publication_that_is_not_signed_off_is_refused_and_the_record_is_untouched(candidate_dir, index, bao, capsys):
-    path = candidate_dir / "release-state.json"
-    path.write_text(json.dumps({"schema": 1, "state": "evidenced", "commit": COMMIT, "history": []}))
+    path = _record(candidate_dir, "EVIDENCED")
     assert _run(candidate_dir, index, "--bao-address", bao, "--record", str(path)) == 1
     assert "ILLEGAL_TRANSITION" in capsys.readouterr().out
-    assert json.loads(path.read_text())["state"] == "evidenced" and _Index.received == [] and _Bao.seen == []
+    assert json.loads(path.read_text())["state"] == "EVIDENCED" and _Index.received == [] and _Bao.seen == []
 
 
-def test_a_signed_off_record_whose_bytes_changed_ends_refused_and_uploads_nothing(candidate_dir, index, bao, capsys):
+def test_a_signed_off_candidate_whose_bytes_changed_stays_signed_off_and_uploads_nothing(
+    candidate_dir, index, bao, capsys
+):
     path = _record(candidate_dir)
     (candidate_dir / "alpha-1.0.0-py3-none-any.whl").write_bytes(b"other")
     assert _run(candidate_dir, index, "--bao-address", bao, "--record", str(path)) == 1
-    record = json.loads(path.read_text())
-    assert record["state"] == "refused" and record["history"][-1]["event"] == "refuse"
+    assert json.loads(path.read_text())["state"] == "SIGNED_OFF"
     assert "NOT_TESTED_BYTES" in capsys.readouterr().out and _Index.received == [] and _Bao.seen == []
 
 

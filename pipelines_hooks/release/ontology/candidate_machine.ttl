@@ -1,0 +1,105 @@
+# The release candidate machine (PIPE-RELEASE-R035.1).
+#
+# Every class extends a core state-machine class (kg:StateMachine, kg:State, kg:Transition, kg:Event,
+# kg:TransitionRefused). The file never imports the core ontology. A test reads the edge table in
+# pipelines_hooks/release/candidate_machine.py and checks that this file names the same states, events and edges.
+
+@prefix rl:   <https://knuckles-team.github.io/ontology/release-candidate#> .
+@prefix kg:   <https://knuckles-team.github.io/ontology/core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+<https://knuckles-team.github.io/ontology/release-candidate> a owl:Ontology ;
+    rdfs:label "Release candidate" ;
+    rdfs:comment "A release candidate from seal to the index: built, smoking, evidenced, signed off, publishing, published, failed, withdrawn, superseded." .
+
+rl:ReleaseCandidateMachine a owl:Class ; rdfs:subClassOf kg:StateMachine ;
+    rdfs:comment "One explicit state machine per release candidate; its state is a persisted record." .
+
+rl:Built a owl:Class ; rdfs:subClassOf kg:State .
+rl:Smoking a owl:Class ; rdfs:subClassOf kg:State .
+rl:Evidenced a owl:Class ; rdfs:subClassOf kg:State .
+rl:SignedOff a owl:Class ; rdfs:subClassOf kg:State .
+rl:Publishing a owl:Class ; rdfs:subClassOf kg:State .
+rl:Published a owl:Class ; rdfs:subClassOf kg:State .
+rl:Failed a owl:Class ; rdfs:subClassOf kg:State .
+rl:Withdrawn a owl:Class ; rdfs:subClassOf kg:State .
+rl:Superseded a owl:Class ; rdfs:subClassOf kg:State .
+rl:Published rdfs:subClassOf kg:TerminalState .
+rl:Failed rdfs:subClassOf kg:TerminalState .
+rl:Withdrawn rdfs:subClassOf kg:TerminalState .
+rl:Superseded rdfs:subClassOf kg:TerminalState .
+
+rl:StartSmokeEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:RecordEvidencePassEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:RecordEvidenceFailEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:SignOffEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:BeginPublishEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:ConfirmPublishedEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:InterruptEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:WithdrawEvent a owl:Class ; rdfs:subClassOf kg:Event .
+rl:SupersedeEvent a owl:Class ; rdfs:subClassOf kg:Event .
+
+rl:ReleaseCandidateTransitionRefused a owl:Class ; rdfs:subClassOf kg:TransitionRefused ;
+    rdfs:comment "Typed refusal codes: ILLEGAL_TRANSITION, EVIDENCE_UNUSABLE, EVIDENCE_FAILED, MANIFEST_MISMATCH, PLATFORM_LEG_MISSING, PLATFORM_LEG_FAILED, NOT_SIGNED_OFF, SIGN_OFF_STALE, NOT_TESTED_BYTES, WRONG_COMMIT, CANDIDATE_RECORD_UNREADABLE." .
+
+rl:Edge_built-start-smoke a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Built ;
+    kg:toState rl:Smoking ;
+    kg:firedBy rl:StartSmokeEvent .
+rl:Edge_smoking-record-evidence-pass a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Smoking ;
+    kg:toState rl:Evidenced ;
+    kg:firedBy rl:RecordEvidencePassEvent .
+rl:Edge_smoking-record-evidence-fail a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Smoking ;
+    kg:toState rl:Failed ;
+    kg:firedBy rl:RecordEvidenceFailEvent .
+rl:Edge_evidenced-sign-off a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Evidenced ;
+    kg:toState rl:SignedOff ;
+    kg:firedBy rl:SignOffEvent .
+rl:Edge_signed-off-begin-publish a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:SignedOff ;
+    kg:toState rl:Publishing ;
+    kg:firedBy rl:BeginPublishEvent .
+rl:Edge_publishing-confirm-published a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Publishing ;
+    kg:toState rl:Published ;
+    kg:firedBy rl:ConfirmPublishedEvent .
+rl:Edge_publishing-interrupt a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Publishing ;
+    kg:toState rl:SignedOff ;
+    kg:firedBy rl:InterruptEvent .
+rl:Edge_built-withdraw a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Built ;
+    kg:toState rl:Withdrawn ;
+    kg:firedBy rl:WithdrawEvent .
+rl:Edge_smoking-withdraw a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Smoking ;
+    kg:toState rl:Withdrawn ;
+    kg:firedBy rl:WithdrawEvent .
+rl:Edge_evidenced-withdraw a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Evidenced ;
+    kg:toState rl:Withdrawn ;
+    kg:firedBy rl:WithdrawEvent .
+rl:Edge_signed-off-withdraw a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:SignedOff ;
+    kg:toState rl:Withdrawn ;
+    kg:firedBy rl:WithdrawEvent .
+rl:Edge_built-supersede a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Built ;
+    kg:toState rl:Superseded ;
+    kg:firedBy rl:SupersedeEvent .
+rl:Edge_smoking-supersede a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Smoking ;
+    kg:toState rl:Superseded ;
+    kg:firedBy rl:SupersedeEvent .
+rl:Edge_evidenced-supersede a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:Evidenced ;
+    kg:toState rl:Superseded ;
+    kg:firedBy rl:SupersedeEvent .
+rl:Edge_signed-off-supersede a owl:Class ; rdfs:subClassOf kg:Transition ;
+    kg:fromState rl:SignedOff ;
+    kg:toState rl:Superseded ;
+    kg:firedBy rl:SupersedeEvent .

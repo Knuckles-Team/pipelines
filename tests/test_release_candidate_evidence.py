@@ -129,34 +129,45 @@ def _with(evidence: dict, **extra) -> dict:
     return {**evidence, **extra}
 
 
-def test_a_file_the_cluster_cannot_run_needs_a_passing_leg_of_its_own(release):
-    _, files, data = release
-    evidence = _evidence(data)
-    evidence["manifest"][0].update(platform="win_amd64", leg="windows-roundtrip")
-    assert "windows-roundtrip" in " ".join(candidate.evidence_problems(evidence))
-    ok = _with(evidence, legs=[{"name": "windows-roundtrip", "passed": True}])
-    assert candidate.evidence_problems(ok) == []
-    bad = _with(evidence, legs=[{"name": "windows-roundtrip", "passed": False}])
-    assert "did not pass" in " ".join(candidate.evidence_problems(bad))
+def _leg(row: dict, passed: bool = True) -> dict:
+    return {"platform": row["platform"], "sha256": row["sha256"], "passed": passed, "run": "run-1"}
 
 
-def test_a_candidate_that_lacks_a_required_platform_is_refused(release):
+def test_a_required_platform_needs_exactly_one_passing_leg_of_its_own(release):
     _, _, data = release
     evidence = _evidence(data)
-    evidence["manifest"][0].update(name="medulla", platform="manylinux_2_28_x86_64")
-    matrix = {"medulla": ["manylinux*x86_64", "win_amd64", "sdist"]}
-    problems = candidate.evidence_problems(_with(evidence, matrix=matrix))
-    assert any("win_amd64 is missing" in p for p in problems) and any("sdist is missing" in p for p in problems)
-    assert not any("manylinux" in p for p in problems)
+    evidence["manifest"][0]["platform"] = "win_amd64"
+    evidence["manifest"][1]["platform"] = "manylinux_2_28_x86_64"
+    required = ["win_amd64", "manylinux_2_28_x86_64"]
+    assert "no more than" not in " ".join(candidate.legs_problems(evidence, []))
+    missing = candidate.legs_findings(evidence, required)
+    assert {code for code, _ in missing} == {"PLATFORM_LEG_MISSING"}
+    ok = _with(evidence, legs=[_leg(r) for r in evidence["manifest"]], required_platforms=required, schema=2)
+    assert candidate.evidence_problems(ok, required) == []
+    failed = _with(ok, legs=[_leg(evidence["manifest"][0], False), _leg(evidence["manifest"][1])])
+    assert [code for code, _ in candidate.legs_findings(failed, required)] == ["PLATFORM_LEG_FAILED"]
+    double = _with(ok, legs=[*ok["legs"], _leg(evidence["manifest"][0])])
+    assert {code for code, _ in candidate.legs_findings(double, required)} == {"PLATFORM_LEG_MISSING"}
 
 
-def test_a_complete_matrix_passes(release):
+def test_a_candidate_that_lacks_a_required_platform_is_refused_and_the_tag_is_exact(release):
     _, _, data = release
     evidence = _evidence(data)
-    evidence["manifest"][0].update(name="medulla", platform="win_amd64", leg="w")
-    evidence["manifest"][1].update(name="medulla", platform="manylinux_2_28_x86_64")
-    ok = _with(evidence, legs=[{"name": "w", "passed": True}], matrix={"medulla": ["manylinux*x86_64", "win_amd64"]})
-    assert candidate.evidence_problems(ok) == []
+    evidence["manifest"][0]["platform"] = "manylinux_2_38_x86_64"
+    evidence["legs"] = [_leg(evidence["manifest"][0])]
+    problems = candidate.evidence_problems(_with(evidence, schema=2), ["manylinux_2_28_x86_64", "win_amd64", "sdist"])
+    assert sum("has no file in the candidate" in p for p in problems) == 3  # a 2_38 wheel is not a 2_28 wheel
+
+
+def test_a_required_platform_can_name_one_package(release):
+    _, _, data = release
+    evidence = _evidence(data)
+    for row in evidence["manifest"]:
+        row["platform"] = "any"
+    evidence["legs"] = [_leg(evidence["manifest"][0])]  # arbora has its leg, medulla has none
+    evidence = _with(evidence, schema=2)
+    assert candidate.legs_findings(evidence, ["arbora:any"]) == []
+    assert [code for code, _ in candidate.legs_findings(evidence, ["medulla:any"])] == ["PLATFORM_LEG_MISSING"]
 
 
 def test_a_multi_package_candidate_checks_each_row_against_its_own_commit(tmp_path):

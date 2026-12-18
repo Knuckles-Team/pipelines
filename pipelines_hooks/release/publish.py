@@ -12,8 +12,8 @@ service account is the only identity allowed to read the index token; it is neve
        an environment variable, a command line, a file, a log line or an exception message.
 
 ``--dry-run`` (``rehearse``) does steps 1 and 3 against a stand-in index, with a placeholder token, and never contacts
-OpenBao or the release record. A real publication moves the release record (``lifecycle.py``) from ``signed_off`` to
-``published`` only after every file is uploaded.
+OpenBao or the release record. A real publication moves the candidate record (``candidate_machine.py``) from SIGNED_OFF through PUBLISHING to
+PUBLISHED only after every file is uploaded.
 
     pipelines-hook release-publish --evidence E --dir D (--dry-run --commit SHA --index-url STAND_IN | --record R --bao-address URL)
 """
@@ -27,7 +27,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from pipelines_hooks.release import candidate, lifecycle
+from pipelines_hooks.release import candidate, candidate_machine as machine
 
 SERVICE_ACCOUNT_TOKEN = Path("/var/run/secrets/kubernetes.io/serviceaccount/token")
 DEFAULT_INDEX = "https://upload.pypi.org/legacy/"
@@ -132,27 +132,25 @@ def rehearse(evidence: Path, commit: str | dict[str, str], directory: Path, inde
 
 
 def _publish_recorded(args: argparse.Namespace, bao: dict) -> list[str]:
-    """One publication of a signed-off record: the state machine decides, then the files go, then the record moves.
+    """One publication of a signed-off candidate: the machine decides, the files go, the record moves.
 
-    The ``publish`` event is guarded on the record being ``signed_off`` and every file being the tested bytes of the
-    record's commit, so a refusal here leaves nothing uploaded and no credential requested; a refusal that names the
-    bytes or the platforms also moves the record to ``refused``. A failed upload leaves it ``signed_off`` to be re-run.
+    ``begin_publish`` is guarded on the sign-off naming this evidence and every file being a tested byte of the
+    released commit, so a refusal leaves nothing uploaded, no credential requested and the state as it was. The
+    PUBLISHING state is saved before the first upload byte; a failed upload fires ``interrupt`` (back to SIGNED_OFF,
+    to be re-run with the same bytes) and a finished one fires ``confirm_published``.
     """
-    record = lifecycle.load(args.record)
+    record = machine.load(args.record)
     evidence = json.loads(args.evidence.read_text(encoding="utf-8"))
     files = uploadable(args.directory)
+    publishing = machine.transition(record, "begin_publish", evidence=evidence, files=files)
+    machine.save(args.record, publishing)
     try:
-        after = lifecycle.advance(record, "publish", evidence=evidence, files=files)
-    except lifecycle.Refusal as refusal:
-        if record["state"] == "signed_off" and refusal.code != "ILLEGAL_TRANSITION":
-            lifecycle.save(args.record, lifecycle.advance(record, "refuse", reason=str(refusal)))
+        token = fetch_token(bao["address"], bao["role"], bao["path"], bao["key"])
+        upload(files, args.index_url, token)
+    except PublishError as error:
+        machine.save(args.record, machine.transition(publishing, "interrupt", reason=str(error)))
         raise
-    listed = len(evidence["manifest"])
-    if listed != len(files):
-        raise PublishError(f"the evidence lists {listed} file(s) and the directory holds {len(files)}")
-    token = fetch_token(bao["address"], bao["role"], bao["path"], bao["key"])
-    upload(files, args.index_url, token)
-    lifecycle.save(args.record, after)
+    machine.save(args.record, machine.transition(publishing, "confirm_published", evidence=evidence, files=files))
     return [f.name for f in files]
 
 
@@ -167,7 +165,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--bao-address", default=os.environ.get("BAO_ADDR", ""), help="OpenBao address; the Job passes it"
     )
-    parser.add_argument("--record", type=Path, help="the release record (lifecycle.py); required unless --dry-run")
+    parser.add_argument(
+        "--record", type=Path, help="the release record (candidate_machine.py); required unless --dry-run"
+    )
     parser.add_argument("--bao-role", default="release-publish")
     parser.add_argument("--bao-path", default="ci/pypi")
     parser.add_argument("--bao-key", default="PYPI_API_TOKEN")
@@ -195,7 +195,7 @@ def main(argv: list[str]) -> int:
             if args.dry_run
             else _publish_recorded(args, bao)
         )
-    except (PublishError, lifecycle.Refusal) as error:
+    except (PublishError, machine.Refusal) as error:
         print(f"release-publish: REFUSED {error}")
         return 1
     print(f"release-publish: {'dry run: ' if args.dry_run else ''}{len(sent)} file(s) uploaded: {', '.join(sent)}")

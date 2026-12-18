@@ -225,8 +225,10 @@ commit).
 - [ ] T150 [US1] PIPE-RELEASE-R034.6 The cut and the connector stamp change the version through autoversioner.
 - [ ] T151 [US1] PIPE-RELEASE-R034.7 Add the version-agreement and bump-files-retired gates.
 - [ ] T153 [US1] PIPE-RELEASE-R029.4 A local release uploads only the bytes a passing candidate run tested: `release-candidate check` refuses any file the evidence does not vouch for.
-- [ ] T154 [US1] PIPE-RELEASE-R029.5 The candidate lists each file's platform and leg and the platforms a package must ship: `release-candidate check` refuses a missing leg, a failed leg and a missing platform.
 - [ ] T155 [US1] PIPE-RELEASE-R029.6 A cluster Job publishes the candidate: `release-publish` checks every file, reads the token with a short-lived login and uploads in-process; `--dry-run` uses a stand-in index.
-- [ ] T156 [US1] PIPE-RELEASE-R029.7 The release is an explicit state machine with guarded events, typed refusals, a persisted record and an ontology file.
-- [ ] T157 [US1] PIPE-RELEASE-R029.7.1 Only bytes in passing evidence are published (formal).
-- [ ] T158 [US1] PIPE-RELEASE-R029.7.2 A candidate missing a required platform is never published (formal).
+- [ ] T160 PIPE-RELEASE-R035.1 The candidate lifecycle is a closed machine with guarded events.
+- [ ] T161 PIPE-RELEASE-R035.2 The candidate state is persisted data and has one transition function.
+- [ ] T162 PIPE-RELEASE-R035.3 The evidence carries one leg per required platform.
+- [ ] T163 PIPE-RELEASE-R035.4 Only evidenced bytes are published.
+- [ ] T164 PIPE-RELEASE-R035.5 A candidate missing a required platform is never published.
+- [ ] T165 PIPE-RELEASE-R035.6 Every release tool binds to the one machine.
