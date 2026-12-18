@@ -19,6 +19,8 @@ const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id
   const t=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},30000);
   pending.set(id,{resolve:v=>{clearTimeout(t);resolve(v);},reject});
   browser.stdio[3].write(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})})+'\0');});
+// Removing the profile is best effort: a browser process that is still exiting may write into it, and a leftover temporary directory must not fail a result.
+const cleanup=()=>{try{rmSync(profile,{recursive:true,force:true,maxRetries:20,retryDelay:100});}catch{}};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{let code=0;
   try{
@@ -30,7 +32,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
       await call('Page.navigate',{url},sessionId);await sleep(1500);
       const {root}=await call('DOM.getDocument',{depth:-1},sessionId);
       const {outerHTML}=await call('DOM.getOuterHTML',{nodeId:root.nodeId},sessionId);
-      browser.kill();rmSync(profile,{recursive:true,force:true});process.stdout.write(JSON.stringify({result:outerHTML,errors})+'\n',()=>process.exit(0));return;
+      browser.kill();cleanup();process.stdout.write(JSON.stringify({result:outerHTML,errors})+'\n',()=>process.exit(0));return;
     }
     await call('Page.navigate',{url},sessionId);await sleep(2500);
     const body=readFileSync(scriptFile,'utf8');
@@ -38,5 +40,5 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
     if(out.exceptionDetails)throw Error(out.exceptionDetails.exception?.description||out.exceptionDetails.text);
     process.stdout.write(JSON.stringify({result:out.result.value,errors})+'\n');
   }catch(e){console.log(JSON.stringify({failure:String(e),errors}));code=1;}
-  browser.kill();rmSync(profile,{recursive:true,force:true});process.exit(code);
+  browser.kill();cleanup();process.exit(code);
 })();

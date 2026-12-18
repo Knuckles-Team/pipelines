@@ -8,10 +8,10 @@
 }
 /* Derived colours are declared where the tokens are, so each theme resolves its own values. */
 :root, [data-md-color-scheme] {
-  --sx-line: var(--border, #c5cfc1);
-  --sx-ink: var(--foreground, #111);
-  --sx-quiet: color-mix(in srgb, var(--foreground, #111) 68%, var(--background, #e9ede5));
-  --sx-link: var(--status-info, #2a5c75);
+  --sx-line: var(--border);
+  --sx-ink: var(--foreground);
+  --sx-quiet: color-mix(in srgb, var(--foreground) 68%, var(--background));
+  --sx-link: var(--status-info, var(--chart-2));
 }
 
 @media (max-width: 76.1875em) {
@@ -37,11 +37,11 @@
   --md-footer-fg-color--light: var(--sx-quiet);
   --md-admonition-bg-color: var(--card);
   --md-shadow-z1: none;
-  --md-shadow-z2: 0 8px 24px rgb(20 32 26 / 12%);
+  --md-shadow-z2: 0 8px 24px color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 [data-md-color-scheme="slate"] {
   --md-typeset-a-color: var(--ring);
-  --md-shadow-z2: 0 8px 24px rgb(0 0 0 / 40%);
+  --md-shadow-z2: 0 8px 24px color-mix(in srgb, var(--foreground) 40%, transparent);
 }
 body { background: var(--background); color: var(--foreground); }
 .md-typeset { color: var(--foreground); }
@@ -116,9 +116,9 @@ body { background: var(--background); color: var(--foreground); }
   position: absolute; right: 0; top: calc(100% + 10px); width: min(720px, 92vw);
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; padding: 16px;
   background: var(--card); color: var(--sx-ink); border: 1px solid var(--sx-line); border-radius: 14px;
-  box-shadow: 0 18px 44px rgb(20 32 26 / 18%); z-index: 6;
+  box-shadow: 0 18px 44px color-mix(in srgb, var(--foreground) 18%, transparent); z-index: 6;
 }
-[data-md-color-scheme="slate"] .sx-panel, :root[data-theme="dark"] .sx-panel { box-shadow: 0 18px 44px rgb(0 0 0 / 50%); }
+[data-md-color-scheme="slate"] .sx-panel, :root[data-theme="dark"] .sx-panel { box-shadow: 0 18px 44px color-mix(in srgb, var(--foreground) 50%, transparent); }
 .sx-group ul, .sx-drawer ul { list-style: none; margin: 0; padding: 0; }
 .sx-group li { margin: 0; }
 .sx-group__title {
@@ -174,6 +174,8 @@ body { background: var(--background); color: var(--foreground); }
 @media (max-width: 76.1875em) {
   .sx-nav { display: none; }
   .sx-menu-btn { display: inline-flex; }
+  .sx-btn, .sx-menu-btn { width: 44px; height: 44px; }
+  .sx-tools { height: 44px; }
   .sx-search { display: none; }
   .sx-tools { margin-left: auto; }
   .sx-brand span { display: none; }
