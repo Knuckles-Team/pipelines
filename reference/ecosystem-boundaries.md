@@ -23,7 +23,7 @@ remain unchanged. The Tuig executable is `tuig`.
 | tuig | What a person sees in the terminal. | Data access other than through arbora; decisions (EG). | `TUIG-` | `arbora.client`; agent-connector-sdk. |
 | axil | What a person sees in the desktop and chat client. | Data access other than through arbora; decisions (EG). | `AXIL-` | `arbora.client`; agent-connector-sdk. |
 | understory | What a person sees on a phone: the mobile app for Android and iOS. | Data access other than through arbora's served operations; decisions (EG); the city engine (arbora-city). | `UNDERSTORY-` | The arbora served-operation HTTP contract only; no ecosystem package. |
-| Connectors (`*-mcp`, `*-api`, `*-agent`) | The behavior of one external system: its venue or API calls, mappings and MCP tools. | Domain maths and stores (EG); shared helpers (SDK); serving to other callers (arbora). | `CONN-<REPO>-` | agent-connector-sdk only. |
+| Connectors (`*-mcp`, `*-api`, `*-agent`) | The behavior of one external system: its venue or API calls, mappings and MCP tools. Overlapping sources share one connector: a brief whose domain or record classes match an existing connector extends that connector instead of creating a repository (Connector consolidation). | Domain maths and stores (EG); shared helpers (SDK); serving to other callers (arbora). | `CONN-<REPO>-` | agent-connector-sdk only. |
 | pipelines | Gates, pages, release rules, the spec standard and this standard. | Product behavior of any repository. | `PIPE-` | No ecosystem package. |
 | universal-skills | Skill content. | Served operations (arbora); selection of skills (EG). | `US-` | `arbora.client` in skill scripts. |
 | skill-graphs | Skill graphs: distilled knowledge packaged as skills, with the contract gate that checks each graph, the flag that enables it and the layout the SDK serves. Content only; no exporter, importer or command line. | Building a graph (universal-skills `skill-graph-builder`); packing and serving (SDK); importing into the store (EG). | `SG-` | agent-connector-sdk only. |
@@ -51,6 +51,10 @@ Route a feature before any code or spec text.
 4. Write code only in the repository that owns the part. A part that this repository does not own stops here; its row goes to the owner.
 
 A `MERISTEM-` row never decides. It names the decision it receives and the owner prefix that produces it. A threshold in an `MERISTEM-` row is a received value, with a fallback default. If no part is left for the harness, write no `MERISTEM-` row.
+
+## Connector consolidation
+
+The fleet rule is fewest connectors: overlapping sources share one connector. The overlap test: a brief whose domain or record classes match an existing connector extends that connector instead of creating a repository; a connector feature that matches an existing connector routes to extending it, not to a new repository. The merge procedure for connectors that do overlap is owned by the rows `PIPE-CONNSPEC-R195` (the overlap search) and `PIPE-CONNSPEC-R198` (the merge); this standard names those rows instead of restating the procedure. A consolidated fleet keeps one connector repository per covered domain.
 
 ## Consumers of a decision
 
