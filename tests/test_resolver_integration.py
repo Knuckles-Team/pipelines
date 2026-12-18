@@ -4,13 +4,12 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import sys
 import zipfile
+from pathlib import Path
 
 import pytest
-
 from tests.test_wheel_readiness import ACTION, guard, wheel
 
 RUNNER = Path(__file__).with_name("resolver_fixture_runner.py")

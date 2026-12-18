@@ -7,10 +7,11 @@ installed wheel, and a missing or malformed file is a broken installation
 
 from __future__ import annotations
 
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+
+import tomllib
 
 from pipelines_hooks.core.errors import CannotRun
 

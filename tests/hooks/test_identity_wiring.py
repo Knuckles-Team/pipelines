@@ -7,8 +7,8 @@ real contributor.
 from __future__ import annotations
 
 import pytest
-
-from pipelines_hooks.cli import GATES, main as cli_main
+from pipelines_hooks.cli import GATES
+from pipelines_hooks.cli import main as cli_main
 from tests.hooks.conftest import Repo, write_identity_allowlist
 
 ALLOWED = {"name": "Example Author", "email": "author@example.invalid"}

@@ -18,10 +18,7 @@ JSCPD_MIN_LINES = 5
 JSCPD_MODE = "mild"
 
 JSCPD_FORMATS = tuple(
-    "asciidoc astro bash bicep c c-header cpp cpp-header css csharp csv cypher dhall "
-    "docker graphql go hcl ini java javascript json json5 jsx less makefile markdown "
-    "markup mermaid nginx protobuf promql properties pug php python ruby rust sass "
-    "scss sql svelte stylus swift toml turtle text txt tsx typescript vue yaml".split()
+    ["asciidoc", "astro", "bash", "bicep", "c", "c-header", "cpp", "cpp-header", "css", "csharp", "csv", "cypher", "dhall", "docker", "graphql", "go", "hcl", "ini", "java", "javascript", "json", "json5", "jsx", "less", "makefile", "markdown", "markup", "mermaid", "nginx", "protobuf", "promql", "properties", "pug", "php", "python", "ruby", "rust", "sass", "scss", "sql", "svelte", "stylus", "swift", "toml", "turtle", "text", "txt", "tsx", "typescript", "vue", "yaml"]
 )
 #: Formats jscpd v5 parses but has no default extension mapping for.
 JSCPD_FORMAT_EXTENSIONS = (
@@ -35,24 +32,10 @@ JSCPD_FORMAT_EXTENSIONS = (
 )
 JSCPD_FORMAT_NAMES = (("docker", ("Containerfile", "Dockerfile")), ("makefile", ("GNUmakefile", "Makefile")))
 JSCPD_EXTENSIONS = frozenset(
-    ".adoc .asciidoc .astro .bash .bicep .c .c++ .cc .cjs .cpp .cs .cts .cxx .css .csv "
-    ".cypher .conf .dhall .gql .graphql .go .h .h++ .hh .hpp .hxx .hcl .htm .html .ini "
-    ".java .js .json .json5 .jsx .less .md .markdown .mkd .mmd .mermaid .mjs .mts .nginx "
-    ".php .proto .promql .properties .pug .py .pyi .rb .rs .sass .scss .sh .sql .svelte "
-    ".styl .swift .tf .toml .ttl .ts .tsx .txt .vue .xml .yaml .yml".split()
+    [".adoc", ".asciidoc", ".astro", ".bash", ".bicep", ".c", ".c++", ".cc", ".cjs", ".cpp", ".cs", ".cts", ".cxx", ".css", ".csv", ".cypher", ".conf", ".dhall", ".gql", ".graphql", ".go", ".h", ".h++", ".hh", ".hpp", ".hxx", ".hcl", ".htm", ".html", ".ini", ".java", ".js", ".json", ".json5", ".jsx", ".less", ".md", ".markdown", ".mkd", ".mmd", ".mermaid", ".mjs", ".mts", ".nginx", ".php", ".proto", ".promql", ".properties", ".pug", ".py", ".pyi", ".rb", ".rs", ".sass", ".scss", ".sh", ".sql", ".svelte", ".styl", ".swift", ".tf", ".toml", ".ttl", ".ts", ".tsx", ".txt", ".vue", ".xml", ".yaml", ".yml"]
 )
 EXCLUSIONS = tuple(
-    """**/.git/** **/.venv/** **/.venv-base/** **/venv/** **/node_modules/** **/.cache/**
-    **/target/** **/target-isolated/** **/build/** **/build-artifacts/** **/dist/**
-    **/dist-primary/** **/dist-reproduction/** **/__pycache__/** **/.mypy_cache/**
-    **/.pytest_cache/** **/.pytest_tmp/** **/.ruff_cache/** **/.hypothesis/** **/.tox/**
-    **/.eggs/** **/coverage/** **/htmlcov/** **/site-packages/** **/*.egg-info/**
-    **/vendor/** **/third_party/** **/fixtures/** **/fixture/** **/samples/** **/sample/**
-    **/examples/** **/docs/examples/** **/docs/samples/** **/__snapshots__/** **/*.snap
-    **/__generated__/** **/generated/** **/codegen/** **/openapi_client/**
-    **/graphql_client/** **/*.generated.* **/*.map **/*.min.css **/*.min.js **/*.lock
-    **/Cargo.lock **/package-lock.json **/pnpm-lock.yaml **/yarn.lock **/poetry.lock
-    site/** pages/**""".split()
+    ["**/.git/**", "**/.venv/**", "**/.venv-base/**", "**/venv/**", "**/node_modules/**", "**/.cache/**", "**/target/**", "**/target-isolated/**", "**/build/**", "**/build-artifacts/**", "**/dist/**", "**/dist-primary/**", "**/dist-reproduction/**", "**/__pycache__/**", "**/.mypy_cache/**", "**/.pytest_cache/**", "**/.pytest_tmp/**", "**/.ruff_cache/**", "**/.hypothesis/**", "**/.tox/**", "**/.eggs/**", "**/coverage/**", "**/htmlcov/**", "**/site-packages/**", "**/*.egg-info/**", "**/vendor/**", "**/third_party/**", "**/fixtures/**", "**/fixture/**", "**/samples/**", "**/sample/**", "**/examples/**", "**/docs/examples/**", "**/docs/samples/**", "**/__snapshots__/**", "**/*.snap", "**/__generated__/**", "**/generated/**", "**/codegen/**", "**/openapi_client/**", "**/graphql_client/**", "**/*.generated.*", "**/*.map", "**/*.min.css", "**/*.min.js", "**/*.lock", "**/Cargo.lock", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/poetry.lock", "site/**", "pages/**"]
 )
 
 

@@ -1,9 +1,8 @@
 """Actual Git fixtures for bounded, changing-scope delivery observations."""
-from spec_dashboard_fixtures import initialize, commit, state, run
-
-from scripts.spec_dashboard_history import history_snapshot, matches
 from scripts.spec_dashboard_charts import daily_velocity, history_charts
+from scripts.spec_dashboard_history import history_snapshot, matches
 from scripts.spec_dashboard_history_views import history_tables, history_timeline
+from spec_dashboard_fixtures import commit, initialize, run, state
 
 CONFIG = {'sources': [{'glob': 'specs/*/status.json', 'kind': 'spec'}]}
 

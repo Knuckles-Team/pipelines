@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core import jscpd_build as build
 from pipelines_hooks.core.errors import CannotRun
 

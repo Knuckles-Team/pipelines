@@ -25,9 +25,9 @@ import pytest
 # Keep the repository-local helper ahead of any similarly named installed
 # package when pytest uses its importlib test mode.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts import readiness as pages_readiness
 from scripts.readiness.privacy import _scan_safe_text
 
+from scripts import readiness as pages_readiness
 
 SCHEMA = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",

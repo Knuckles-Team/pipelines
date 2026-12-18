@@ -1,10 +1,11 @@
 """Boundary accounting independent of the Git transport."""
 from pathlib import Path
-from scripts.spec_dashboard_sources import source_records
-from scripts.spec_dashboard_history_metrics import observations
-from scripts.spec_dashboard_history import source_kind
+
 from scripts.spec_dashboard_charts import history_charts
+from scripts.spec_dashboard_history import source_kind
+from scripts.spec_dashboard_history_metrics import observations
 from scripts.spec_dashboard_history_views import history_tables, history_timeline
+from scripts.spec_dashboard_sources import source_records
 
 
 def records(raw):

@@ -11,7 +11,6 @@ import shutil
 import subprocess
 
 import pytest
-
 from pipelines_hooks.ste.sentences import sentence_spans
 from tests.hooks.conftest import Repo
 

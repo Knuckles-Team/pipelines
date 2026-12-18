@@ -5,8 +5,8 @@ Planted values are assembled at runtime so this file itself carries no credentia
 
 from __future__ import annotations
 
-from pipelines_hooks.security.secret_history import check
 from pipelines_hooks.security.sanitizer import scan_repository
+from pipelines_hooks.security.secret_history import check
 from tests.hooks.conftest import Repo
 
 AWS_KEY = "AKIA" + "QWERTYUIOPASDFGH"

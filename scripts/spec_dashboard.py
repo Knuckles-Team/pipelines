@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Dependency-free, source-backed spec delivery snapshot (contract v1)."""
 import argparse
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import re
+from datetime import datetime, timezone
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 if __package__:
+    from .spec_dashboard_history import git, history_snapshot
     from .spec_dashboard_render import render
-    from .spec_dashboard_sources import read_records, record
-    from .spec_dashboard_history import history_snapshot, git
+    from .spec_dashboard_sources import read_records
 else:
+    from spec_dashboard_history import git, history_snapshot
     from spec_dashboard_render import render
-    from spec_dashboard_sources import read_records, record
-    from spec_dashboard_history import history_snapshot, git
+    from spec_dashboard_sources import read_records
 
 
 def github_snapshot(repository, token, opener=urlopen):

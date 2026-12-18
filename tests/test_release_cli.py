@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from scripts.release.cli import main
 from scripts.release_orchestrator import main as wrapper_main
 

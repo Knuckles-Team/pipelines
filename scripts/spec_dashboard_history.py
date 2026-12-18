@@ -1,17 +1,17 @@
 """Bounded, offline first-parent observations of canonical status files."""
-from io import BytesIO
 import json
 import os
-from pathlib import Path
 import subprocess
 from fnmatch import fnmatchcase
+from io import BytesIO
+from pathlib import Path
 
 if __package__:
-    from .spec_dashboard_sources import source_records
     from .spec_dashboard_history_metrics import observations
+    from .spec_dashboard_sources import source_records
 else:
-    from spec_dashboard_sources import source_records
     from spec_dashboard_history_metrics import observations
+    from spec_dashboard_sources import source_records
 
 
 def git(root, *args, input=None):

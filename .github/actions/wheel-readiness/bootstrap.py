@@ -4,13 +4,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import ssl
 import subprocess
 import sys
 import tempfile
 import urllib.request
+from pathlib import Path
 
 PIN = json.loads(Path(__file__).with_name("resolver-pin.json").read_text())
 

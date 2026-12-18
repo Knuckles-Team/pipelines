@@ -64,9 +64,8 @@ def test_conflicts_fail_immediately(files):
 def test_only_404_is_absence(code):
     with patch.object(
         publication, "urlopen", side_effect=HTTPError(URL, code, "test", {}, None)
-    ):
-        with pytest.raises(HTTPError):
-            publication.missing(EXPECTED)
+    ), pytest.raises(HTTPError):
+        publication.missing(EXPECTED)
     with patch.object(
         publication, "urlopen", side_effect=HTTPError(URL, 404, "test", {}, None)
     ):

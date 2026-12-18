@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.cli import in_ci, run_gate
 from pipelines_hooks.core import tools
 from tests.hooks.conftest import Repo

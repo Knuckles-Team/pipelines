@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from release_fixtures import candidates_abc
-
 from scripts.release.digest_handoff import verify_consumer_manifest
 from scripts.release.models import ReleaseRun, StageOutcome
 

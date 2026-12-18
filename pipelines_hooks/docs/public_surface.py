@@ -15,7 +15,9 @@ from pathlib import Path
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.docs.public_surface_links import local_link_findings
-from pipelines_hooks.docs.public_surface_quickstart import findings as quick_start_findings
+from pipelines_hooks.docs.public_surface_quickstart import (
+    findings as quick_start_findings,
+)
 
 
 def _read(root: Path, name: str) -> str | None:

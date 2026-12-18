@@ -2,7 +2,8 @@
 import io
 import json
 from pathlib import Path
-from scripts.spec_dashboard import read_records, render, github_snapshot, record
+
+from scripts.spec_dashboard import github_snapshot, read_records, record, render
 
 
 def test_canonical_nested_status_and_template(tmp_path):

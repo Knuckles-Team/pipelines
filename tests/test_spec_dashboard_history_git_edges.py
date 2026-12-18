@@ -1,7 +1,7 @@
 """First-parent merge attribution and untrusted historical shape fixtures."""
-from spec_dashboard_fixtures import initialize, commit, state, run
-from test_spec_dashboard_history import CONFIG
 from scripts.spec_dashboard_history import history_snapshot
+from spec_dashboard_fixtures import commit, initialize, run, state
+from test_spec_dashboard_history import CONFIG
 
 
 def test_merge_is_observed_on_first_parent_not_branch_author_date(tmp_path):

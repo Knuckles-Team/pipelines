@@ -20,7 +20,10 @@ import platformdirs
 from pipelines_hooks.core.errors import CannotRun, Unavailable
 from pipelines_hooks.privacy import classify, inventory
 from pipelines_hooks.privacy.identities import derive_local_identifiers
-from pipelines_hooks.privacy.identity_catalog import IdentityPolicyError, load_identity_catalog
+from pipelines_hooks.privacy.identity_catalog import (
+    IdentityPolicyError,
+    load_identity_catalog,
+)
 from pipelines_hooks.privacy.identity_scan import scan_prohibited_identities
 
 

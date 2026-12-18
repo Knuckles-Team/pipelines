@@ -24,7 +24,6 @@ both caps, not exempt) -- the exact edit this class of bug wrongly blocked.
 from __future__ import annotations
 
 import pytest
-
 from tests.hooks.conftest import Repo, branchy
 
 HANDLE_SHEX_VALIDATE_COMMON = """

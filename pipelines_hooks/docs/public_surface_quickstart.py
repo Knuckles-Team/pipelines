@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import re
 
-from pipelines_hooks.docs.public_surface_constants import HEADING_RE, QUICK_START_HEADING_RE
+from pipelines_hooks.docs.public_surface_constants import (
+    HEADING_RE,
+    QUICK_START_HEADING_RE,
+)
 
 _FENCED_CODE = re.compile(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n(.*?)^ {0,3}\1[ \t]*$")
 _INSTALL_COMMAND = re.compile(

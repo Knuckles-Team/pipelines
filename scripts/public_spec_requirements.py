@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.public_spec_status import DELIVERY, _load_status, _merged_head, _valid_evidence
+from scripts.public_spec_status import (
+    DELIVERY,
+    _load_status,
+    _merged_head,
+    _valid_evidence,
+)
 
 
 def _entry_errors(path: Path, entry: dict, defined: str) -> list[str]:

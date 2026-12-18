@@ -21,7 +21,11 @@ from pathlib import Path
 from pipelines_hooks.core.baseref import upstream_base
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text
-from pipelines_hooks.security.history_scan import scan_credentials, scan_entropy, scan_text_for_credentials
+from pipelines_hooks.security.history_scan import (
+    scan_credentials,
+    scan_entropy,
+    scan_text_for_credentials,
+)
 
 REMEDY = (
     "Remove the secret and rotate it if it is live (history is not rewritten; this is "

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from release_fixtures import candidates_abc, checks
-
 from scripts.release.models import CheckResult
 from scripts.release.ordering import topological_order
 from scripts.release.qualification import RecordedChecksClient, qualify

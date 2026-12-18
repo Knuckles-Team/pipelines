@@ -1,9 +1,12 @@
 """Shared readiness parsing rejects invalid declarations without executing tags."""
 
 import pytest
-
 from scripts.readiness.errors import ReadinessTckError
-from scripts.readiness.mkdocs import mkdocs_docs_dir, mkdocs_site_url, validate_content_source
+from scripts.readiness.mkdocs import (
+    mkdocs_docs_dir,
+    mkdocs_site_url,
+    validate_content_source,
+)
 
 
 @pytest.mark.parametrize("text,reason", [

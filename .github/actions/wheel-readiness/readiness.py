@@ -25,14 +25,21 @@ try:
     from pip._vendor.packaging.requirements import Requirement
     from pip._vendor.packaging.specifiers import SpecifierSet
     from pip._vendor.packaging.tags import sys_tags
-    from pip._vendor.packaging.utils import canonicalize_name, parse_sdist_filename, parse_wheel_filename
+    from pip._vendor.packaging.utils import (
+        canonicalize_name,
+        parse_sdist_filename,
+        parse_wheel_filename,
+    )
     from pip._vendor.packaging.version import Version
 except ImportError:
     from packaging.markers import default_environment
     from packaging.requirements import Requirement
     from packaging.specifiers import SpecifierSet
     from packaging.tags import sys_tags
-    from packaging.utils import canonicalize_name, parse_sdist_filename, parse_wheel_filename
+    from packaging.utils import (
+        canonicalize_name,
+        parse_wheel_filename,
+    )
     from packaging.version import Version
 
 PUBLIC_INDEX = "https://pypi.org/simple"

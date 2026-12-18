@@ -8,7 +8,6 @@ commit so only the commits a test makes are ever in scope.
 from __future__ import annotations
 
 import pytest
-
 from tests.hooks.conftest import Repo, commit_as, write_identity_allowlist
 
 ALLOWED = {"name": "Example Author", "email": "author@example.invalid"}

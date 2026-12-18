@@ -1,6 +1,7 @@
 """Isolated temporary Git repositories, including inside real Git hooks."""
 import json
 import subprocess
+
 from pipelines_hooks.core.gitenv import sanitized_env
 
 

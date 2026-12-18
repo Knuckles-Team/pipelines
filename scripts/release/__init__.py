@@ -19,8 +19,8 @@ from .models import (
     ReleaseRun,
     StageOutcome,
 )
-from .ordering import topological_order
 from .orchestrator import RecordedPublisher, orchestrate
+from .ordering import topological_order
 from .qualification import RecordedChecksClient, qualify
 from .receipts import FileReceiptStore, stage_key
 from .reproducibility import ReproducibilityResult, build_wheel_twice, compare_wheels

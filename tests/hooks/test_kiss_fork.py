@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core import tools
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.kiss_fork import require_fork_build

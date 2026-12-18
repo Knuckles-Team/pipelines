@@ -10,7 +10,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.identity.fork_exemption import is_fork_pull_request
 from tests.hooks.conftest import Repo, commit_as, write_identity_allowlist
 

@@ -19,9 +19,7 @@ LANGUAGES = (
 #: The union of every adapter's default extensions. A file outside this set is
 #: never handed to cccc, so an unsupported type cannot look like "0 functions".
 SUPPORTED_SUFFIXES = frozenset(
-    ".c .cl .clj .cljs .cljc .dart .el .h .java .js .jsx .kt .kts .lisp .lsp "
-    ".mjs .mts .php .pl .pm .py .pyi .rb .rkt .rktd .rktl .rs .scm .sld .ss "
-    ".swift .t .ts .tsx .cjs .zig".split()
+    [".c", ".cl", ".clj", ".cljs", ".cljc", ".dart", ".el", ".h", ".java", ".js", ".jsx", ".kt", ".kts", ".lisp", ".lsp", ".mjs", ".mts", ".php", ".pl", ".pm", ".py", ".pyi", ".rb", ".rkt", ".rktd", ".rktl", ".rs", ".scm", ".sld", ".ss", ".swift", ".t", ".ts", ".tsx", ".cjs", ".zig"]
 )
 
 

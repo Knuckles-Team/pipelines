@@ -4,8 +4,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 import pytest
 import yaml
@@ -142,7 +142,7 @@ def test_failed_resolution_removes_stale_success(tmp_path, monkeypatch):
     wheel(dist)
     receipt = tmp_path / "proof.json"
     receipt.write_text('{"schema": 1}')
-    monkeypatch.setattr(guard, "identity", lambda: {})
+    monkeypatch.setattr(guard, "identity", dict)
     def unavailable(*args):
         raise ValueError("index unavailable")
     monkeypatch.setattr(guard, "resolve", unavailable)
@@ -271,6 +271,7 @@ def test_windows_root_file_url_uses_pinned_decoder(monkeypatch):
     import nturl2path
     from pathlib import PureWindowsPath
     from types import SimpleNamespace
+
     from pip._internal.utils import urls
 
     resolver = guard.sibling("resolve")

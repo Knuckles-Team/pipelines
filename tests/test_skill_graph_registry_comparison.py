@@ -23,11 +23,11 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from skill_graph.cli import main as skill_graph_main  # noqa: E402
-from skill_graph.corpus import build_graph  # noqa: E402
-from skill_graph.render_components_au import render_components_au  # noqa: E402
-from skill_graph.render_components import render_components_eg  # noqa: E402
-from skill_graph.render_repo import render_repo_reference_md  # noqa: E402
+from skill_graph.cli import main as skill_graph_main
+from skill_graph.corpus import build_graph
+from skill_graph.render_components import render_components_eg
+from skill_graph.render_components_au import render_components_au
+from skill_graph.render_repo import render_repo_reference_md
 
 REGISTRY = {
     "components": [

@@ -29,8 +29,9 @@ diff is :class:`CannotRun` (exit 2), matching every other differential gate.
 from __future__ import annotations
 
 import argparse
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 from pipelines_hooks.clones.dupehound import changed_paths
 from pipelines_hooks.core.gitenv import repo_root

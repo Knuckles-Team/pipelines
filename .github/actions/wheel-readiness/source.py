@@ -4,12 +4,13 @@ from __future__ import annotations
 import email.parser
 import json
 import os
-from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+from pathlib import Path, PurePosixPath
+
 import tomllib
 
 
