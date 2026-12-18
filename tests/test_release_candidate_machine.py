@@ -207,6 +207,7 @@ def test_terminal_states_take_no_event_and_publishing_takes_no_withdraw():
 # platform legs
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.3")
 def test_a_missing_required_platform_leg_fails_the_candidate():
     evidence = _evidence()
     evidence["legs"] = [leg for leg in evidence["legs"] if leg["platform"] != "win_amd64"]
@@ -219,12 +220,14 @@ def test_a_missing_required_platform_leg_fails_the_candidate():
     _refused("PLATFORM_LEG_MISSING", record, "record_evidence_pass", evidence=evidence)
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.3")
 def test_a_failed_leg_fails_the_candidate():
     evidence = _evidence()
     evidence["legs"][1]["passed"] = False
     _refused("PLATFORM_LEG_FAILED", _record("SMOKING"), "record_evidence_pass", evidence=evidence)
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.3")
 def test_an_extra_leg_never_replaces_a_required_one():
     evidence = _evidence()
     evidence["legs"] = [leg for leg in evidence["legs"] if leg["platform"] != "win_amd64"]
@@ -250,6 +253,7 @@ def test_a_package_qualified_requirement_binds_one_package():
 # the state is data and one function writes it
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.2")
 def test_the_state_is_stored_and_transition_is_the_only_writer(tmp_path, files):
     path = tmp_path / "record.json"
     machine.save(path, _record("EVIDENCED"))
@@ -277,6 +281,7 @@ def test_the_state_is_stored_and_transition_is_the_only_writer(tmp_path, files):
         json.dumps({"schema": 1, "state": "BUILT"}),
     ],
 )
+@pytest.mark.spec("PIPE-RELEASE-R035.2")
 def test_a_record_without_a_valid_state_is_unreadable(tmp_path, content):
     path = tmp_path / "r.json"
     path.write_text(content)
@@ -331,6 +336,7 @@ def _reachable_publish(evidence: dict, files: list[Path], sealed: dict, depth: i
     return found
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.4")
 def test_no_event_sequence_publishes_an_unevidenced_file(files, tmp_path):
     (tmp_path / "other").mkdir()
     other = tmp_path / "other" / "medulla-3.3.6-cp39-abi3-win_amd64.whl"
@@ -340,6 +346,7 @@ def test_no_event_sequence_publishes_an_unevidenced_file(files, tmp_path):
     assert _reachable_publish(_evidence(), files, _record("BUILT"))  # the guard is not simply closed
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.5")
 def test_no_event_sequence_publishes_a_candidate_missing_a_required_platform(files):
     evidence = _evidence()
     evidence["legs"] = [leg for leg in evidence["legs"] if leg["platform"] != "win_amd64"]
@@ -349,6 +356,7 @@ def test_no_event_sequence_publishes_a_candidate_missing_a_required_platform(fil
 # every release tool binds to the one machine
 
 
+@pytest.mark.spec("PIPE-RELEASE-R035.6")
 def test_every_upload_path_calls_the_begin_publish_guard():
     root = Path(machine.__file__).parent
     uploaders = [
