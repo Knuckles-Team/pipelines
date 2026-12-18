@@ -71,3 +71,4 @@ The hook `alert-rules` runs `pipelines-hook alert-rules`; `main` in `pipelines_h
 - arbora imports `noise.py` and `drift.py` in its weekly review (`ARBORA-MONITORING-R017`).
 - repository-manager exports the lifecycle signals that `signals.py` lists (`RM-RELEASE-R033.1` to `RM-RELEASE-R033.4`).
 - The lgtm connector serves the alert history that the storm window reads (`CONN-LGTM-MCP-TELEMETRY-R017`).
+- The services configuration holds the concrete `owner-pager` and `external-heartbeat` services; the rows fix only the roles (`PIPE-ALERT-RULES-R003.3`, `contracts/owner-pager.md`).

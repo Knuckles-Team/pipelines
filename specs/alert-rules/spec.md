@@ -35,10 +35,10 @@ An operator of the ecosystem wants every alert rule held as reviewed data with a
 ## Success Criteria
 
 - **SC-001**: Each single defect in a rule fixture yields exactly one named finding. Rows: `PIPE-ALERT-RULES-R001`.
-- **SC-002**: A critical alert reaches the owner within 2 minutes of firing, from the alert manager, with the engine down. The gate checks the route. Rows: `PIPE-ALERT-RULES-R003.1`.
+- **SC-002**: A critical alert reaches the owner within 2 minutes of firing, from the alert manager, with the engine down. The gate checks the route, the independent receiver and the external dead-man, and a scheduled synthetic page proves delivery. Rows: `PIPE-ALERT-RULES-R003.1`, `PIPE-ALERT-RULES-R003.3`, `PIPE-ALERT-RULES-R003.4`, `PIPE-ALERT-RULES-R003.6`.
 
 ## Assumptions
 
-- The rules repository is private and holds the rule files; this spec owns the standard and the gate, not the files.
+- A separate rules repository holds the rule files; this spec owns the standard and the gate, not the files.
 - The weekly review, the case records and the proposal operation belong to arbora (`ARBORA-MONITORING-R017`); this spec fixes the thresholds and the digest form and runs no job.
 - The signal exporters belong to repository-manager (`RM-RELEASE` and `RM-GOVERNANCE`); this spec fixes the names and labels they must serve.

@@ -17,3 +17,7 @@ Governing spec: [spec.md](spec.md). Design: [plan.md](plan.md). Rows: [requireme
 - [ ] T013 [US1] PIPE-ALERT-RULES-R004.4 Add the expiry rows; bind the test.
 - [ ] T014 [US1] PIPE-ALERT-RULES-R005.1 Implement `check_change_set`; bind the test.
 - [ ] T015 [US1] PIPE-ALERT-RULES-R005.2 Implement `canonical_digest`; bind the test.
+- [ ] T016 [US1] PIPE-ALERT-RULES-R003.3 Implement the check for the row; bind the test.
+- [ ] T017 [US1] PIPE-ALERT-RULES-R003.4 Implement the check for the row; bind the test.
+- [ ] T018 [US1] PIPE-ALERT-RULES-R003.5 Implement the check for the row; bind the test.
+- [ ] T019 [US1] PIPE-ALERT-RULES-R003.6 Implement the check for the row; bind the test.
