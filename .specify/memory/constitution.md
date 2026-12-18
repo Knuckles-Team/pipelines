@@ -866,7 +866,7 @@ Gates:
 Standards and tests:
 
 - [Release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md).
-- `PIPE-RELEASE-R035` and its children: `tests/test_release_candidate_machine.py`, `tests/test_release_candidate_evidence.py`, `tests/test_release_publish.py`.
+- The release-candidate rows of the ordered-digest-release spec (`specs/ordered-digest-release/requirements.md`).
 
 **Plan check:** Does the release build on our own hosts, seal fingerprints, smoke the exact bytes, take the owner's sign-off, and publish only the files the evidence lists?
 
