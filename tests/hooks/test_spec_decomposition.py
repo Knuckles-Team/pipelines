@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.hooks.conftest import Repo
 
 REQ_CLEAN = "# FOO-001 requirements\n\n| ID | Requirement | Verification |\n|---|---|---|\n| `FOO-001` | **Root.** Does the thing. | Verified by a test. |\n"
@@ -21,10 +23,22 @@ def test_clean_spec_passes(repo: Repo) -> None:
 
 
 # spec: PIPE-CONNSPEC-R196
-def test_duplicate_id_in_requirements_fires(repo: Repo) -> None:
+def test_duplicate_id_in_requirements_fires(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     _clean(repo)
     repo.commit({"specs/foo/requirements.md": REQ_CLEAN + "| `FOO-001` | **Root again.** Dup row. | Verified. |\n"})
     assert repo.run("spec-decomposition") == 1
+    out = capsys.readouterr().out
+    assert "duplicate ID FOO-001 appears 2x in requirements.md" in out
+
+
+# spec: PIPE-CONNSPEC-R196
+def test_a_third_duplicate_row_reports_three_times(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+    _clean(repo)
+    dup = "| `FOO-001` | **Root again.** Dup row. | Verified. |\n"
+    repo.commit({"specs/foo/requirements.md": REQ_CLEAN + dup + dup})
+    assert repo.run("spec-decomposition") == 1
+    out = capsys.readouterr().out
+    assert "duplicate ID FOO-001 appears 3x in requirements.md" in out
 
 
 def test_referenced_child_with_no_requirement_row_fires(repo: Repo) -> None:
