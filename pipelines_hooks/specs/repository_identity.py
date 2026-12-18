@@ -23,6 +23,7 @@ _OWNER_PREFIXES = {
     "WEBUI": "overstory",
     "AXIL": "axil",
     "CITY": "arbora-city",
+    "IDE": "arbora-ide",
     "MEDULLA": "medulla",
     "MERISTEM": "meristem",
     "OVERSTORY": "overstory",

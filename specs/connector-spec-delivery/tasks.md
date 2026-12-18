@@ -419,6 +419,7 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T392 PIPE-CONNSPEC-R101.1 Verify `ansible-tower-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
 - [ ] T476 PIPE-CONNSPEC-R017 Credit the real landing commit of a delivered row through a proved attribution.
 - [x] T394 PIPE-CONNSPEC-R018 Map the `CITY` prefix to arbora-city.
+- [x] T527 PIPE-CONNSPEC-R018.1 Map the `IDE` prefix to arbora-ide.
 - [ ] T395 PIPE-CONNSPEC-R001.3 Imported-history boundary for `spec-trailers`.
 - [ ] T396 PIPE-CONNSPEC-R178 Deliver `seismic-events-mcp` adopts the standard spec-delivery method and page.
 - [ ] T397 PIPE-CONNSPEC-R178.1 Verify `seismic-events-mcp` has a `specs/` tree whose status computes with `pipelines-hook spec-status` and is never tracked.
