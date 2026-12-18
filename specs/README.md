@@ -15,6 +15,7 @@ This directory is the public build contract for pipeline-owned Arbora ecosystem 
 | [ts-lint](ts-lint/spec.md) | PIPE-TS-LINT-R001 | Shared TypeScript lint preset contract for frontend repositories |
 | [spec-readiness](spec-readiness/spec.md) | PIPE-READINESS-R001 | The thick-spec readiness gate of the spec standard |
 | [gates](gates/spec.md) | PIPE-GATES-R001 | Pre-land versus post-land split of the blocking gates, the auto-revert and fix-forward policy, and gate runs against the engine tree |
+| [alert-rules](alert-rules/spec.md) | PIPE-ALERT-RULES-R001 | Alert rules as data and lifecycle monitoring signals |
 
 States are `SPECIFIED`, `LANDED`, and `VERIFIED`; see the [spec standard](../reference/spec-standard.md#states).
 
