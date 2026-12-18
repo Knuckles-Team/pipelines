@@ -502,3 +502,5 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T475 [US1] PIPE-CONNSPEC-R200 Ship the repository development skill under `skills/pipelines-development`.
 - [ ] T477 PIPE-CONNSPEC-R001.4 A `Spec:` value separates IDs by commas, whitespace or a slash.
 - [ ] T479 PIPE-CONNSPEC-R001.5 A rollup parent named in a trailer is proven by its children.
+- [ ] T480 PIPE-CONNSPEC-R201 The status generator applies a demotion report: a failing bound test demotes a VERIFIED row to LANDED.
+- [ ] T481 PIPE-CONNSPEC-R202 The pinned prover toolchain moves to Lean 4.37.1.
