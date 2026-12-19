@@ -536,6 +536,7 @@ def template_source() -> str:
     template itself holds no colour literal.
     """
     from ..pages_tokens import explorer_theme_css
+    from . import palette_v2
     from ..site_shell import SHELL_DIR, header_html, load_shell
 
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
@@ -549,7 +550,7 @@ def template_source() -> str:
             .read_text()
             .replace("/*__INTER__*/", font)
             .replace("/*__SEARCH__*/", (HERE / "search.cjs").read_text())
-            .replace("/*__TOKENS__*/", explorer_theme_css())
+            .replace("/*__TOKENS__*/", explorer_theme_css() + "\n" + palette_v2.css())
             .replace("/*__SHELL_CSS__*/", (SHELL_DIR / "shell.css").read_text())
             .replace(
                 "<!--__SHELL_HEADER__-->",

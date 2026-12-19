@@ -14,6 +14,7 @@ import pytest
 
 from scripts import pages_tokens
 from scripts.architecture_explorer import build as explorer
+from scripts.architecture_explorer import palette_v2
 from tests import theme_fixture
 
 LITERAL = re.compile(r"(?<!&)\#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*\d|%23[0-9a-fA-F]{3,8}")
@@ -52,7 +53,7 @@ def _package_colour(section: str, name: str, theme: str) -> tuple:
 @pytest.mark.spec("PIPE-PAGES-R072.3")
 def test_build_emits_the_token_block_and_a_derived_palette_without_literals() -> None:
     source = explorer.template_source()
-    injected = pages_tokens.explorer_theme_css()
+    injected = pages_tokens.explorer_theme_css() + "\n" + palette_v2.css()
     assert source.count(injected) == 1
     assert "/*__TOKENS__*/" not in source
     # Both blocks: the verified package theme and the derived Canopy palette.

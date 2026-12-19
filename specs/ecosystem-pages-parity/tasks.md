@@ -476,3 +476,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T551 [US1] PIPE-PAGES-R114 The Canopy build reuses a persistent mirror of each repository: build it, bind the tests named on the row and run them.
 - [ ] T560 [US1] PIPE-PAGES-R120 A hub connector publishes redirects only: build it, bind the tests named on the row and run them.
 - [ ] T561 [US1] PIPE-PAGES-R121 A hub connector repository is checked for what the hub renders: build it, bind the tests named on the row and run them.
+- [ ] T562 [US1] PIPE-PAGES-R122 The standalone Canopy page draws from the design language v2 palette: build it, bind the tests named on the row and run them.
