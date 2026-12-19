@@ -112,3 +112,16 @@ def test_a_project_must_call_the_shared_pages_workflow_at_main_and_carry_no_styl
     assert [line.split(" ")[0] for line in pages.check_project(repo)] == ["CP010", "CP011"]
     workflow.unlink()
     assert pages.check_project(repo)[0].startswith("CP010 .github/workflows/pages.yml: missing")
+
+
+@pytest.mark.spec("PIPE-PAGES-R123")
+def test_both_documentation_folders_forward_and_only_the_rendered_one_names_a_section(tmp_path: Path) -> None:
+    repo = tmp_path / "core-two"
+    for name, page in (("docs", "guide.md"), ("pages", "story.md")):
+        (repo / name).mkdir(parents=True)
+        (repo / name / page).write_text("# T\n", encoding="utf-8")
+    out = tmp_path / "site"
+    written = redirects.write(repo, out, "core-two", "pages", "projects")
+    assert {"guide/", "story/"} <= set(written)
+    assert "#doc-guide" in (out / "guide/index.html").read_text(encoding="utf-8")
+    assert "#doc-" not in (out / "story/index.html").read_text(encoding="utf-8")

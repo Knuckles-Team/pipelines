@@ -41,16 +41,16 @@ def target(connector: str, relative: str | None, kind: str = "connectors") -> st
 
 
 def content_dir(repo: Path, docs_dir: str = "docs") -> str:
-    """The folder that holds the documentation: the one named, else ``docs``, else ``pages``."""
-    for name in dict.fromkeys([docs_dir, "docs", "pages"]):
+    """The folder the front site renders: ``docs``, else ``pages``, else the one named."""
+    for name in dict.fromkeys(["docs", "pages", docs_dir]):
         if (repo / name).is_dir():
             return name
     return docs_dir
 
 
-def pages(repo: Path, docs_dir: str = "docs") -> list[str]:
-    """The documentation pages of a repository as paths relative to its content directory, in a stable order."""
-    root = repo / content_dir(repo, docs_dir)
+def pages(repo: Path, docs_dir: str = "docs", folder: str | None = None) -> list[str]:
+    """The documentation pages of a folder as paths relative to it, in a stable order."""
+    root = repo / (folder or content_dir(repo, docs_dir))
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.md")) if root.is_dir() else []
 
 
@@ -78,13 +78,19 @@ def write(
 
     The delivery pages (``/spec-delivery/``) and the explorer copy (``/architecture/``) forward to Canopy.
     """
-    written = []
-    for relative in pages(repo, docs_dir):
-        address = old_address(relative)
-        folder = out / address if address else out
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(render(target(connector, relative, kind)), encoding="utf-8")
-        written.append(address or "/")
+    written: list[str] = []
+    shown = content_dir(repo, docs_dir)
+    # a second documentation folder served addresses the hub does not render: those forward to the hub page itself
+    for name in dict.fromkeys([shown, "docs", "pages", docs_dir]):
+        for relative in pages(repo, docs_dir, name):
+            address = old_address(relative)
+            if (address or "/") in written:
+                continue
+            folder = out / address if address else out
+            folder.mkdir(parents=True, exist_ok=True)
+            destination = target(connector, relative if name == shown else None, kind)
+            (folder / "index.html").write_text(render(destination), encoding="utf-8")
+            written.append(address or "/")
     if "/" not in written:
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text(render(target(connector, None, kind)), encoding="utf-8")
