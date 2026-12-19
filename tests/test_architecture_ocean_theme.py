@@ -402,7 +402,7 @@ def test_captions_are_native_progressive_and_full_text_stays_in_existing_details
     assert "function diagramContext(n)" in source
     assert "Diagram context: " in source
     assert "text.push(L.loop.label)" in source and "text.push(z[0])" in source
-    assert 'class:"desc",text:n.description+' in source
+    assert "text:(n.description||" in source and "+(diagramContext(n).length" in source
     assert 'el("h3",{text:"Wired with"})' in source
 
 
