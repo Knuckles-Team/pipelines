@@ -445,6 +445,7 @@ This test is planned; this documentation change does not implement it.
 - `PIPE-PAGES-R110`: `tests/test_canopy_declutter.py::test_the_phone_opens_on_the_outline_and_stays_under_six_screens` observes that canopy opens on an outline on a phone and stays short.
 - `PIPE-PAGES-R111`: `tests/test_canopy_data.py::test_the_numbers_document_defines_connectors_once_and_the_fleet_label_agrees` observes that one document holds the numbers that every page prints.
 - `PIPE-PAGES-R112`: `tests/test_canopy_data.py::test_a_failed_clone_is_retried_once_and_then_named` observes that one failed clone is retried and a second failure is named.
+- `PIPE-PAGES-R112`: `tests/test_canopy_data.py::test_a_local_checkout_lends_its_objects_to_the_clone` observes a local checkout named as the clone's reference.
 - `PIPE-PAGES-R113`: `tests/test_canopy_data.py::test_a_family_is_split_once_for_all_its_row_drawers` observes that the documents of a family are split once for all its rows.
 
 ## Failure modes
