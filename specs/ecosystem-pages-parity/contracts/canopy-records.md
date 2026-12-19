@@ -3,7 +3,7 @@
 Provider: medulla MEDULLA-CQ-XSRC-R060
 Provider: scion-sdk SCION-CONNECTOR-CONTROL-R960
 Provider: repository-manager RM-RELEASE-R040
-Consumer: pipelines PIPE-PAGES-R103
+Consumer: pipelines PIPE-PAGES-R118
 
 ## Wire shape
 

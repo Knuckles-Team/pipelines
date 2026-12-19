@@ -2,8 +2,8 @@
 
 Pure functions over what the build already holds (snapshots, rows, cards, release view). Each document is
 written beside the rows export by ``export.write_documents`` and read by the front site, so every page prints
-one number from one source (PIPE-PAGES-R100, R102, R103, R111). A metric has a value only when a record backs
-it; with no record it reads ``not measured`` and names the source that would supply it (PIPE-PAGES-R103).
+one number from one source (PIPE-PAGES-R115, R102, R103, R111). A metric has a value only when a record backs
+it; with no record it reads ``not measured`` and names the source that would supply it (PIPE-PAGES-R118).
 """
 
 from __future__ import annotations
@@ -365,7 +365,7 @@ def metrics(nums: dict, prog: dict, cons: dict, rel: dict, built_at: str, record
         _tile(
             "lead_time",
             "Median days from spec to verified",
-            "Git history of each repository (PIPE-PAGES-R104)",
+            "Git history of each repository (PIPE-PAGES-R119)",
             None,
             "days",
             built_at,

@@ -1,4 +1,4 @@
-"""Canopy data documents: numbers, program, constitution, metrics, next step and flows (PIPE-PAGES-R100 to R111)."""
+"""Canopy data documents: numbers, program, constitution, metrics, next step and flows (PIPE-PAGES-R115 to R111)."""
 
 from __future__ import annotations
 
@@ -66,7 +66,7 @@ def test_the_numbers_document_defines_connectors_once_and_the_fleet_label_agrees
     assert "1 repository not yet in the directory" in fleet["role"]
 
 
-@pytest.mark.spec("PIPE-PAGES-R100")
+@pytest.mark.spec("PIPE-PAGES-R115")
 def test_the_program_document_counts_rows_tests_and_tasks_and_flags_drift() -> None:
     s = snap("alpha", {"specs/fam/plan.md", "specs/fam/tasks.md", "specs/fam/test-spec.md", "specs/fam/spec.md"})
     rows = [
@@ -86,7 +86,7 @@ def test_the_program_document_counts_rows_tests_and_tasks_and_flags_drift() -> N
     assert agree["families"]["alpha"]["fam"]["task_drift"] is False
 
 
-@pytest.mark.spec("PIPE-PAGES-R101")
+@pytest.mark.spec("PIPE-PAGES-R116")
 def test_a_verified_or_retired_row_has_no_next_step() -> None:
     for phase in SddPhase:
         assert next_step({"status": "VERIFIED"}, int(phase), True) == ""
@@ -116,7 +116,7 @@ Search the owner first.
 """
 
 
-@pytest.mark.spec("PIPE-PAGES-R102")
+@pytest.mark.spec("PIPE-PAGES-R117")
 def test_the_constitution_document_lists_articles_gates_and_marks_a_repository_behind() -> None:
     snaps = [
         snap("pipelines", constitution=ORG),
@@ -141,7 +141,7 @@ def test_the_constitution_document_lists_articles_gates_and_marks_a_repository_b
     assert doc["repositories"][0]["repo"] == "old"  # behind first
 
 
-@pytest.mark.spec("PIPE-PAGES-R103")
+@pytest.mark.spec("PIPE-PAGES-R118")
 def test_a_metric_with_no_record_is_not_measured_and_a_record_makes_it_measured(tmp_path: Path) -> None:
     entries = scanned(("alpha", "core", False))
     nums = canopy_data.numbers(
@@ -195,7 +195,7 @@ def test_a_metric_with_no_record_is_not_measured_and_a_record_makes_it_measured(
     assert got["gate_pass_rate"]["status"] == "measured" and got["gate_pass_rate"]["as_of"] == BUILT
 
 
-@pytest.mark.spec("PIPE-PAGES-R103")
+@pytest.mark.spec("PIPE-PAGES-R118")
 def test_the_documents_are_written_beside_the_rows_export(tmp_path: Path) -> None:
     paths = export.write_documents(tmp_path, {"numbers": {"a": 1}, "metrics": {"b": 2}})
     assert [p.name for p in paths] == ["metrics.json", "numbers.json"]

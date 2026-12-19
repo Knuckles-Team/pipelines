@@ -451,11 +451,11 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
 - [ ] T535 [US1] PIPE-PAGES-R095 Every connector home page opens the same short way: build it, bind the tests named on the row and run them.
 - [ ] T536 [US1] PIPE-PAGES-R096 A repository address opens that repository's part: build it, bind the tests named on the row and run them.
-- [ ] T537 [US1] PIPE-PAGES-R100 Canopy shows a delivery funnel for each spec family, and says where task checkboxes disagree with row state.: build it, bind the tests named on the row and run them.
-- [ ] T538 [US1] PIPE-PAGES-R101 The next step of a row follows the row.: build it, bind the tests named on the row and run them.
-- [ ] T539 [US1] PIPE-PAGES-R102 Canopy publishes the constitution article by article, with inheritance drift.: build it, bind the tests named on the row and run them.
-- [ ] T540 [US1] PIPE-PAGES-R103 One metrics document names the source of every number and never invents one.: build it, bind the tests named on the row and run them.
-- [ ] T541 [US1] PIPE-PAGES-R104 Lead time from spec to verified is computed from history.: build it, bind the tests named on the row and run them.
+- [ ] T537 [US1] PIPE-PAGES-R115 Canopy shows a delivery funnel for each spec family, and says where task checkboxes disagree with row state.: build it, bind the tests named on the row and run them.
+- [ ] T538 [US1] PIPE-PAGES-R116 The next step of a row follows the row.: build it, bind the tests named on the row and run them.
+- [ ] T539 [US1] PIPE-PAGES-R117 Canopy publishes the constitution article by article, with inheritance drift.: build it, bind the tests named on the row and run them.
+- [ ] T540 [US1] PIPE-PAGES-R118 One metrics document names the source of every number and never invents one.: build it, bind the tests named on the row and run them.
+- [ ] T541 [US1] PIPE-PAGES-R119 Lead time from spec to verified is computed from history.: build it, bind the tests named on the row and run them.
 - [ ] T542 [US1] PIPE-PAGES-R105 The dependency view draws edges for the selection only.: build it, bind the tests named on the row and run them.
 - [ ] T543 [US1] PIPE-PAGES-R106 A part shows its authored description or none, and the page counts how many have text.: build it, bind the tests named on the row and run them.
 - [ ] T544 [US1] PIPE-PAGES-R107 A selected row shows its chain from requirement to proven status.: build it, bind the tests named on the row and run them.

@@ -175,7 +175,7 @@ def write_export(
 
 
 def write_documents(page_dir: Path, documents: dict) -> list[Path]:
-    """Write ``export/<name>.json`` for the numbers, program, constitution and metrics documents (PIPE-PAGES-R100)."""
+    """Write ``export/<name>.json`` for the numbers, program, constitution and metrics documents (PIPE-PAGES-R115)."""
     root = page_dir / EXPORT_DIR
     root.mkdir(parents=True, exist_ok=True)
     paths = []

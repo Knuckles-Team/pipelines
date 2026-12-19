@@ -691,7 +691,7 @@ def main(argv: list[str] | None = None) -> int:
         help="canopy.code_view.full_recluster_share: changed share above which every item is re-clustered",
     )
     parser.add_argument(
-        "--records", type=Path, help="directory of published records the metrics read (PIPE-PAGES-R103)"
+        "--records", type=Path, help="directory of published records the metrics read (PIPE-PAGES-R118)"
     )
     parser.add_argument("--redirect", action="store_true", help="write a page that redirects to the canonical explorer")
     args = parser.parse_args(argv)

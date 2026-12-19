@@ -256,7 +256,7 @@ def family_card(
 def next_step(row: dict, phase: int, frontier: bool) -> str:
     """Return the Next-step chip of a row: ``verify``, ``ready``, ``plan``, ``research`` or empty (PIPE-PAGES-R055).
 
-    A VERIFIED or RETIRED row has no next step (PIPE-PAGES-R101). Rules apply in that order. ``verify``: the row is LANDED. ``ready``: the row is in Next up and the family phase is
+    A VERIFIED or RETIRED row has no next step (PIPE-PAGES-R116). Rules apply in that order. ``verify``: the row is LANDED. ``ready``: the row is in Next up and the family phase is
     tasks-ready or implementing. ``plan``: the phase is research-done. ``research``: the phase is specified.
     """
     if row.get("status") == "LANDED":
