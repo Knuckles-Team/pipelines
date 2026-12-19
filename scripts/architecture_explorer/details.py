@@ -327,10 +327,43 @@ def _gh(slug: str, kind: str, path: str) -> str:
     return f"https://github.com/{OWNER}/{slug}/{kind}/HEAD/{path}"
 
 
+_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_]*(?:[.\-][A-Za-z0-9_]+)*")
+_PLAIN_ID = re.compile(r"[A-Za-z0-9_]+(?:[.\-][A-Za-z0-9_]+)*")
+_INDEXES: dict[int, tuple[object, dict[str, list[int]]]] = {}
+
+
+def _index(items: list[str]) -> dict[str, list[int]]:
+    """Map each id-like token (and each dotted prefix of it) to the items that hold it; built once per list (PIPE-PAGES-R113)."""
+    held = _INDEXES.get(id(items))
+    if held is None or held[0] is not items:
+        by: dict[str, list[int]] = {}
+        for i, text in enumerate(items):
+            keys = set()
+            for tok in _TOKEN.findall(text):
+                keys.add(tok)
+                keys.update(tok.split(".", k)[0] for k in range(1, tok.count(".") + 1))
+            for key in keys:
+                by.setdefault(key, []).append(i)
+        _INDEXES[id(items)] = held = (items, by)
+    return held[1]
+
+
+def _hits(items: list[str], row_id: str, pattern: re.Pattern) -> list[int]:
+    """The indexes of the items that name the row, in order; an unusual ID falls back to a scan of every item."""
+    pool = sorted(_index(items).get(row_id, [])) if _PLAIN_ID.fullmatch(row_id) else range(len(items))
+    return [i for i in pool if len(items[i]) > LONG_PARAGRAPH or pattern.search(items[i])]
+
+
+_LINES: dict[int, tuple[str, list[str]]] = {}
+
+
 def matching_test_lines(test_spec: str, row_id: str) -> list[str]:
     """Return the test-spec lines that name a row ID (not a longer ID such as ``ID.1``)."""
-    pattern = re.compile(r"(?<![\w.\-])" + re.escape(row_id) + r"(?![\w\-]|\.\d)")
-    found = [ln.strip() for ln in test_spec.splitlines() if row_id in ln and pattern.search(ln)]
+    held = _LINES.get(id(test_spec))
+    if held is None or held[0] is not test_spec:
+        _LINES[id(test_spec)] = held = (test_spec, test_spec.splitlines())
+    lines = held[1]
+    found = [lines[i].strip() for i in _hits(lines, row_id, _id_pattern(row_id)) if lines[i].strip()]
     return found[:TEST_LINES_MAX]
 
 
@@ -357,13 +390,20 @@ class RowDrawer:
     questions: list[dict] = field(default_factory=list)
 
 
+_TASKS: dict[int, tuple[str, list[tuple[bool, str]]]] = {}
+
+
 def _task_lines(markdown: str, pattern: re.Pattern, row_id: str = "") -> list[dict]:
     """Checkbox lines whose full text names the row, each cut at 240 characters."""
-    return [
-        {"done": m.group(1) != " ", "text": m.group(2).strip()[:240]}
-        for m in TASK_RE.finditer(markdown)
-        if row_id in m.group(2) and pattern.search(m.group(2))
-    ]
+    held = _TASKS.get(id(markdown))
+    if held is None or held[0] is not markdown:
+        _TASKS[id(markdown)] = held = (markdown, [(m.group(1) != " ", m.group(2)) for m in TASK_RE.finditer(markdown)])
+    boxes = held[1]
+    texts = _TASK_TEXTS.setdefault(id(boxes), [t for _, t in boxes])
+    return [{"done": boxes[i][0], "text": boxes[i][1].strip()[:240]} for i in _hits(texts, row_id, pattern)]
+
+
+_TASK_TEXTS: dict[int, list[str]] = {}
 
 
 def _fit(paragraphs: list[str], ctx: Ctx) -> str:
@@ -383,14 +423,20 @@ def _fit(paragraphs: list[str], ctx: Ctx) -> str:
 LONG_PARAGRAPH = 1500
 
 
-def _near(paragraph: str, pattern: re.Pattern) -> str:
+_SPLIT: dict[int, tuple[str, list[str]]] = {}
+
+
+def _near(paragraph: str, pattern: re.Pattern, row_id: str) -> str:
     """A long paragraph (a whole table) shrinks to its header and the lines that name the row, so rendering stays small."""
     if len(paragraph) <= LONG_PARAGRAPH:
         return paragraph
-    lines = paragraph.split("\n")
+    held = _SPLIT.get(id(paragraph))
+    if held is None or held[0] is not paragraph:
+        _SPLIT[id(paragraph)] = held = (paragraph, paragraph.split("\n"))
+    lines = held[1]
     head = lines[:2] if lines[0].lstrip().startswith("|") else []
-    own = [ln for ln in lines[len(head) :] if pattern.search(ln)][:6]
-    return "\n".join(head + own)
+    own = [lines[i] for i in _hits(lines, row_id, pattern) if i >= len(head)][:6]
+    return "\n".join(head + own) if own else ""
 
 
 _PARAGRAPHS: dict = {}
@@ -414,7 +460,9 @@ def row_excerpts(docs: dict[str, str], row_id: str, ctx: Ctx) -> tuple[dict[str,
     pattern = _id_pattern(row_id)
     out: dict[str, str] = {}
     for kind, paragraphs in _paragraphs(docs).items():
-        out[kind] = _fit([_near(p, pattern) for p in paragraphs if row_id in p and pattern.search(p)], ctx)
+        out[kind] = _fit(
+            [t for t in (_near(paragraphs[i], pattern, row_id) for i in _hits(paragraphs, row_id, pattern)) if t], ctx
+        )
     return out, [k for k, v in out.items() if not v]
 
 
