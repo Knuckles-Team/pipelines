@@ -46,6 +46,14 @@ on:
         required: false
         type: boolean
         default: false
+      connector_standard_enabled:
+        description: >-
+          Apply the connector pages standard (PIPE-PAGES-R098 to R101): build from the manifest keys of the
+          caller's mkdocs.yml only, write the connector page record, bake the hub design assets and render the
+          connector bar. Needs shared_theme_enabled and connector_opening_enabled.
+        required: false
+        type: boolean
+        default: false
       agent_readiness_enabled:
         description: "Deliberately enable canonical source-Markdown readiness delivery."
         required: false
@@ -288,6 +296,13 @@ jobs:
             scripts/sync_mkdocs_theme.py
             scripts/site_shell.py
             scripts/connector_opening.py
+            scripts/connector_page_record.py
+            scripts/connector_pages_config.py
+            scripts/connector_hub_assets.py
+            scripts/architecture_explorer/model.json
+            pipelines_hooks/__init__.py
+            pipelines_hooks/connector/__init__.py
+            pipelines_hooks/connector/pages.py
             scripts/pages_tokens.py
             scripts/pages-tokens.lock.json
 
@@ -313,6 +328,26 @@ jobs:
             --copy .front-site/site/data/connector-copy.json \
             --pyproject pyproject.toml \
             --repo "${GITHUB_REPOSITORY#*/}"
+
+      # PIPE-PAGES-R098 to R101: the connector's own look never reaches the site.
+      - name: Apply the connector pages standard
+        if: inputs.shared_theme_enabled && inputs.connector_opening_enabled && inputs.connector_standard_enabled
+        env:
+          CONTENT_SOURCE: ${{ inputs.content_source }}
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY#*/}"
+          record="$CONTENT_SOURCE/assets/connector-page.json"
+          python .pipeline-theme/scripts/connector_page_record.py \
+            --repo "$repo" \
+            --copy .front-site/site/data/connector-copy.json \
+            --pyproject pyproject.toml \
+            --out "$record"
+          python .pipeline-theme/scripts/connector_pages_config.py --mkdocs mkdocs.yml --record "$record"
+          python .pipeline-theme/scripts/connector_hub_assets.py \
+            --source https://knuckles-team.github.io/assets/hub/v1 \
+            --major 1 \
+            --site-assets "$CONTENT_SOURCE/assets"
 
       # The build vends the canonical theme files from the pinned pipelines
       # checkout, so a theme change never strands a consumer's committed copy;

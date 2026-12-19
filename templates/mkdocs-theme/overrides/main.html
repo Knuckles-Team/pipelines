@@ -3,6 +3,28 @@
 {#- One header and one footer for every ecosystem site (PIPE-PAGES-R090). The old announce band
     and its two dropdowns are gone: Canopy and spec delivery are ordinary links in the page. -#}
 
+{#- A connector site (PIPE-PAGES-R099, R101): the hub stylesheets, baked then live, and the connector bar under the header. -#}
+{% block extrahead %}
+  {{ super() }}
+  {% if config.extra.cx %}
+  <link rel="stylesheet" href="{{ ('assets/hub/v' ~ config.extra.cx.major ~ '/connector.css') | url }}" data-cx-assets="baked">
+  <link rel="stylesheet" href="/assets/hub/v{{ config.extra.cx.major }}/connector.css" data-cx-assets="live">
+  {% endif %}
+{% endblock %}
+
+{% block hero %}
+  {{ super() }}
+  {% if config.extra.cx %}{{ config.extra.cx.bar | safe }}{% endif %}
+{% endblock %}
+
+{% block htmltitle %}
+  {% if config.extra.cx %}
+  <title>{% if page and not page.is_homepage and page.title %}{{ page.title }} | {% endif %}{{ config.extra.cx.title }}</title>
+  {% else %}
+  {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block footer %}
   {{ super() }}
   {{ config.extra.sx.footer | safe }}

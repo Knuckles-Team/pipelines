@@ -39,7 +39,11 @@ def repair(text: str) -> str:
 def opening(name: str, package: str, entry: dict | None, summary: str) -> str:
     """The generated opening as Markdown."""
     sentence = (entry or {}).get("sentence") or summary
-    lines = [f"# {name}", "", sentence, ""]
+    system = (entry or {}).get("system") or (entry or {}).get("name")
+    lines = [f"# {name}", ""]
+    if system:
+        lines += [f"*Connects {system}.*", ""]
+    lines += [sentence, ""]
     questions = (entry or {}).get("questions") or []
     if questions:
         lines += ["**Ask your agent**", ""] + [f"- {q}" for q in questions] + [""]
@@ -109,6 +113,9 @@ def rewrite(index_text: str, name: str, package: str, entry: dict | None, summar
     after the known damage is repaired, and refused when its headings or badge row are wrong.
     """
     if is_designed(index_text):
+        heading = next((ln[2:].strip() for ln in index_text.splitlines() if ln.startswith("# ")), "")
+        if heading != name:
+            raise SystemExit(f"CONNECTOR_NAME_MISMATCH: the home heading {heading!r} is not the given name {name!r}")
         problems = designed_problems(index_text)
         if problems:
             raise SystemExit("CONNECTOR_HOME_INVALID: " + "; ".join(problems))
@@ -147,10 +154,7 @@ def apply(docs: Path, *, copy_path: Path | None, pyproject: Path, repo: str) -> 
     if copy_path and copy_path.is_file():
         entries = {e["repo"]: e for e in json.loads(copy_path.read_text(encoding="utf-8"))}
     entry = entries.get(repo)
-    first = next(
-        (ln[2:].strip() for ln in index.read_text(encoding="utf-8").splitlines() if ln.startswith("# ")), package
-    )
-    name = (entry or {}).get("name") or first
+    name = package  # the given name, never the name of the system (PIPE-PAGES-R100)
     index.write_text(
         rewrite(index.read_text(encoding="utf-8"), name, package, entry, project.get("description", "")),
         encoding="utf-8",

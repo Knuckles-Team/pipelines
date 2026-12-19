@@ -59,7 +59,9 @@ def test_the_opening_replaces_badges_and_version_and_keeps_the_sections(tmp_path
     root, copy = _repo(tmp_path, COPY)
     assert apply(root / "docs", copy_path=copy, pyproject=root / "pyproject.toml", repo="mealie-mcp")
     text = (root / "docs/index.md").read_text(encoding="utf-8")
-    assert text.startswith("# Mealie\n\nBrowse recipes and plan meals in your Mealie kitchen.")
+    assert text.startswith(
+        "# mealie-mcp\n\n*Connects Mealie.*\n\nBrowse recipes and plan meals in your Mealie kitchen."
+    )
     assert "shields.io" not in text and "Version:" not in text and "actively maintained" not in text
     assert (
         text.index("**Ask your agent**")
@@ -96,11 +98,11 @@ def test_every_page_of_the_docs_is_repaired(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R095")
-def test_a_connector_without_texts_keeps_its_heading_and_loses_the_badges(tmp_path: Path) -> None:
+def test_a_connector_without_texts_takes_the_given_name_and_loses_the_badges(tmp_path: Path) -> None:
     root, _ = _repo(tmp_path)
     apply(root / "docs", copy_path=None, pyproject=root / "pyproject.toml", repo="mealie-mcp")
     text = (root / "docs/index.md").read_text(encoding="utf-8")
-    assert text.startswith("# Mealie - A2A | AG-UI | MCP\n\nMealie MCP Server") and "shields.io" not in text
+    assert text.startswith("# mealie-mcp\n\nMealie MCP Server") and "shields.io" not in text
     assert "**Ask your agent**" not in text and "pip install mealie-mcp" in text
 
 
@@ -145,3 +147,21 @@ def test_a_designed_readme_with_a_missing_heading_or_many_badges_is_refused() ->
     badges = "\n".join(f"[![b{i}](https://img.shields.io/x{i})](u)" for i in range(4))
     with pytest.raises(SystemExit, match="4 badges"):
         rewrite(DESIGNED.replace("Browse recipes.", badges), "Mealie", "mealie-mcp", None, "")
+
+
+@pytest.mark.spec("PIPE-PAGES-R100")
+def test_the_opening_heading_is_the_given_name_and_the_system_is_a_subtitle(tmp_path: Path) -> None:
+    copy = [{**COPY[0], "name": "Mealie", "system": "the Mealie recipe server"}]
+    root, path = _repo(tmp_path, copy)
+    apply(root / "docs", copy_path=path, pyproject=root / "pyproject.toml", repo="mealie-mcp")
+    text = (root / "docs/index.md").read_text(encoding="utf-8")
+    assert text.startswith("# mealie-mcp\n\n*Connects the Mealie recipe server.*\n")
+    assert 'find(intent="mealie-mcp tools")' in text
+
+
+@pytest.mark.spec("PIPE-PAGES-R100")
+def test_a_designed_home_whose_heading_is_not_the_given_name_is_refused() -> None:
+    from scripts.connector_opening import rewrite
+
+    with pytest.raises(SystemExit, match="CONNECTOR_NAME_MISMATCH"):
+        rewrite(DESIGNED, "mealie-mcp", "mealie-mcp", None, "")

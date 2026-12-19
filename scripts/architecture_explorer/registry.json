@@ -694,6 +694,84 @@
    "slug": "understory",
    "local": "arbora/connectors/understory",
    "kind": "core"
+  },
+  {
+   "name": "astrolabe-connector",
+   "slug": "astrolabe-connector",
+   "local": "arbora/connectors/astrolabe-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "breakwater-connector",
+   "slug": "breakwater-connector",
+   "local": "arbora/connectors/breakwater-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "concordance-connector",
+   "slug": "concordance-connector",
+   "local": "arbora/connectors/concordance-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "deedline-connector",
+   "slug": "deedline-connector",
+   "local": "arbora/connectors/deedline-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "fieldguide-connector",
+   "slug": "fieldguide-connector",
+   "local": "arbora/connectors/fieldguide-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "firmwright-connector",
+   "slug": "firmwright-connector",
+   "local": "arbora/connectors/firmwright-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "partsbin-connector",
+   "slug": "partsbin-connector",
+   "local": "arbora/connectors/partsbin-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "periodica-connector",
+   "slug": "periodica-connector",
+   "local": "arbora/connectors/periodica-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "stratigraph-connector",
+   "slug": "stratigraph-connector",
+   "local": "arbora/connectors/stratigraph-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "theorema-connector",
+   "slug": "theorema-connector",
+   "local": "arbora/connectors/theorema-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "townsquare-connector",
+   "slug": "townsquare-connector",
+   "local": "arbora/connectors/townsquare-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "tracewright-connector",
+   "slug": "tracewright-connector",
+   "local": "arbora/connectors/tracewright-connector",
+   "kind": "connector"
+  },
+  {
+   "name": "utilityline-connector",
+   "slug": "utilityline-connector",
+   "local": "arbora/connectors/utilityline-connector",
+   "kind": "connector"
   }
  ]
 }
