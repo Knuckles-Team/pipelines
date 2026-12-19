@@ -102,7 +102,11 @@ class GitHubReader:
 
     def statuses(self) -> dict[str, dict]:
         """Spec status computed at read time from a blobless clone at the frozen SHA."""
-        return generate_at(f"https://github.com/{OWNER}/{self.slug}.git", self.sha)
+        url = f"https://github.com/{OWNER}/{self.slug}.git"
+        try:
+            return generate_at(url, self.sha)
+        except subprocess.SubprocessError:  # one transient clone or checkout failure is retried once
+            return generate_at(url, self.sha)
 
     def files(self) -> set[str]:
         tree = self._json(f"https://api.github.com/repos/{OWNER}/{self.slug}/git/trees/{self.sha}?recursive=1")
@@ -234,7 +238,7 @@ def snapshot(entry: dict, mode: str, workspace: Path | None, token: str | None) 
         snap.contracts = contract_edges(snap.docs)
         snap.aliases = read_aliases(reader, snap.files)
         snap.constitution = reader.read(CONSTITUTION_PATH) if CONSTITUTION_PATH in snap.files else ""
-    except (OSError, KeyError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, KeyError, ValueError, urllib.error.URLError, subprocess.SubprocessError) as exc:
         snap.error = f"{type(exc).__name__}: {exc}"
     return snap
 

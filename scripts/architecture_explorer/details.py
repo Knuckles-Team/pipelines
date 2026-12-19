@@ -330,7 +330,7 @@ def _gh(slug: str, kind: str, path: str) -> str:
 def matching_test_lines(test_spec: str, row_id: str) -> list[str]:
     """Return the test-spec lines that name a row ID (not a longer ID such as ``ID.1``)."""
     pattern = re.compile(r"(?<![\w.\-])" + re.escape(row_id) + r"(?![\w\-]|\.\d)")
-    found = [ln.strip() for ln in test_spec.splitlines() if ln.strip() and pattern.search(ln)]
+    found = [ln.strip() for ln in test_spec.splitlines() if row_id in ln and pattern.search(ln)]
     return found[:TEST_LINES_MAX]
 
 
@@ -357,12 +357,12 @@ class RowDrawer:
     questions: list[dict] = field(default_factory=list)
 
 
-def _task_lines(markdown: str, pattern: re.Pattern) -> list[dict]:
+def _task_lines(markdown: str, pattern: re.Pattern, row_id: str = "") -> list[dict]:
     """Checkbox lines whose full text names the row, each cut at 240 characters."""
     return [
         {"done": m.group(1) != " ", "text": m.group(2).strip()[:240]}
         for m in TASK_RE.finditer(markdown)
-        if pattern.search(m.group(2))
+        if row_id in m.group(2) and pattern.search(m.group(2))
     ]
 
 
@@ -380,20 +380,52 @@ def _fit(paragraphs: list[str], ctx: Ctx) -> str:
     return ""
 
 
+LONG_PARAGRAPH = 1500
+
+
+def _near(paragraph: str, pattern: re.Pattern) -> str:
+    """A long paragraph (a whole table) shrinks to its header and the lines that name the row, so rendering stays small."""
+    if len(paragraph) <= LONG_PARAGRAPH:
+        return paragraph
+    lines = paragraph.split("\n")
+    head = lines[:2] if lines[0].lstrip().startswith("|") else []
+    own = [ln for ln in lines[len(head) :] if pattern.search(ln)][:6]
+    return "\n".join(head + own)
+
+
+_PARAGRAPHS: dict = {}
+
+
+def _paragraphs(docs: dict[str, str]) -> dict[str, list[str]]:
+    """The non-empty paragraphs of each excerpt kind, split once per family instead of once per row (PIPE-PAGES-R113)."""
+    if _PARAGRAPHS.get("docs") is not docs or _PARAGRAPHS.get("size") != len(docs):
+        by_kind = {}
+        for kind in EXCERPT_KINDS:
+            names = sorted(n for n in docs if n == f"{kind}.md" or n.startswith(kind + "/"))
+            by_kind[kind] = [
+                p.strip() for n in names for p in re.split(r"\n\s*\n", docs[n].replace("\r\n", "\n")) if p.strip()
+            ]
+        _PARAGRAPHS.update(docs=docs, size=len(docs), value=by_kind)
+    return _PARAGRAPHS["value"]
+
+
 def row_excerpts(docs: dict[str, str], row_id: str, ctx: Ctx) -> tuple[dict[str, str], list[str]]:
     """Return ``(excerpts, none)``: per document kind the HTML of the paragraphs that name the row, and the kinds without one."""
     pattern = _id_pattern(row_id)
     out: dict[str, str] = {}
-    for kind in EXCERPT_KINDS:
-        names = sorted(n for n in docs if n == f"{kind}.md" or n.startswith(kind + "/"))
-        paras = [
-            p.strip()
-            for n in names
-            for p in re.split(r"\n\s*\n", docs[n].replace("\r\n", "\n"))
-            if p.strip() and pattern.search(p)
-        ]
-        out[kind] = _fit(paras, ctx)
+    for kind, paragraphs in _paragraphs(docs).items():
+        out[kind] = _fit([_near(p, pattern) for p in paragraphs if row_id in p and pattern.search(p)], ctx)
     return out, [k for k, v in out.items() if not v]
+
+
+_QUESTIONS: dict = {}
+
+
+def _questions(docs: dict[str, str], files: set[str], family: str) -> list[dict]:
+    """The open questions of a family, read once per family instead of once per row."""
+    if _QUESTIONS.get("docs") is not docs or _QUESTIONS.get("family") != family or _QUESTIONS.get("size") != len(docs):
+        _QUESTIONS.update(docs=docs, family=family, size=len(docs), value=open_questions(docs, files, family))
+    return _QUESTIONS["value"]
 
 
 def row_drawer(
@@ -404,14 +436,14 @@ def row_drawer(
     pattern = _id_pattern(row_id)
     drawer = RowDrawer()
     drawer.excerpts, drawer.none = row_excerpts(docs, row_id, ctx)
-    drawer.tasks = _task_lines(docs.get("tasks.md", ""), pattern)
+    drawer.tasks = _task_lines(docs.get("tasks.md", ""), pattern, row_id)
     drawer.progress = [sum(1 for t in drawer.tasks if t["done"]), len(drawer.tasks)]
     for name in sorted(n for n in docs if n.startswith("checklists/")):
-        drawer.checklist += _task_lines(docs[name], pattern)
+        drawer.checklist += _task_lines(docs[name], pattern, row_id)
     drawer.unblocks = list(delivery.get("dependents", {}).get(row_id, []))
     score = delivery.get("scores", {}).get(row_id, {})
     drawer.cqs, drawer.priority = list(score.get("cqs", [])), score.get("priority")
-    drawer.questions = [q for q in open_questions(docs, files, family) if q["row"] == row_id]
+    drawer.questions = [q for q in _questions(docs, files, family) if q["row"] == row_id]
     return asdict(drawer)
 
 

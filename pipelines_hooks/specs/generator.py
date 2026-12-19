@@ -236,7 +236,8 @@ def generate_at(source: str, commit: str) -> dict[str, dict]:
 
     from pipelines_hooks.core.gitenv import sanitized_env
 
-    env = sanitized_env()
+    # A stalled transfer fails after 30 s instead of holding the build for the command timeout; the caller retries.
+    env = {**sanitized_env(), "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "30"}
     with tempfile.TemporaryDirectory(prefix="spec-status-") as tmp:
         local = Path(source).is_dir()
         clone = [
@@ -248,7 +249,7 @@ def generate_at(source: str, commit: str) -> dict[str, dict]:
             source,
             tmp,
         ]
-        subprocess.run(clone, env=env, check=True, capture_output=True, timeout=600)
+        subprocess.run(clone, env=env, check=True, capture_output=True, timeout=180)
         if local:  # keep the source's own identity (its origin), not the local path
             origin = subprocess.run(
                 ["git", "-C", source, "remote", "get-url", "origin"], env=env, capture_output=True, text=True

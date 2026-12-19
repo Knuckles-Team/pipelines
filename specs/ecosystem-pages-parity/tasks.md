@@ -463,3 +463,5 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T546 [US1] PIPE-PAGES-R109 Canopy can replay how the specification grew.: build it, bind the tests named on the row and run them.
 - [ ] T547 [US1] PIPE-PAGES-R110 Canopy opens on an outline on a phone and stays short.: build it, bind the tests named on the row and run them.
 - [ ] T548 [US1] PIPE-PAGES-R111 One document holds the numbers that every page prints.: build it, bind the tests named on the row and run them.
+- [ ] T549 [US1] PIPE-PAGES-R112 One failed clone does not end the build, and it is never hidden: build it, bind the tests named on the row and run them.
+- [ ] T550 [US1] PIPE-PAGES-R113 A family's documents are split once, not once per row: build it, bind the tests named on the row and run them.
