@@ -133,17 +133,6 @@ def test_readme_header_wiring(tmp_path: Path) -> None:
     assert "entry: pipelines-hook readme-header" in (root / ".pre-commit-hooks.yaml").read_text()
     config = yaml.safe_load((root / ".config/pre-commit.yaml").read_text())
     assert any(h["id"] == "readme-header" for r in config["repos"] if r["repo"] == "local" for h in r["hooks"])
-    partial = (root / "templates/mkdocs-theme/overrides/partials/project-header.html").read_text()
-    assert (
-        partial.index('"Documentation"') < partial.index('"Status"')
-        and "data-nav" in partial
-        and "header.mark.alt" in partial
-    )
-    workflow = (root / ".github/workflows/pages_pipeline.yml").read_text()
-    assert (
-        workflow.index("docs.readme_header") < workflow.index("Upload artifact")
-        and "scripts/skill_graph/model.py" in workflow
-    )
     repo = build(tmp_path)
     assert run_gate("readme-header", ["--root", str(repo.root)]) == 0 == repo.run("readme-header")
     provider = build(tmp_path / "p", "https://github.com/Knuckles-Team/pipelines")

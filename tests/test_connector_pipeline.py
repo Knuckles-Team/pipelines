@@ -54,8 +54,12 @@ def test_a_main_push_publishes_only_through_the_auto_tag_and_a_v_tag_publishes()
         assert jobs[name]["uses"].endswith(f"/{workflow}.yml@main")
         condition = jobs[name]["if"]
         assert TAG in condition, name
-        # The only other route is a tag the green main run created.
-        assert "refs/heads/main" not in condition
+        # The only other route is a tag the green main run created. The Pages job also runs on a manual dispatch from
+        # main, because it publishes redirects only and no package (PIPE-PAGES-R123).
+        if name == "publish-pages":
+            assert "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" in condition
+        else:
+            assert "refs/heads/main" not in condition
         assert "needs.auto-tag.outputs.tag != ''" in condition, name
     assert jobs["publish-pypi"]["with"]["require-tag"] is True
     assert jobs["publish-docker"]["needs"] == ["publish-pypi", "auto-tag"]

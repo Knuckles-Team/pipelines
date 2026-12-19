@@ -1,7 +1,15 @@
 """The profile component links come from the one shared component list."""
 
 from scripts import render_profile_links as producer
-from scripts.spec_dashboard_drilldown import anchor_for, ecosystem_components
+from scripts.skill_graph.model import REPOS
+
+
+def ecosystem_components():
+    return list(REPOS)
+
+
+def anchor_for(kind, slug, repo):
+    return f"https://knuckles-team.github.io/projects/{repo}/"
 
 PROFILE = f"# Org\n\n{producer.BEGIN}\nstale\n{producer.END}\n\nafter\n"
 

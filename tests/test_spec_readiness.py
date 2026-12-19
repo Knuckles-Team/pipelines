@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from pipelines_hooks.specs import narrative, readiness, standard
-from scripts.spec_dashboard_render import readiness_debt_text
 from tests.spec_dashboard_fixtures import run
 
 ROW = (
@@ -323,29 +322,19 @@ def test_summary_prints_debt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     assert "debt 0 row(s)" in standard.readiness_summary(tmp_path, [spec], found)
 
 
-def test_debt_report_feeds_the_dashboard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # spec: PIPE-READINESS-R005
+
+
+@pytest.mark.spec("PIPE-READINESS-R005")
+def test_the_readiness_debt_is_counted_and_written_as_json(tmp_path: Path) -> None:
     _spec(tmp_path, **{"requirements.md": FILES["requirements.md"] + ROW2})
     (tmp_path / "specs" / "a" / "spec.md").write_text("# X-A — A\n")
     debt = standard.readiness_debt(tmp_path)
     assert (debt["specs"], debt["non_conforming"], debt["rows"]) == (1, 1, 1)
     assert debt["by_spec"]["a"]["rows"] == 1
-    assert readiness_debt_text(debt) == "1 rows and 0 spec-level findings in 1 of 1 specs"
-    assert readiness_debt_text(None) == "not measured"
     out = tmp_path / "out" / "debt.json"
     _commit_all(tmp_path)
     assert standard.main(["--root", str(tmp_path), "--readiness-debt", str(out)]) == 0
     assert json.loads(out.read_text())["rows"] == 1
-    from argparse import Namespace
-
-    from scripts import spec_dashboard
-    from scripts.spec_dashboard_render import render
-
-    monkeypatch.setattr(spec_dashboard, "github_snapshot", lambda *_: {})
-    args = Namespace(repository="a/b", readiness_debt=out)
-    snapshot = spec_dashboard.create_snapshot(args, tmp_path, {"sources": [{"glob": "specs/*/status.json"}]})
-    assert snapshot["readiness_debt"]["rows"] == 1
-    assert "1 rows and 0 spec-level findings in 1 of 1 specs" in render(snapshot)
 
 
 def test_skeleton_has_every_section() -> None:

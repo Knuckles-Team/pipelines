@@ -130,7 +130,7 @@ def add_declared_parts(tree: Tree, rows: list[dict]) -> None:
                         "id": child_id,
                         "label": name,
                         "role": "declared spec part",
-                        "desc": f"The {name} part of {tree.nodes[top]['label']}, declared by its specs' Part: lines.",
+                        "desc": "",
                     },
                 )
                 parent = child_id

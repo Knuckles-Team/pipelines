@@ -106,7 +106,9 @@ def test_tests_scripts_and_non_connectors_are_skipped(tmp_path: Path) -> None:
 
 
 def test_warns_by_default_and_fails_under_strict(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    root = _connector(tmp_path, "import requests\n")
+    # A direct pymongo requirement is its own FAIL finding (R040), so this check uses a pyproject that declares only the SDK.
+    clean = '[project]\nname = "demo-api"\ndependencies = ["scion-sdk[mcp,db]>=0.3.11"]\n'
+    root = _connector(tmp_path, "import requests\n", pyproject=clean)
     assert sdk_conformance.main(["--root", str(root)]) == 0
     assert "sdk-conformance: WARN: SCION-CENTRALIZED-CAPABILITIES-R001: demo_api/client.py:1" in capsys.readouterr().out
     assert sdk_conformance.main(["--root", str(root), "--strict"]) == 1

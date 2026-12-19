@@ -169,3 +169,13 @@ def test_an_attribution_only_adds_to_a_trailer_landing(repo: Repo) -> None:
     trailer = repo.commit({"pkg/f.py": "x = 1\n"}, "feature\n\nSpec: TEST-R001")
     assert _attribute(repo, sha) == 0
     assert set(_state(repo)["landed_in"]) == {sha[:12], trailer[:12]}
+
+
+@pytest.mark.spec("PIPE-GATES-R132")
+def test_the_landing_log_never_asks_git_for_rename_detection(monkeypatch, tmp_path) -> None:
+    from pipelines_hooks.specs import git_log
+
+    seen: list[tuple[str, ...]] = []
+    monkeypatch.setattr(git_log, "git_text", lambda root, args: seen.append(args) or "")
+    git_log.landing_commits(tmp_path, "HEAD")
+    assert "--no-renames" in seen[0]

@@ -4,7 +4,7 @@ Governing spec: [spec.md](spec.md). Rows: [requirements.md](requirements.md).
 
 ## Summary
 
-One owner-directed workstream gives the fleet a single UI design language, the glass theme, across six surfaces. This plan adds the owning spec family, one canonical token source in `templates/design-language/tokens.json`, a sync/check script on the existing theme-sync pattern, and one shared conformance gate. Reuse candidates found by searching first: `scripts/sync_mkdocs_theme.py` (byte-identical sync/check), `scripts/architecture_explorer/template.html` (the reference material implementation), the Pages parity checker (fetched-public-source comparison), the axil generator `design-system/gen_qss.py` (the cheapest convergence seam), and the overstory token audit (the drift-proof pattern). The arbora-city implementation is deferred by owner directive; its row states the DOM scope only.
+One owner-directed workstream gives the fleet a single UI design language, the glass theme, across six surfaces. This plan adds the owning spec family, one canonical token source in `templates/design-language/tokens.json`, a sync/check script on the existing theme-sync pattern, and one shared conformance gate. Reuse candidates found by searching first: `scripts/architecture_explorer/template.html` (the reference material implementation), the Pages parity checker (fetched-public-source comparison), the axil generator `design-system/gen_qss.py` (the cheapest convergence seam), and the overstory token audit (the drift-proof pattern). The arbora-city implementation is deferred by owner directive; its row states the DOM scope only.
 
 ## Technical Context
 
@@ -168,14 +168,14 @@ none.
 - `pipelines-hook spec-standard`, `pipelines-hook spec-decomposition`, `pipelines-hook spec-status`, `pipelines-hook spec-trailers` on every changed spec file.
 - `uvx pre-commit run --config .config/pre-commit.yaml --all-files --hook-stage pre-commit` before push; hooks are never bypassed.
 - Complexity, duplication and type gates stay green with no baseline entry and no suppression (thresholds in `.config/kiss.toml` and the complexity gate config).
-- `python scripts/sync_mkdocs_theme.py check` stays green after any theme asset edit.
+- `python scripts/sync_design_tokens.py check` stays green after any theme asset edit.
 - Readiness findings print as `ADV` until 2026-12-15; from that date the `spec-readiness` gate blocks for this directory, so the checklist and research sections stay filled.
 - Code shapes: one script, one gate module, one token file; no duplicate comparison logic — the sync script and the gate share the value comparison helper.
 
 ## Production caller chain
 
 - Gate: `pipelines-hook design-tokens` → `GATES` dict in `pipelines_hooks/cli.py:14` → planned `pipelines_hooks/design/tokens.py` `main` → reads `templates/design-language/tokens.json` plus each fetched surface artifact → exit 0 clean, 1 drift, 2 cannot run (mapping as in `pipelines_hooks/cli.py:102`).
-- Sync: `python scripts/sync_design_tokens.py sync|check` (planned; pattern `scripts/sync_mkdocs_theme.py`) → materializes consumer artifacts → consumer gates prove the render: theme byte-identity (`tests/test_sync_mkdocs_theme.py::test_sync_then_check_is_byte_identical_and_detects_drift`), axil regeneration (`tests/test_design_tokens.py::test_colors_match_generated_output` in axil), overstory token audit (`src/__tests__/design-tokens.test.ts::design_system_token_audit`), tuig palette tests (`native/tuig/src/presentation.rs::baseline_themes_render_readable_static_text`).
+- Sync: `python scripts/sync_design_tokens.py sync|check` → materializes consumer artifacts → consumer gates prove the render: theme identity (`tests/test_design_tokens.py::test_pages_theme_carries_the_material_tiers`), axil regeneration (`tests/test_design_tokens.py::test_colors_match_generated_output` in axil), overstory token audit (`src/__tests__/design-tokens.test.ts::design_system_token_audit`), tuig palette tests (`native/tuig/src/presentation.rs::baseline_themes_render_readable_static_text`).
 - Spec pages: `scripts/spec_dashboard.py` reads `specs/README.md` and `specs/design-language/requirements.md` at build time; status stays computed.
 - Obsolete paths to delete: none. This family adds; it replaces nothing.
 
@@ -185,4 +185,4 @@ none.
 - Canonical tokens → tuig palettes: owned by `PIPE-DESIGN-R001` (pipelines) and `TUIG-RUNTIME-R008` (tuig); contract [contracts/canonical-tokens-tuig.md](contracts/canonical-tokens-tuig.md).
 - Canonical tokens → axil generated colors: owned by `PIPE-DESIGN-R001` (pipelines) and `AXIL-CLIENT-R013` (axil); contract [contracts/canonical-tokens-axil.md](contracts/canonical-tokens-axil.md).
 
-Two further contacts are not seams and hold no contract. The arbora-city DOM chrome contact (PIPE-DESIGN-R014) is deferred with the surface; its contract is authored when the deferral lifts, naming the provider row and the city consumer row. The Pages theme reaches consumer sites inside pipelines; consumer parity is already owned by `PIPE-PAGES-R008` in the same repository, so no new cross-repo contract exists for it.
+Two further contacts are not seams and hold no contract. The arbora-city DOM chrome contact (PIPE-DESIGN-R014) is deferred with the surface; its contract is authored when the deferral lifts, naming the provider row and the city consumer row. The Pages theme lives inside pipelines, so no new cross-repo contract exists for it.

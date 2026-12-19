@@ -28,6 +28,12 @@ NARRATIVE = """# CONN-DEMO — Demo connector
 
 ASSUMPTIONS = "\n## Assumptions\n\n- None.\n"
 
+OVERLAP = """## Overlap check
+
+- Considered: every fleet connector serving this record domain.
+- None fits: no existing connector serves these record classes.
+"""
+
 
 def _cq(number: int, uql: str = "- UQL: match on the join key and return the records.") -> str:
     """One competency question block; an empty `uql` drops the UQL line."""
@@ -62,7 +68,7 @@ def _connector(root: Path, section: str | None = None) -> Path:
     d.mkdir(parents=True, exist_ok=True)
     for f in FILES:
         (d / f).write_text('{"spec_id": "x"}\n' if f.endswith(".json") else "x\n")
-    body = NARRATIVE + (ASSUMPTIONS if section is None else section + ASSUMPTIONS)
+    body = NARRATIVE + OVERLAP + (section or "") + ASSUMPTIONS
     (d / "spec.md").write_text(body)
     (d / "requirements.md").write_text(
         f"| `CONN-DEMO-R001` | req {ROW_CLAUSES} Caller chain: a to b. Shape: edit b. Depends: none. "

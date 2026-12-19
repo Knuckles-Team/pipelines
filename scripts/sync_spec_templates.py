@@ -1,8 +1,7 @@
 """Vend the spec templates of this pipelines checkout into a consumer repository.
 
 ``python scripts/sync_spec_templates.py --root <repo>`` copies ``.specify/templates/`` into the
-consumer. ``--check`` writes nothing and exits 1 when the consumer's copy differs, like
-``scripts/sync_mkdocs_theme.py check``. The consumer's hook runs the same comparison but only reports drift.
+consumer. ``--check`` writes nothing and exits 1 when the consumer's copy differs. The consumer's hook runs the same comparison but only reports drift.
 """
 
 from __future__ import annotations

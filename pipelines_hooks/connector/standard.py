@@ -3,11 +3,22 @@
 from __future__ import annotations
 
 import sys
+from types import SimpleNamespace
 from typing import Any
 
 from pipelines_hooks.core.errors import Unavailable
 from pipelines_hooks.core.settings import setting
-from pipelines_hooks.connector import api_parity, codespell, files, security, skills, surface
+from pipelines_hooks.connector import api_parity, codespell, declaration, files, pages, security, skills, surface
+
+
+def _pages_member(argv: list[str]) -> int:
+    """The connector pages standard (PIPE-PAGES-R102), for a connector that declares ``pages = "hub"``."""
+    from pathlib import Path
+
+    if declaration.for_root(Path.cwd()).pages != declaration.PAGES_HUB:
+        return 0
+    return pages.main(argv, hub=True)
+
 
 MEMBERS = {
     "files": files,
@@ -16,6 +27,7 @@ MEMBERS = {
     "api-parity": api_parity,
     "skills": skills,
     "surface": surface,
+    "pages": SimpleNamespace(main=_pages_member),
 }
 
 

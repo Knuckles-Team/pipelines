@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 276 276" role="img" aria-labelledby="t">
+  <title id="t">Knowledge and research</title>
+  <defs>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14267a"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22358f"/><stop offset="1" stop-color="#0f1d63"/></linearGradient>
+    <radialGradient id="acc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#beec76"/><stop offset="1" stop-color="#9be12c"/></radialGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#45b6ff"/><stop offset="1" stop-color="#1d8cff"/></linearGradient>
+
+  </defs>
+  <path d="M128 16 225 72V184L128 240 31 184V72Z" fill="url(#face)" stroke="url(#frame)" stroke-width="14" stroke-linejoin="round"/>
+  <circle cx="128" cy="16" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/><circle cx="128" cy="240" r="17" fill="url(#acc)" stroke="#0f1d63" stroke-width="6"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+<g fill="none" stroke="url(#acc)" stroke-width="5" transform="translate(128 128) scale(2.1) translate(-128 -128)"><path d="M128 112c-8-6-18-8-28-6v40c10-2 20 0 28 6 8-6 18-8 28-6v-40c-10-2-20 0-28 6ZM128 112v40"/></g>
+  </g>
+</svg>

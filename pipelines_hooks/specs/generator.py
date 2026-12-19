@@ -223,12 +223,13 @@ def freeze_legacy(repo: Path, head: str) -> int:
     return sum(len(v) for v in frozen.values())
 
 
-def generate_at(source: str, commit: str) -> dict[str, dict]:
+def generate_at(source: str, commit: str, reference: str | None = None) -> dict[str, dict]:
     """Status documents of ``source`` (a local repository path or clone URL) at ``commit``.
 
     Readers that see a repository only as a commit (the architecture explorer, the
     story chart) compute status from a throwaway clone: blobless for a URL, object-
     sharing for a local path; the source repository is never written.
+    A ``reference`` repository on this machine lends its objects to the clone, so only what it lacks is fetched.
     Keys are repository-relative ``specs/<dir>/status.json`` paths.
     """
     import subprocess
@@ -236,7 +237,8 @@ def generate_at(source: str, commit: str) -> dict[str, dict]:
 
     from pipelines_hooks.core.gitenv import sanitized_env
 
-    env = sanitized_env()
+    # A stalled transfer fails after 30 s instead of holding the build for the command timeout; the caller retries.
+    env = {**sanitized_env(), "GIT_HTTP_LOW_SPEED_LIMIT": "1000", "GIT_HTTP_LOW_SPEED_TIME": "30"}
     with tempfile.TemporaryDirectory(prefix="spec-status-") as tmp:
         local = Path(source).is_dir()
         clone = [
@@ -245,10 +247,14 @@ def generate_at(source: str, commit: str) -> dict[str, dict]:
             "-q",
             "--no-checkout",
             *(["--shared"] if local else ["--filter=blob:none"]),
+            *(["--reference-if-able", reference] if reference and not local else []),
             source,
             tmp,
         ]
-        subprocess.run(clone, env=env, check=True, capture_output=True, timeout=600)
+        subprocess.run(clone, env=env, check=True, capture_output=True, timeout=75)
+        if not local:  # later lazy blob fetches run without the process environment, so the clone carries the limit
+            for key, value in (("http.lowSpeedLimit", "1000"), ("http.lowSpeedTime", "30")):
+                subprocess.run(["git", "-C", tmp, "config", key, value], env=env, check=True, capture_output=True)
         if local:  # keep the source's own identity (its origin), not the local path
             origin = subprocess.run(
                 ["git", "-C", source, "remote", "get-url", "origin"], env=env, capture_output=True, text=True
@@ -262,7 +268,7 @@ def generate_at(source: str, commit: str) -> dict[str, dict]:
             env=env,
             check=True,
             capture_output=True,
-            timeout=600,
+            timeout=600 if local else 75,  # a hung transfer is cut and the caller retries on a fresh clone
         )
         root = Path(tmp)
         return {str(path.relative_to(root)): doc for path, doc in generate(root, "HEAD").items()}

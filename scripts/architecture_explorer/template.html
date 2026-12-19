@@ -30,7 +30,7 @@ noscript table{border-collapse:collapse;margin:8px}noscript th,noscript td{borde
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-body)}
-.app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-inline:8px;padding-block:8px;gap:6px}
+.app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));padding-inline:8px;padding-block:8px;gap:6px}
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
 .brand h1{font:700 22px/1.1 var(--font-display);letter-spacing:.01em;margin:0;text-wrap:balance}
 .brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px;max-width:80ch}
@@ -83,6 +83,12 @@ main.work.prog .canvas{visibility:hidden}
 .edgetip{position:absolute;left:10px;bottom:44px;font:500 11px var(--font-body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none;max-width:calc(100% - 70px)}
 .edgelegend{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12px var(--font-body);color:var(--muted)}
 .edgelegend svg{width:34px;height:8px;vertical-align:middle;margin-right:4px}
+.flowpanel{position:absolute;left:10px;right:70px;bottom:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--glass-control);font:500 13px var(--font-body);color:var(--fg)}
+.flowpanel h3{margin:0 0 4px;font:600 13px var(--font-body)}.flowpanel p{margin:4px 0}.flowpanel .fstep{color:var(--muted);font:500 11px var(--font-mono)}
+.flowpanel .btn{margin-right:6px}
+.outline{padding:8px 12px;overflow:auto}.outline[hidden]{display:none}.outline details{margin:2px 0 2px 10px}.outline summary{cursor:pointer;display:flex;gap:8px;justify-content:space-between;font:500 13px var(--font-body);color:var(--fg)}
+.outline .oc{font:500 11px var(--font-mono);color:var(--muted)}.outline .ob{margin:4px 0 6px}
+.chain{margin:0 0 10px;padding-left:18px;font:500 12px var(--font-body)}.chain li{margin:2px 0}.chain .no{color:var(--s-specified)}
 .hint{position:absolute;left:10px;bottom:10px;font:500 11px var(--font-body);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:4px 8px;pointer-events:none;max-width:calc(100% - 70px)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 12px var(--font-body);color:var(--muted)}
 .legend>span{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px}
@@ -237,14 +243,16 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
 .panel .ph{background:transparent;border-bottom:1px solid var(--glass-reading-edge);padding:16px}
 .panel h2{font-weight:600;letter-spacing:-.025em}
 .btn,.chip,.kids button,.links button{background:var(--glass-control);border-color:transparent;box-shadow:none;border-radius:12px;min-height:44px;transition:background-color 110ms ease,transform 160ms cubic-bezier(.34,1.56,.64,1)}
-.zoom .btn{width:44px;border-radius:14px}
+.zoom .btn{width:44px;flex:none;min-height:44px;border-radius:14px}
 .btn:hover:not(:disabled),.chip:hover,.kids button:hover,.links button:hover{background:var(--button-hover);border-color:transparent}
 .btn:active:not(:disabled),.chip:active,.kids button:active,.links button:active{background:var(--glass-active);transform:scale(.97);transition-duration:60ms}
 .toolbar .btn[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg);border-color:transparent}
 .search input,select.sel{min-height:44px;border-radius:12px}
+@media (min-width:900px) and (pointer:fine){.btn,.chip,.kids button,.links button{border-radius:10px;min-height:36px}.search input,select.sel{min-height:36px;border-radius:10px}.btn.sm{min-height:30px}}
+.toolbar{gap:6px}.toolbar .btn{padding:4px 10px}.search{flex:1 1 200px;max-width:320px}.btn.sm{padding:2px 10px;font-size:12px}
+.app>p.sr{margin:0}
 .toolbar #ocean-motion[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg)}
 .search input::placeholder{color:var(--muted);opacity:1}
-.map-notes{padding:6px 12px;display:flex;flex-direction:column;gap:6px;border-radius:16px}
 .results{border-radius:16px}
 .fresh,.hint{border-radius:12px}
 .stat div,.step,.xbody{border-radius:12px}
@@ -258,7 +266,7 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
    hairline edge, a 1px top highlight and a backdrop blur. Layers on a glass surface use a lower
    fill alpha than their own level; opaque fills exist only in the two blocks at the end. */
 header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-chrome-edge);box-shadow:inset 0 1px 0 var(--glass-chrome-hi),var(--glass-shadow)}
-.panel,.map-notes,.results{background:var(--glass-reading);border:1px solid var(--glass-reading-edge);box-shadow:inset 0 1px 0 var(--glass-reading-hi),var(--glass-shadow)}
+.panel,.tools-pop,.results{background:var(--glass-reading);border:1px solid var(--glass-reading-edge);box-shadow:inset 0 1px 0 var(--glass-reading-hi),var(--glass-shadow)}
 .fresh,.hint,.search input,select.sel,.stat div,.step,.xbody,.badge,.goal,.prio,.crumbs button,.legend>span,.results .res a.src{background:var(--glass-control);border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
 .xbody{background:color-mix(in srgb,var(--glass-control) 80%,transparent)}
 .xbody details{background:color-mix(in srgb,var(--glass-control) 60%,transparent);border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
@@ -266,22 +274,20 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 .btn,.chip,.kids button,.links button{border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
 .crumbs button[aria-current]{background:var(--glass-selected)}
 .goal,.prio,.legend>span{border:1px solid var(--glass-control-edge)}
-.agent-strip{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font:500 11px/1.4 var(--font-body);color:var(--muted)}
-.agent-strip a{color:var(--accent)}
-.agent-strip details{flex:1 1 100%}
-.agent-strip summary{cursor:pointer;color:var(--accent);font:500 11px var(--font-body)}
-.agent-strip ol{margin:4px 0 2px;padding-left:20px;line-height:1.5;overflow-wrap:anywhere}
 .ocean-scene::after{content:"";position:absolute;inset:0;background:var(--ocean-tint,transparent);opacity:.16}
 .ocean-wave{translate:calc(var(--ocean-pan-x,0px)*var(--ocean-par,1)) calc(var(--ocean-pan-y,0px)*var(--ocean-par,1))}
 .ocean-wave:nth-child(1){--ocean-par:.5}.ocean-wave:nth-child(2){--ocean-par:.8}.ocean-wave:nth-child(3){--ocean-par:1.1}
 :root[data-ocean-motion="running"][data-ocean-flight="on"] .ocean-wave{animation-play-state:paused}
 @supports (backdrop-filter:blur(12px)){
   header.top,.toolbar{backdrop-filter:blur(var(--glass-chrome-blur)) saturate(115%)}
-  .panel,.map-notes,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}
+  .panel,.tools-pop,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}
   .fresh,.hint,.zoom .btn,.btn,.chip,.kids button,.links button,.badge,.goal,.prio,.crumbs button,.legend>span,.search input,select.sel{backdrop-filter:blur(var(--glass-control-blur)) saturate(115%)}
 }
 @media (max-width:980px){.app{padding:8px}.brand h1{font-size:20px}.canvas{border-radius:18px}}
 @media (max-width:620px){
+  .toolbar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.toolbar .btn,.toolbar .modes{flex:0 0 auto}.toolbar .modes{display:flex;gap:6px}
+  .search{flex:0 0 220px}
+  .flowpanel{left:6px;right:6px;bottom:6px}
   a,button,summary{min-height:44px}
   a{display:inline-flex;align-items:center}
   button{display:inline-flex;align-items:center}
@@ -289,7 +295,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 @media (prefers-reduced-transparency: reduce){
   body{background:var(--bg)}
   .ocean-scene{display:none}
-  header.top,.toolbar,.canvas,.panel,.map-notes,.panel .ph,.search input,select.sel,.results,.xbody,.xbody details,.fresh,.hint,.stat div,.step,.zoom .btn,.badge,.btn,.chip,.kids button,.links button,.goal,.prio,.crumbs button,.legend>span{background:var(--surface);backdrop-filter:none}
+  header.top,.toolbar,.canvas,.panel,.tools-pop,.panel .ph,.search input,select.sel,.results,.xbody,.xbody details,.fresh,.hint,.stat div,.step,.zoom .btn,.badge,.btn,.chip,.kids button,.links button,.goal,.prio,.crumbs button,.legend>span{background:var(--surface);backdrop-filter:none}
   .ocean-wave{translate:none}
   .canvas,.panel,.btn,.chip,.results,.fresh,.hint,.search input,select.sel{box-shadow:none}
 }
@@ -310,44 +316,25 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
     --s-verified:CanvasText; --s-landed:CanvasText; --s-specified:CanvasText; --s-retired:CanvasText;
   }
   .ocean-scene{display:none}
-  body,header.top,.toolbar,.canvas,.panel,.map-notes,.panel .ph,.results,.xbody,.xbody details,.fresh,.hint,.search input,select.sel,.btn,.chip,.badge,.goal,.prio,.crumbs button,.legend>span{background:Canvas;backdrop-filter:none}
+  body,header.top,.toolbar,.canvas,.panel,.tools-pop,.panel .ph,.results,.xbody,.xbody details,.fresh,.hint,.search input,select.sel,.btn,.chip,.badge,.goal,.prio,.crumbs button,.legend>span{background:Canvas;backdrop-filter:none}
   .canvas,.panel,.btn,.chip,.results,.fresh,.hint{box-shadow:none}
   .btn,.chip,.kids button,.links button{border-color:ButtonText}
 }
 
+.toolbar{flex-wrap:nowrap;position:relative}.toolbar .crumbs{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}.toolbar .search{flex:0 1 260px;min-width:0}
+.lens-src{display:none}.toolbar .sel{flex:0 0 auto;max-width:11rem}
+details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:32px}details.tools>summary::-webkit-details-marker{display:none}
+.tools-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;gap:8px;min-width:15rem;max-width:min(24rem,88vw);max-height:70vh;overflow:auto;padding:10px;border-radius:14px}
+.tools-menu{background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow)}
+.tools-zoom{display:flex;gap:6px}.tools-pop .legend,.tools-pop .edgelegend,.tools-pop .modelegend{display:flex;flex-wrap:wrap;gap:4px 12px}
+@media (max-width:760px){.toolbar{overflow-x:auto}.toolbar .crumbs{display:none}.toolbar .search{flex:1 0 160px;min-width:160px}.toolbar #back,.toolbar #up{padding:4px 8px}details.tools>summary{min-height:44px}.tools-pop .btn,.tools-pop .chip,.tools-pop select.sel,.tools-pop button,.tools-pop summary{min-height:44px}.tools-zoom .btn{min-width:44px}}
 </style>
+<style>/*__SHELL_CSS__*/</style>
 
 <div class="ocean-scene" aria-hidden="true"><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span><span class="ocean-wave"><svg viewBox="0 0 1600 1000" preserveAspectRatio="none"><path d="M-200 380C140 30 430 780 890 400S1540 150 1800 350V1100H-200Z"/><path d="M-200 760C260 360 560 1090 1000 650S1500 460 1800 590V1100H-200Z"/></svg></span></div>
+<!--__SHELL_HEADER__-->
 <div class="app">
-  <header class="top">
-    <div class="brand">
-      <h1>Canopy</h1>
-      <p id="sub">Canopy shows the whole ecosystem, its specs and its delivery state.</p>
-    </div>
-    <div class="totals" id="totals"></div>
-    <div class="agent-strip" id="agent-strip">
-      <a href="https://knuckles-team.github.io/.github/">Front door</a>
-      <a href="https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribution guide</a>
-      <!--__PLUGINS__-->
-      <span>Rebuilt on every merge to main, and at least every 30 minutes.</span>
-      <details id="contribute">
-        <summary>How to contribute</summary>
-        <ol>
-          <li>Constitution: read <a href="https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md">https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md</a>. Every plan checks against it.</li>
-          <li>Route: pick the owner repository with <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md">https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md</a> and the <code>arbora-development</code> skill, <a href="https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development">https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development</a>. Choose an open (SPECIFIED) row here.</li>
-          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, FR- and SC- labels mapped to row IDs, and the <code>Part:</code> line that declares the spec's place on Canopy.</li>
-          <li>Clarify: resolve every <code>[NEEDS CLARIFICATION]</code> marker in <code>spec.md</code> before you plan.</li>
-          <li>Plan: <code>spec-generator</code> writes <code>plan.md</code>. Add <code>contracts/</code> for cross-repository seams, <code>data-model.md</code>, <code>quickstart.md</code>, and <code>research.md</code> when unknowns remain.</li>
-          <li>Tasks: <code>task-planner</code> writes <code>tasks.md</code>. Each line reads <code>- [ ] T001 [P] [US1] &lt;ROW-ID&gt;</code>.</li>
-          <li>Analyze and checklist: <code>spec-verifier</code> checks consistency and writes <code>checklists/requirements.md</code>.</li>
-          <li>Implement: <code>sdd-implementer</code> builds each task. Run the repository gates.</li>
-          <li>Land: open a PR whose commits carry a <code>Spec: &lt;ROW-ID&gt;</code> trailer and a bound test.</li>
-          <li>Release: landed rows ship in the next release bundle.</li>
-        </ol>
-        <p>Also read the <a href="https://knuckles-team.github.io/.github/">front door</a>, the <a href="https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md">contribution guide</a>, the <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md">spec standard</a>, and the <a href="https://github.com/Knuckles-Team/pipelines/tree/main/specs/_template">spec templates</a>.</p>
-      </details>
-    </div>
-  </header>
+  <p class="sr" id="sub"></p>
   <!--__NOSCRIPT__-->
   <div class="toolbar">
     <button class="btn" id="back" type="button" title="Return to the previous view">&#8592; Back</button>
@@ -358,11 +345,19 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <div class="results" id="results" role="listbox" aria-label="Search results" hidden></div>
       <div class="sr" id="qstatus" role="status" aria-live="polite"></div>
     </div>
+    <select class="sel" id="lens" aria-label="Lens: how to read the map">
+      <optgroup label="Map colouring">
+        <option value="m:architecture">Architecture</option><option value="m:delivery">Delivery state</option><option value="m:sdd">SDD phase</option><option value="m:priority">Priority</option><option value="m:dependency">Dependency</option>
+      </optgroup>
+      <optgroup label="Other views">
+        <option value="v:vnext">Next up</option><option value="v:vout">Outline</option><option value="v:vpath">Delivery path</option><option value="v:vprog">Delivery</option><option value="v:vrel">Releases</option>
+      </optgroup>
+    </select>
+    <div class="lens-src" hidden>
     <button class="btn" id="vnext" type="button" aria-pressed="false" title="Open rows whose prerequisites are done, best first">Next up</button>
+    <button class="btn" id="vout" type="button" aria-pressed="false" title="List the parts instead of drawing the map" hidden>Outline</button>
     <button class="btn" id="vpath" type="button" aria-pressed="false" title="Cross-repository release bundles in train order">Delivery path</button>
     <button class="btn" id="vprog" type="button" aria-pressed="false" title="Delivery program: phases P1 to P5 with their specs and concept-proof scenarios">Delivery</button>
-    <button class="btn" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button>
-    <button class="btn" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button>
     <button class="btn" id="vrel" type="button" aria-pressed="false" title="Release bundles: phase, scenario state and scoped rows">Releases</button>
     <div class="modes" id="modes" role="group" aria-label="Diagram mode">
       <button class="btn" type="button" data-mode="architecture" aria-pressed="true">Architecture</button>
@@ -371,33 +366,34 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <button class="btn" type="button" data-mode="priority" aria-pressed="false">Priority</button>
       <button class="btn" type="button" data-mode="dependency" aria-pressed="false">Dependency</button>
     </div>
-    <button class="btn" id="ocean-motion" type="button" aria-pressed="true" title="Pause or resume background ocean motion">Ocean motion: on</button>
-    <button class="btn" id="theme" type="button" title="Switch light or dark">Theme</button>
+    </div>
+    <details class="tools" id="tools"><summary class="btn" aria-label="Flows, legend and zoom">Tools</summary>
+      <div class="tools-pop tools-menu">
+        <select class="sel" id="flowsel" aria-label="Play a flow through the system"><option value="">Flows</option></select>
+        <div class="tools-zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&#8722;</button><button class="btn" id="zfit" type="button" aria-label="Show the whole map">&#9635;</button><button class="btn" id="zfull" type="button" aria-label="Full screen (F)" title="Full screen (F)">&#x26F6;</button><button class="btn" id="zpanel" type="button" aria-label="Hide the side panel" aria-pressed="false" title="Hide or show the side panel">&#x25E7;</button></div>
+        <div class="legend" id="legend" aria-label="Layer colors"></div>
+        <div class="edgelegend" id="edgelegend" aria-label="Connection types"></div>
+        <div class="modelegend" id="modelegend" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+    <details class="tools more" id="more"><summary class="btn" aria-label="More: exports">&#8943;</summary>
+      <div class="tools-pop tools-menu"><button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button><button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button></div>
+    </details>
   </div>
   <main class="work">
     <div class="canvas" id="wrap">
       <canvas id="cv" tabindex="0" role="img" aria-label="Zoomable architecture map. Use the parts list in the side panel to move with the keyboard."></canvas>
-      <div class="zoom">
-        <button class="btn" id="zin" type="button" aria-label="Zoom in">+</button>
-        <button class="btn" id="zout" type="button" aria-label="Zoom out">&#8722;</button>
-        <button class="btn" id="zfit" type="button" aria-label="Show the whole map">&#9635;</button>
-        <button class="btn" id="zfull" type="button" aria-label="Full screen (F)" title="Full screen (F)">&#x26F6;</button>
-        <button class="btn" id="zpanel" type="button" aria-label="Hide the side panel" aria-pressed="false" title="Hide or show the side panel">&#x25E7;</button>
-      </div>
       <details class="fresh" id="fresh"><summary id="freshsum">Built</summary><ul id="freshlist"></ul></details>
       <div class="edgetip" id="edgetip" role="status" aria-live="polite" hidden></div>
+      <div class="flowpanel" id="flowpanel" role="region" aria-label="Flow" hidden></div>
       <div class="hint" id="hint">Click a part to zoom in. Scroll or pinch to zoom. Drag to pan. Esc zooms out.</div>
     </div>
+    <section class="outline panel" id="outline" aria-label="Parts outline" hidden></section>
     <section class="panel program" id="program" aria-label="Delivery program" hidden></section>
     <section class="panel reader" id="reader" aria-label="Document reader" hidden></section>
     <aside class="panel" id="panel" aria-live="polite"></aside>
     <aside class="panel drawer" id="drawer" aria-labelledby="drawer-h" hidden></aside>
   </main>
-  <div class="map-notes">
-  <div class="legend" id="legend" aria-label="Layer colors"></div>
-  <div class="edgelegend" id="edgelegend" aria-label="Connection types"></div>
-  <div class="modelegend" id="modelegend" role="status" aria-live="polite"></div>
-  </div>
 </div>
 
 
@@ -414,6 +410,8 @@ const nodes = {}, parentOf = {};
   n.specs.forEach(s=>{c.total++; c[s.status]=(c[s.status]||0)+1;});
   n.children.forEach(ch=>{const k=agg(ch); for(const x in k) c[x]+=k[x];}); n.count=c; return c; })(T);
 const $ = id => document.getElementById(id);
+const LEVEL_NAMES = ["Context","Container","Component"];
+const levelName = n => (n.code_view?"Code":(LEVEL_NAMES[Math.min(n.level,2)]))+" (level "+n.level+")";
 const el = (tag, attrs, kids) => { const e=document.createElement(tag); if(attrs) for(const k in attrs){ if(k==="text") e.textContent=attrs[k]; else e.setAttribute(k,attrs[k]); } (kids||[]).forEach(k=>k&&e.appendChild(k)); return e; };
 const store = { get(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} } };
 const gh = repo => "https://github.com/" + META.owner + "/" + (META.slugs[repo]||repo);
@@ -703,7 +701,7 @@ function frame(now){
   if(dirty){ dirty=false; hitList=[]; edgeSegs=[]; annotations=[]; annotationRects=[]; annotationSegments=[]; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H); if(C.opaque){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);} drawInner(T,1); if(mode==="dependency") drawDeps();
     // DOM chrome is also an obstacle; no caption may sit under the zoom controls or build/hint text.
     const origin=cv.getBoundingClientRect();
-    for(const e of [document.querySelector(".zoom"),$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
+    for(const e of [$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
     paintAnnotations(); paintStories(); }
   requestAnimationFrame(frame);
 }
@@ -790,7 +788,7 @@ const safeName=t=>{ const o=String(t).replace(/[^A-Za-z0-9._-]/g,"_"); return (o
 function loadDetail(s){ const key=s.repo+"/"+s.family; if(!detailCache.has(key)){
   const p=fetch("spec-details/"+safeName(s.repo)+"/"+safeName(s.family)+".json").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); });
   p.catch(()=>detailCache.delete(key)); detailCache.set(key,p); } return detailCache.get(key); }
-function linkEl(label,url){ return /^https:\/\/github\.com\//.test(url||"")?el("a",{href:url,target:"_blank",rel:"noopener noreferrer",text:label}):el("code",{text:label}); }
+function linkEl(label,url){ return /^https:\/\/(github\.com|knuckles-team\.github\.io)\//.test(url||"")?el("a",{href:url,target:"_blank",rel:"noopener noreferrer",text:label}):el("code",{text:label}); }
 function sect(title,body){ return el("div",{class:"xs"},[el("h4",{class:"xh",text:title}),body]); }
 function mdBox(markup){ return safeHtml(el("div",{class:"md"}),markup); }
 function detailBody(s,d){ const r=d.rows[s.id], box=document.createDocumentFragment();
@@ -802,7 +800,7 @@ function detailBody(s,d){ const r=d.rows[s.id], box=document.createDocumentFragm
   if(r.verified_by.length){ ev.append(el("span",{class:"k",text:"verified_by"})); r.verified_by.forEach(t=>ev.append(linkEl(t.label,t.url))); }
   if(r.rollup_of.length){ ev.append(el("span",{class:"k",text:"rollup_of"})); r.rollup_of.forEach(id=>ev.append(el("a",{href:"#q="+encodeURIComponent(id),text:id}))); }
   box.append(sect("Status and evidence",ev));
-  if(s.status==="SPECIFIED"){ box.append(el("p",{class:"open-work"},[el("span",{text:"Open work. To pick it up, follow the "}),linkEl("contribution guide","https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"),el("span",{text:". Owner specs: "}),linkEl("specs/"+s.family+"/",gh(s.repo)+"/tree/HEAD/specs/"+s.family)])); }
+  if(s.status==="SPECIFIED"){ box.append(el("p",{class:"open-work"},[el("span",{text:"Open work. To pick it up, follow the "}),linkEl("contribution guide","https://knuckles-team.github.io/contribute/"),el("span",{text:". Owner specs: "}),linkEl("specs/"+s.family+"/",gh(s.repo)+"/tree/HEAD/specs/"+s.family)])); }
   if(r.tests&&r.tests.length){ const ul=el("ul",{class:"tl"}); r.tests.forEach(t=>ul.append(safeHtml(el("li"),t))); box.append(sect("Test spec lines",ul)); }
   const fl=el("div",{class:"ev"}); d.files.forEach(f=>fl.append(linkEl(f.name,f.url))); box.append(sect("Files on GitHub",fl));
   if(d.docs.length){ const wrap=el("div",{class:"xs"},[el("h4",{class:"xh",text:"Design"})]);
@@ -882,7 +880,7 @@ const SDD_LABELS=["no spec","specified","research-done","plan-accepted","tasks-r
 function modeStyle(n){ const neutral={fill:"",ring:0,badge:""};
   if(mode==="architecture"||mode==="dependency") return neutral;
   if(!n.specs.length) return {...neutral,badge:"no own rows"};
-  if(mode==="delivery"){ const v=n.specs.filter(x=>x.status==="VERIFIED").length/n.specs.length; const pv=rgbOf(C.progress.verified); return {fill:pv?"rgba("+pv.join(",")+","+(0.12+0.5*v).toFixed(2)+")":"transparent",ring:0,badge:Math.round(100*v)+"% verified"}; }
+  if(mode==="delivery"){ const v=n.specs.filter(x=>x.status==="VERIFIED").length/n.specs.length; const pv=rgbOf(C.progress.VERIFIED); return {fill:pv?"rgba("+pv.join(",")+","+(0.12+0.5*v).toFixed(2)+")":"transparent",ring:0,badge:Math.round(100*v)+"% verified"}; }
   if(mode==="sdd"){ const ph=Math.min(...famList([n]).map(f=>cardOf(f.repo,f.family).s||0)); return {fill:C.sdd[ph]+"55",ring:0,badge:SDD_LABELS[ph]}; }
   const pr=Math.max(0,...n.specs.map(x=>x.priority||0)); return {fill:"",ring:Math.min(6,1+pr/20),badge:"priority "+pr}; }
 function renderModeLegend(){ const lg=$("modelegend"); lg.textContent=""; lg.dataset.mode=mode;
@@ -890,13 +888,19 @@ function renderModeLegend(){ const lg=$("modelegend"); lg.textContent=""; lg.dat
     SDD_LABELS.forEach((l,i)=>{ if(c[i]) lg.append(el("span",{"data-phase":l,style:"color:var(--fg)",text:l+" "+c[i]})); }); }
   else if(mode==="delivery") lg.append(el("span",{text:"Darker green means a larger share of the part's own rows is VERIFIED."}));
   else if(mode==="priority") lg.append(el("span",{text:"A thicker ring means a higher priority among the part's own rows."}));
-  else if(mode==="dependency") lg.append(el("span",{text:"Each line joins a part with prerequisite rows to a part that they unblock. Hover a line to list the row pairs."})); }
+  else if(mode==="dependency"){ const all=(T.deps||[]).length;
+    lg.append(el("span",{text:all+" connections join parts through prerequisite rows. Select a part to draw its connections; hover a line to list the row pairs. "}));
+    const b=el("button",{class:"btn sm",type:"button","aria-pressed":String(depAll),text:depAll?"Draw selected only":"Draw all "+all});
+    b.onclick=()=>{ depAll=!depAll; renderModeLegend(); dirty=true; }; lg.append(b); } }
 function setMode(m,quiet){ if(!VIEW_MODES.includes(m)) m="architecture"; mode=m;
   document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===m)));
   renderModeLegend(); dirty=true; if(!quiet) syncHash(); }
 document.querySelectorAll("#modes button").forEach(b=>{ b.onclick=()=>setMode(b.dataset.mode); });
+let depAll=false;
+const inside = (id, anc) => pathTo(id).includes(anc);
+function depVisible(d){ return depAll || (selected!=="root" && (inside(d[0],selected)||inside(d[1],selected))); }
 function drawDeps(){ depSegs=[]; ctx.save(); ctx.strokeStyle=C.accent; ctx.fillStyle=C.accent;
-  (T.deps||[]).forEach(d=>{ const a=R[d[0]], b=R[d[1]]; if(!a||!b) return; const p=toS(a[0]+a[2]/2,a[1]+a[3]/2), t=toS(b[0]+b[2]/2,b[1]+b[3]/2);
+  (T.deps||[]).forEach(d=>{ if(!depVisible(d)) return; const a=R[d[0]], b=R[d[1]]; if(!a||!b) return; const p=toS(a[0]+a[2]/2,a[1]+a[3]/2), t=toS(b[0]+b[2]/2,b[1]+b[3]/2);
     ctx.globalAlpha=0.55; ctx.lineWidth=Math.min(4,1+Math.log2(1+d[2])); ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(t[0],t[1]); ctx.stroke(); arrow(p[0],p[1],t[0],t[1],8); depSegs.push([p,t,d]); });
   ctx.restore(); }
 cv.addEventListener("pointermove",e=>{ if(mode!=="dependency"||!depSegs.length) return; const x=e.offsetX, y=e.offsetY; let best=null, bd=7;
@@ -912,6 +916,19 @@ cv.addEventListener("pointerleave",()=>{ $("edgetip").hidden=true; });
 (function edgeLegend(){ const lg=$("edgelegend"); Object.keys(EDGE_STYLE).forEach(k=>{ const st=EDGE_STYLE[k], ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg"), ln=document.createElementNS(ns,"line");
   svg.setAttribute("viewBox","0 0 34 8"); svg.setAttribute("aria-hidden","true"); ln.setAttribute("x1","1"); ln.setAttribute("x2","33"); ln.setAttribute("y1","4"); ln.setAttribute("y2","4"); ln.setAttribute("stroke","currentColor"); ln.setAttribute("stroke-width","2"); ln.setAttribute("stroke-dasharray",st.dash.join(" ")); svg.append(ln);
   lg.append(el("span",{"data-edge-type":k},[svg,document.createTextNode(st.name)])); }); })();
+const FLOWS = T.flows || [];
+let flow=null, flowAt=0;
+function showFlow(){ const p=$("flowpanel"); p.textContent="";
+  if(!flow){ p.hidden=true; return; }
+  const st=flow.steps[flowAt]; p.hidden=false;
+  const prev=el("button",{class:"btn sm",type:"button",text:"Back"}), next=el("button",{class:"btn sm",type:"button",text:flowAt===flow.steps.length-1?"Done":"Next"}), stop=el("button",{class:"btn sm",type:"button",text:"Close"});
+  prev.disabled=flowAt===0; prev.onclick=()=>{ flowAt--; showFlow(); }; next.onclick=()=>{ if(flowAt>=flow.steps.length-1) stopFlow(); else { flowAt++; showFlow(); } }; stop.onclick=stopFlow;
+  p.append(el("h3",{text:flow.title}),el("div",{class:"fstep",text:"Step "+(flowAt+1)+" of "+flow.steps.length+" · "+(nodes[st.node]?nodes[st.node].label:st.node)}),el("p",{text:st.text}),el("div",{},[prev,next,stop]));
+  go(st.node); }
+function stopFlow(){ flow=null; flowAt=0; $("flowsel").value=""; showFlow(); }
+(function flowMenu(){ const s=$("flowsel"); if(!FLOWS.length){ s.hidden=true; return; }
+  FLOWS.forEach(f=>s.append(el("option",{value:f.id,text:f.title})));
+  s.onchange=()=>{ flow=FLOWS.find(f=>f.id===s.value)||null; flowAt=0; showFlow(); }; })();
 const ROWOBJ={}; Object.values(nodes).forEach(n=>n.specs.forEach(r=>{ ROWOBJ[r.id]=r; }));
 function drawerMissing(body,h,id,why){ h.textContent="Row not found"; body.textContent=""; body.append(el("p",{class:"muted",role:"status",text:"Row not found: "+id+". "+why+" The map is unchanged."})); }
 function openDrawer(id,quiet){ const d=$("drawer"); drawerRow=id; d.hidden=false; d.textContent="";
@@ -929,6 +946,12 @@ function fillDrawer(body,h,s){ body.textContent=""; body.append(el("p",{class:"m
       body.append(el("p",{class:"muted",role:"alert",text:"The "+s.family+" family could not be loaded. "}),b); }); }
 function drawerBody(body,s,det,r){ const dr=r.drawer||{excerpts:{},none:[],tasks:[],progress:[0,0],checklist:[],unblocks:[],cqs:[],priority:null,questions:[]};
   body.append(el("div",{class:"ev"},[el("span",{class:"badge "+s.status,text:s.status}),el("span",{class:"muted",text:"priority "+(dr.priority===null||dr.priority===undefined?"none":dr.priority)}),goalBadges(dr.cqs)]));
+  const nTests=(r.verified_by||[]).length, nLand=(r.landed_in||[]).length, ch=el("ol",{class:"chain","aria-label":"How this requirement became proven"});
+  ch.append(el("li",{text:"Requirement: written in specs/"+s.family+"/requirements.md"}),el("li",{text:"Tasks: "+dr.progress[0]+" of "+dr.progress[1]+" checked"}),
+    el("li",{class:nTests?"":"no",text:nTests?"Tests: "+nTests+" bound":"Tests: none bound"}),el("li",{class:nLand?"":"no",text:nLand?"Landing: "+nLand+" commit"+(nLand>1?"s":"")+" on the default branch":"Landing: not landed"}),
+    el("li",{text:"Status: "+s.status+", computed from the default branch, never written"}));
+  const onMap=el("button",{class:"btn sm",type:"button",text:"Show its part on the map"}); onMap.onclick=()=>{ if(outlineOn) setOutline(false); go(ROWNODE[s.id]||"root"); };
+  body.append(sect("Chain",el("div",{},[ch,onMap])));
   body.append(sect("Requirement",r.req?mdBox(r.req):el("p",{class:"muted",text:"No requirement text."})));
   Object.keys(dr.excerpts).forEach(k=>body.append(sect("Excerpt: "+k,mdBox(dr.excerpts[k]))));
   if(dr.none.length) body.append(el("p",{class:"muted",text:"none: "+dr.none.join(", ")}));
@@ -1009,6 +1032,20 @@ function renderProgram(){
     cols.append(col); });
   const loose=fams.filter(f=>!cardOf(f.repo,f.family).p).length; pb.append(el("p",{class:"muted",text:loose+" specs name no phase in their plan or release bundle."})); }
 // ---- reader: one document beside the map, deep link #node=<id>&doc=<family>/<file>[&sec=<heading>]&repo=<repository>
+let outlineOn=false;
+function outlineItem(n){ const d=el("details"), c=n.count||{}, s=el("summary",{},[el("span",{text:n.label}),el("span",{class:"oc",text:fmt(n.count?n.count.total:0)+" specs"})]);
+  d.append(s); let built=false;
+  d.addEventListener("toggle",()=>{ if(!d.open||built) return; built=true;
+    const b=el("div",{class:"ob"}); if(n.description) b.append(el("p",{class:"desc",text:n.description}));
+    const m=el("button",{class:"btn sm",type:"button",text:"Show on the map"}); m.onclick=()=>{ setOutline(false); go(n.id); }; b.append(m); d.append(b); n.children.forEach(k=>d.append(outlineItem(k))); });
+  return d; }
+function renderOutline(){ const o=$("outline"); o.textContent=""; o.append(el("h2",{text:"Parts"}));
+  T.children.forEach(k=>o.append(outlineItem(k))); }
+function setOutline(on){ outlineOn=on; $("outline").hidden=!on; $("wrap").hidden=on; $("vout").setAttribute("aria-pressed",String(on)); if(!on) refit(); }
+$("vout").onclick=()=>setOutline(!outlineOn);
+(function phone(){ const mq=window.matchMedia("(max-width:600px)"); renderOutline();
+  const sync=()=>{ $("vout").hidden=!mq.matches; if(mq.matches&&!outlineOn&&!sync.done){ sync.done=true; if(!location.hash) setOutline(true); } if(!mq.matches&&outlineOn) setOutline(false); };
+  sync(); if(mq.addEventListener) mq.addEventListener("change",sync); })();
 let doc=null, rdTok=0, docDepth=0;
 const docRef = () => doc ? {doc:doc.family+"/"+doc.file,sec:doc.sec,repo:doc.repo} : null;
 const ID_RE = /[A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9.]+)+/g;
@@ -1058,10 +1095,10 @@ function renderPanel(){
   if(view!=="map"&&view!=="prog") return renderDelivery();
   const n=nodes[selected], p=$("panel"); p.textContent=""; p.style.setProperty("--lc","var(--l-"+(n.layer||"core")+")");
   const ph=el("div",{class:"ph"});
-  ph.append(el("div",{class:"eyebrow"},[el("span",{text:n.id==="root"?"Overview":(LAYERS[n.layer]||"")}),el("span",{text:"Level "+n.level}),n.repo?el("span",{text:n.repo}):null]));
+  ph.append(el("div",{class:"eyebrow"},[el("span",{text:n.id==="root"?"Overview":(LAYERS[n.layer]||"")}),el("span",{text:levelName(n)}),n.repo?el("span",{text:n.repo}):null]));
   ph.append(el("h2",{text:n.label})); ph.append(el("div",{class:"path",text:pathTo(n.id).map(i=>nodes[i].label).join(" › ")})); p.append(ph);
   const pb=el("div",{class:"pb"}); p.append(pb);
-  pb.append(el("section",{},[el("h3",{text:"Description"}),el("p",{class:"desc",text:n.description+(diagramContext(n).length?" Diagram context: "+diagramContext(n).join("; ")+".":"")}), n.tools?el("p",{class:"tools",text:n.tools+" served operation tools"}):null]));
+  pb.append(el("section",{},[el("h3",{text:"Description"}),el("p",{class:n.description?"desc":"desc muted",text:(n.description||"No description is written for this part yet. Its specification families are listed below.")+(diagramContext(n).length?" Diagram context: "+diagramContext(n).join("; ")+".":"")}), n.tools?el("p",{class:"tools",text:n.tools+" served operation tools"}):null]));
   if(n.external){ pb.append(el("section",{},[el("h3",{text:"Outside the ecosystem"}),el("p",{class:"muted",text:"No spec rows are written for this box. The parts connected to it own the rows."})])); }
   else{ const own=tally(n.specs), tot=own.SPECIFIED+own.LANDED+own.VERIFIED, bar=el("div",{class:"pstack",role:"img","aria-label":"Own rows: "+countText(own)});
     [["SPECIFIED","specified"],["LANDED","landed"],["VERIFIED","verified"]].forEach(([k,l])=>{ if(own[k]&&tot) bar.append(el("i",{style:"width:"+(100*own[k]/tot)+"%;background:var(--p-"+l+")"})); });
@@ -1189,49 +1226,58 @@ document.addEventListener("pointerdown",e=>{ if(!res.hidden&&!e.target.closest("
 document.addEventListener("keydown",e=>{ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target, tag=t&&t.tagName; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return; e.preventDefault(); q.focus(); q.select(); } });
 
 // ---------- header, theme, boot ----------
-(function header(){ const c=T.count, t=$("totals");
-  t.append(el("span",{class:"badge",style:"color:var(--fg)",text:fmt(c.total)+" SPECS"})); ST.forEach(s=>{ if(c[s]) t.append(el("span",{class:"badge "+s,text:s+" "+fmt(c[s])})); });
+(function header(){ 
   $("sub").textContent="Canopy shows the whole ecosystem, its specs and its delivery state: "+fmt(META.rows)+" spec rows in "+fmt(META.nodes)+" parts ("+fmt(META.mapped)+" mapped, "+fmt(META.unmapped)+" unmapped).";
   const heads=Object.keys(META.heads).sort(), built=META.built_at||"";
   $("freshsum").textContent="Built "+built.replace("T"," ").replace("Z"," UTC")+" from "+heads.length+" repository heads";
   $("fresh").title="Generated from each repository's default branch at the commits listed here.";
   heads.forEach(r=>$("freshlist").append(el("li",{},[el("a",{href:gh(r)+"/commit/"+META.heads[r],target:"_blank",rel:"noopener",text:r+"@"+META.heads[r]})])));
   const lg=$("legend"); Object.keys(LAYERS).forEach(k=>lg.append(el("span",{style:"color:var(--l-"+k+")"},[el("i"),el("span",{style:"color:var(--muted)",text:LAYERS[k]})]))); })();
-const rootEl=document.documentElement; const saved=store.get("arbora-arch-theme"); if(saved==="dark"||saved==="light") rootEl.setAttribute("data-theme",saved);
+const rootEl=document.documentElement; const saved=store.get("sx-theme"); if(saved==="dark"||saved==="light") rootEl.setAttribute("data-theme",saved);
 // Wallpaper motion is independent of canvas navigation and never repaints graph nodes.
 const motionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
 const transparencyPreference=window.matchMedia("(prefers-reduced-transparency: reduce)");
 const forcedColorsPreference=window.matchMedia("(forced-colors: active)");
-let oceanEnabled=store.get("arbora-arch-ocean-motion")!=="off";
+const oceanEnabled=true;
 function oceanMotionState(){
   const constrained=motionPreference.matches||transparencyPreference.matches||forcedColorsPreference.matches;
   const enabled=oceanEnabled&&!constrained;
   rootEl.dataset.oceanMotion=enabled&&!document.hidden?"running":"paused";
-  const button=$("ocean-motion"); button.setAttribute("aria-pressed",String(enabled));
-  button.textContent=enabled?"Ocean motion: on":"Ocean motion: off";
-  button.disabled=constrained;
-  button.title=constrained?"Ocean motion is off to respect your system preference":"Pause or resume background ocean motion";
   if(W) syncOcean(cam,1);
 }
-$("ocean-motion").onclick=()=>{oceanEnabled=!oceanEnabled;store.set("arbora-arch-ocean-motion",oceanEnabled?"on":"off");oceanMotionState();};
 motionPreference.addEventListener("change",oceanMotionState);
 transparencyPreference.addEventListener("change",oceanMotionState);
 forcedColorsPreference.addEventListener("change",oceanMotionState);
 document.addEventListener("visibilitychange",oceanMotionState);
 oceanMotionState();
+// The lens select drives the hidden view buttons and mode buttons, and follows their pressed state.
+(function lens(){ const sel=$("lens"); if(!sel) return;
+  const src=()=>[...document.querySelectorAll(".lens-src [aria-pressed]")];
+  const sync=()=>{ const on=document.querySelector(".lens-src [id^=v][aria-pressed=true]");
+    if(on){ sel.value="v:"+on.id; return; }
+    const m=document.querySelector(".lens-src [data-mode][aria-pressed=true]"); if(m) sel.value="m:"+m.dataset.mode; };
+  sel.onchange=()=>{ const [k,v]=sel.value.split(":"); const on=document.querySelector(".lens-src [id^=v][aria-pressed=true]");
+    if(k==="v"){ const b=$(v); if(b.getAttribute("aria-pressed")!=="true") b.click(); }
+    else { if(on) on.click(); const b=document.querySelector('.lens-src [data-mode="'+v+'"]'); if(b) b.click(); } sync(); };
+  new MutationObserver(sync).observe(document.querySelector(".lens-src"),{subtree:true,attributes:true,attributeFilter:["aria-pressed","hidden"]});
+  document.querySelectorAll("details.tools").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) document.querySelectorAll("details.tools").forEach(o=>{ if(o!==d) o.open=false; }); }));
+  document.addEventListener("click",e=>{ document.querySelectorAll("details.tools[open]").forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
+  sync(); })();
 function curDark(){ const t=rootEl.getAttribute("data-theme"); if(t) return t==="dark"; return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches; }
-function themeLabel(){ $("theme").textContent=curDark()?"Light theme":"Dark theme"; }
 $("vnext").onclick=()=>setView(view==="next"?"map":"next"); $("vpath").onclick=()=>setView(view==="path"?"map":"path"); $("vrel").onclick=()=>setView(view==="rel"?"map":"rel"); $("vprog").onclick=()=>setView(view==="prog"?"map":"prog");
-$("theme").onclick=()=>{ const t=curDark()?"light":"dark"; rootEl.setAttribute("data-theme",t); store.set("arbora-arch-theme",t); themeLabel(); readColors(); setTint(selected,true); };
+// The theme switch is the shared header's; the map re-reads its colours whenever the page theme changes.
+new MutationObserver(()=>{ readColors(); setTint(selected,true); }).observe(rootEl,{attributes:true,attributeFilter:["data-theme"]});
 if(window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",readColors);
 if(window.matchMedia) ["(forced-colors: active)","(prefers-reduced-transparency: reduce)"].forEach(query=>window.matchMedia(query).addEventListener("change",readColors));
-themeLabel(); readColors(); setTint("root",true); resize();
+readColors(); setTint("root",true); resize();
 new ResizeObserver(()=>{ const c=[cam.x+W/(2*cam.k), cam.y+H/(2*cam.k)]; resize(); cam={x:c[0]-W/(2*cam.k), y:c[1]-H/(2*cam.k), k:cam.k}; dirty=true; }).observe(cv);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{dirty=true;});
 const VIEW_MODES=["architecture","delivery","sdd","priority","dependency"], VIEW_FILTERS=["research","plan","ready","verify"];
 // Unknown view values leave the view unchanged and are reported in the live status region (PIPE-PAGES-R057.4).
 $("xjson").onclick=()=>exportView("json"); $("xmd").onclick=()=>exportView("md");
+function repoTop(repo){ const mine=Object.values(nodes).filter(n=>n.repo===repo&&!n.external).sort((a,b)=>(a.level||0)-(b.level||0)); return mine.length?mine[0].id:""; }
 function checkViewHash(h){ const bad=[];
+  if(h.repo&&!h.doc&&!h.node&&!h.q&&!h.row&&!repoTop(h.repo)) bad.push("repository "+h.repo);
   if(h.mode&&!VIEW_MODES.includes(h.mode)) bad.push("mode "+h.mode);
   (h.filter||[]).forEach(f=>{ if(!VIEW_FILTERS.includes(f)) bad.push("filter "+f); });
   if(h.release&&!REL.releases.some(r=>r.id===h.release)) bad.push("release "+h.release);
@@ -1245,6 +1291,7 @@ function applyHash(instant){ const h=ArchSearch.parseHash(location.hash);
   nextF.clear(); (h.filter||[]).forEach(f=>nextF.add(f)); setMode(h.mode||"architecture",true);
   if(h.release){ relF=h.release; scope="tree"; filt="ALL"; dirty=true; setView("map",true); }
   if(h.row&&ROWNODE[h.row]&&!h.node) h.node=ROWNODE[h.row];
+  if(h.repo&&!h.doc&&!h.node&&!h.q) h.node=repoTop(h.repo);
   if(h.q){ q.value=h.q; doSearch(); if(hits.length){ activeQ=h.q; const top=hits[0]; go(top.node,{hit:true,keepSpecs:true,open:true,instant}); showMatches(top); renderPanel(); } }
   if(h.node&&nodes[h.node]){ go(h.node,{hit:true,open:true,instant}); if(h.q&&hits.length){ const mine=hits.find(x=>x.node===h.node); if(mine){ showMatches(mine); renderPanel(); } } }
   showResults(!!(h.q&&hits.length));
@@ -1254,9 +1301,9 @@ function applyHash(instant){ const h=ArchSearch.parseHash(location.hash);
   renderPanel(); }
 cam=fitCam(R.root,1.01); selected="root"; resetSpecs(); renderPanel(); renderCrumbs();
 if(location.hash.length>1) applyHash(true);
-window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
+window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||(h.repo&&!h.doc&&!h.q?repoTop(h.repo):"")||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
 scheduleSettle(); requestAnimationFrame(frame);
 window.__storyQA=()=>storyEvidence;
-window.__arch={ modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
+window.__arch={ get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
 })();
 </script>

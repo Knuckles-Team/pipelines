@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import functools
-import http.server
 import json
 import os
 import shutil
 import subprocess
-import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -20,10 +17,7 @@ from scripts.architecture_explorer.sources import Snapshot
 FAMILY = "scion-connector-control"
 PREFIX = "SCION-CONNECTOR-CONTROL"
 DRIVER = Path(__file__).parent / "canopy_drive.cjs"
-NEEDS_LAYOUT = pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(),
-    reason="the layout engine is not installed",
-)
+NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 NEEDS_BROWSER = pytest.mark.skipif(
     shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists() or _chrome() is None,
     reason="the layout engine or a headless Chromium is not installed",
@@ -167,24 +161,20 @@ def payload(site: Path) -> dict:
 
 @contextmanager
 def serve(directory: Path) -> Iterator[str]:
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(directory))
-    handler.log_message = lambda *a, **k: None  # type: ignore[attr-defined]
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}/index.html"
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
+    """The built page's address. The page is one self-contained file, so it is opened from disk:
+    a browser that cannot reach a loopback server on a loaded host must not fail the gate."""
+    yield (directory / "index.html").resolve().as_uri()
 
 
-def drive(tmp_path: Path, url: str, script: str, *, scripting: bool = True) -> dict:
+def drive(tmp_path: Path, url: str, script: str, *, scripting: bool = True, viewport: str = "") -> dict:
     """Load ``url`` in headless Chrome, run the async script body and return its JSON result; page errors fail."""
     source = tmp_path / "drive.js"
     source.write_text(script)
-    env = {**os.environ, **({} if scripting else {"CANOPY_NO_SCRIPT": "1"})}
+    env = {
+        **os.environ,
+        **({} if scripting else {"CANOPY_NO_SCRIPT": "1"}),
+        **({"CANOPY_VIEWPORT": viewport} if viewport else {}),
+    }
     out = subprocess.run(
         ["node", str(DRIVER), _chrome(), url, str(source)],
         capture_output=True,

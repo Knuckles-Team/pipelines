@@ -183,7 +183,6 @@
 - [x] T162 PIPE-GATES-R016.102 Pipelines-owned boilerplate rule pl.x.
 - [x] T163 PIPE-GATES-R016.103 Pipelines-owned boilerplate rule pl.y.
 - [x] T164 PIPE-GATES-R016.104 Pipelines-owned boilerplate rule pl.z.
-- [x] T165 PIPE-GATES-R016.105 Pipelines-owned boilerplate rule pl.aa.
 - [x] T166 PIPE-GATES-R016.106 Pipelines-owned boilerplate rule pl.ab.
 - [x] T167 PIPE-GATES-R016.107 Pipelines-owned boilerplate rule pl.ac.
 - [x] T168 PIPE-GATES-R016.108 Pipelines-owned boilerplate rule pl.ad.
@@ -347,3 +346,6 @@
 - [ ] T351 [US1] PIPE-GATES-R120 Add `pipelines_hooks/hygiene/name_resolution.py` (planned) and the `name-resolution` hook id: every named entity on a published surface resolves to a workspace-manifest repository, crate, package, served method, served prompt agent or ontology IRI, or is marked planned with its proposed row; the bound tests prove the refusal and the clean run.
 - [ ] T352 [US1] PIPE-GATES-R121 Publish `pipelines_hooks/rename_map.toml` (planned) and add `pipelines_hooks/hygiene/name_drift.py` (planned) with the `name-drift` hook id: a retired name outside the map and the changelogs is a `RETIRED_NAME_IN_USE` finding; the bound tests prove the refusal and the clean run.
 - [ ] T354 [US1] PIPE-GATES-R001.1 The audit step succeeds when the lock holds no runtime dependency.
+- [ ] T355 [US1] PIPE-GATES-R130 Gate results are recorded per repository and published as a weekly aggregate.: build it, bind the tests named on the row and run them.
+- [ ] T356 [US1] PIPE-GATES-R131 A test that changes outcome on rerun is recorded as a flake event.: build it, bind the tests named on the row and run them.
+- [ ] T357 [US1] PIPE-GATES-R132 The landing log reads file names without rename detection: build it, bind the tests named on the row and run them.

@@ -13,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from pipelines_hooks.core import gitenv
+from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.specs.generator import generate_at
 from pipelines_hooks.specs.part_line import part_declaration
 from pipelines_hooks.specs.requirements_doc import parse_rows
@@ -102,7 +104,12 @@ class GitHubReader:
 
     def statuses(self) -> dict[str, dict]:
         """Spec status computed at read time from a blobless clone at the frozen SHA."""
-        return generate_at(f"https://github.com/{OWNER}/{self.slug}.git", self.sha)
+        url = f"https://github.com/{OWNER}/{self.slug}.git"
+        reference = local_reference(self.slug)
+        try:
+            return generate_at(url, self.sha, reference)
+        except (subprocess.SubprocessError, CannotRun):  # one transient clone or checkout failure is retried once
+            return generate_at(url, self.sha, reference)
 
     def files(self) -> set[str]:
         tree = self._json(f"https://api.github.com/repos/{OWNER}/{self.slug}/git/trees/{self.sha}?recursive=1")
@@ -234,7 +241,7 @@ def snapshot(entry: dict, mode: str, workspace: Path | None, token: str | None) 
         snap.contracts = contract_edges(snap.docs)
         snap.aliases = read_aliases(reader, snap.files)
         snap.constitution = reader.read(CONSTITUTION_PATH) if CONSTITUTION_PATH in snap.files else ""
-    except (OSError, KeyError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, KeyError, ValueError, urllib.error.URLError, subprocess.SubprocessError, CannotRun) as exc:
         snap.error = f"{type(exc).__name__}: {exc}"
     return snap
 
@@ -324,8 +331,28 @@ def scan_set(registry: list[dict], mode: str, token: str | None) -> list[dict]:
     return reconcile(live, org_repositories(token))
 
 
-def load_all(registry: list[dict], mode: str, workspace: Path | None = None, workers: int = 12) -> list[Snapshot]:
-    """Read every registry entry in parallel, keeping registry order."""
+READ_TIMEOUT_SECONDS = 75
+
+
+def local_reference(slug: str) -> str | None:
+    """A checkout of the repository under ``CANOPY_REFERENCE_ROOT`` (one or two levels down) that lends its objects."""
+    root = os.environ.get("CANOPY_REFERENCE_ROOT")
+    if not root:
+        return None
+    for candidate in [Path(root) / slug, *Path(root).glob(f"*/{slug}")]:
+        if (candidate / ".git").exists():
+            return str(candidate)
+    return None
+
+
+def load_all(registry: list[dict], mode: str, workspace: Path | None = None, workers: int = 32) -> list[Snapshot]:
+    """Read every registry entry in parallel, keeping registry order; the large core repositories start first."""
     token = os.environ.get("GITHUB_TOKEN") or None
+    gitenv.GIT_TIMEOUT_SECONDS = min(
+        gitenv.GIT_TIMEOUT_SECONDS, READ_TIMEOUT_SECONDS
+    )  # a hung read is cut, then retried
+    order = sorted(range(len(registry)), key=lambda i: (registry[i].get("kind") != "core", i))
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(lambda e: snapshot(e, mode, workspace, token), registry))
+        done = list(pool.map(lambda i: snapshot(registry[i], mode, workspace, token), order))
+    by_index = dict(zip(order, done, strict=True))
+    return [by_index[i] for i in range(len(registry))]

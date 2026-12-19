@@ -3,97 +3,13 @@ name: Deploy GitHub Pages
 on:
   workflow_call:
     inputs:
-      spec_dashboard_enabled:
-        description: "Append a source-backed static spec delivery dashboard."
-        required: false
-        type: boolean
-        default: false
-      spec_dashboard_config:
-        description: "Repository-owned version 1 canonical status source configuration."
-        required: false
-        type: string
-        default: .config/spec-dashboard.json
       content_source:
         description: >-
-          Documentation content source directory (mkdocs's `docs_dir`). Only
-          consulted when a caller opts into `shared_theme_enabled` and/or
-          `agent_readiness_enabled` below -- a repository whose own
-          `mkdocs.yml` already declares `docs_dir` keeps building unaffected
-          by this input either way. New repositories default to the pages/
-          layout; a repository still declaring content under docs/ must set
-          this explicitly to "docs" once it opts into either feature. There
-          is no silent fallback between layouts: a missing or mismatched
-          content_source fails the build loudly rather than guessing.
+          The folder that holds the documentation. The redirects are written from the pages found there; when it is
+          absent the build uses docs, then pages.
         required: false
         type: string
         default: pages
-      shared_theme_enabled:
-        description: >-
-          Deliberately inherit the shared Pages theme (Material config,
-          markdown extensions, generated styles, logo, footer, switcher, and
-          landing-page assets) from this repository's
-          templates/mkdocs-theme/base.mkdocs.yml via mkdocs's native
-          INHERIT:. The caller's own mkdocs.yml declares its content manifest;
-          committed generated assets are checked against this immutable workflow ref.
-        required: false
-        type: boolean
-        default: false
-      agent_readiness_enabled:
-        description: "Deliberately enable canonical source-Markdown readiness delivery."
-        required: false
-        type: boolean
-        default: false
-      readiness_input:
-        description: >-
-          Canonical agent-readiness.json path. Defaults to the pages/ layout;
-          a repository whose readiness file lives elsewhere (e.g. still under
-          docs/) must declare that explicitly -- there is no fallback probe
-          across layouts.
-        required: false
-        type: string
-        default: pages/agent-readiness.json
-      readiness_schema:
-        description: >-
-          Canonical universal-skills readiness schema path. Defaults to the
-          pages/ layout; declare explicitly for a repository on another
-          layout.
-        required: false
-        type: string
-        default: pages/agent-readiness.schema.json
-      readiness_manifest:
-        description: "Canonical generated agent-readiness manifest path."
-        required: false
-        type: string
-        default: agent-readiness-manifest.json
-      architecture_explorer:
-        description: >-
-          Serve Canopy at /architecture/. The
-          canonical explorer is built on the organization site
-          (https://knuckles-team.github.io/.github/architecture/) every 30
-          minutes from every repository's default branch. "auto" gives each
-          core repository a /architecture/ page that redirects there, keeping
-          the #<node> anchor; "redirect" forces that page, "on" builds a local
-          copy instead, and "off" serves nothing.
-        required: false
-        type: string
-        default: auto
-      markdown_manifest:
-        description: "Canonical generated Markdown mirror manifest path."
-        required: false
-        type: string
-        default: markdown-mirror-manifest.json
-      repo_video_enabled:
-        description: >-
-          Opt in to rendering the repository's committed narrated video
-          source during the Pages build: <content-source>/video/script.json
-          and scene.json are synthesized with a cached offline voice model
-          and encoded into the site at /video/. Off by default: a hosted
-          render costs tens of minutes of runner CPU per run, so a
-          repository pays for it only when it opts in and carries a video
-          source.
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -102,6 +18,8 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+# PIPE-PAGES-R123: the front site renders the README and the docs of every repository, so each repository's own
+# Pages site publishes redirects only, one for each address the old site served and a 404 page that forwards.
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -113,51 +31,18 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
-    # Every vendored contract script may import pipelines_hooks (skill_graph/model.py does), so the vendored
-    # contract is on the import path for the whole job, not per step.
-    env:
-      PYTHONPATH: ${{ github.workspace }}/.pipeline-contract
     steps:
-      # Spec status is computed from Git history (Spec: trailers), so the checkout is full.
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: 3.14.7
 
-      - name: Install MkDocs
-        run: |
-          pip install mkdocs-material==9.7.6 mkdocs-awesome-pages-plugin==2.10.1
-
-      - name: Resolve architecture explorer
-        id: explorer
-        env:
-          EXPLORER_MODE: ${{ inputs.architecture_explorer }}
-          REPOSITORY_NAME: ${{ github.event.repository.name }}
-        run: |
-          set -euo pipefail
-          enabled=false
-          build=false
-          case "$EXPLORER_MODE" in
-            on) enabled=true; build=true ;;
-            redirect) enabled=true ;;
-            off) enabled=false ;;
-            auto)
-              case "$REPOSITORY_NAME" in
-                medulla|arbora|scion-sdk|meristem|tuig|overstory|pipelines|universal-skills) enabled=true ;;
-              esac ;;
-            *) echo "architecture_explorer must be auto, redirect, on or off" >&2; exit 1 ;;
-          esac
-          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
-          echo "build=$build" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout pipeline-owned scripts
-        if: inputs.shared_theme_enabled || inputs.agent_readiness_enabled || inputs.spec_dashboard_enabled || inputs.repo_video_enabled || steps.explorer.outputs.enabled == 'true'
+      - name: Checkout the redirect writer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
@@ -165,271 +50,23 @@ jobs:
           path: .pipeline-contract
           persist-credentials: false
           sparse-checkout: |
-            scripts/__init__.py
-            scripts/pages_readiness.py
-            scripts/pages_tokens.py
-            scripts/pages-tokens.lock.json
-            scripts/render_repo_video.py
-            scripts/spec_dashboard.py
-            scripts/spec_dashboard_render.py
-            scripts/spec_dashboard_sources.py
-            scripts/spec_dashboard_definitions.py
-            scripts/spec_dashboard_panels.py
-            scripts/spec_dashboard_records.py
-            scripts/spec_dashboard_structure.py
-            scripts/spec_dashboard_style.py
-            scripts/spec_dashboard_nav.py
-            scripts/spec_dashboard_drilldown.py
-            scripts/skill_graph/__init__.py
-            scripts/skill_graph/model.py
-            scripts/spec_dashboard_concepts.py
-            scripts/spec_dashboard_relations.py
-            scripts/spec_dashboard_relations_view.py
-            scripts/spec_dashboard_wiring.py
-            scripts/spec_dashboard_metadata.py
-            scripts/spec_dashboard_links.py
-            scripts/spec_dashboard_architecture.py
-            scripts/spec_graph_core.py
-            scripts/spec_graph_load.py
-            scripts/spec_graph_parse.py
-            scripts/readiness
-            scripts/architecture_explorer
             pipelines_hooks/__init__.py
-            pipelines_hooks/core
-            pipelines_hooks/formal
-            pipelines_hooks/specs
-            pipelines_hooks/docs
-            pipelines_hooks/hygiene/__init__.py
-            pipelines_hooks/hygiene/config_inventory.py
-            pipelines_hooks/hygiene/config_inventory_docs.py
-            pipelines_hooks/hygiene/mermaid_rules.py
-            templates/video
+            pipelines_hooks/connector/__init__.py
+            pipelines_hooks/connector/redirects.py
+            scripts/connector_pages_redirects.py
+            scripts/front_site_kind.py
 
-      # PIPE-PAGES-R068: the narrated video renders offline from the repository's
-      # committed source; the voice model and the browser are cached across runs.
-      - name: Install video render dependencies
-        if: inputs.repo_video_enabled
-        run: |
-          set -euo pipefail
-          python -m pip install kokoro-onnx==0.6.1 playwright==1.65.3
-
-      - name: Cache the voice model
-        if: inputs.repo_video_enabled
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/oc-video-models
-          key: ${{ runner.os }}-oc-video-models-v1-kokoro-v1.0
-
-      - name: Fetch the voice model once
-        if: inputs.repo_video_enabled
-        run: |
-          set -euo pipefail
-          dir="$HOME/.cache/oc-video-models"
-          mkdir -p "$dir"
-          base="https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
-          for file in kokoro-v1.0.onnx voices-v1.0.bin; do
-            if [ ! -f "$dir/$file" ]; then
-              curl -fsSL --retry 3 -o "$dir/$file" "$base/$file"
-            fi
-          done
-
-      - name: Cache the Chromium build
-        if: inputs.repo_video_enabled
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ms-playwright-1.65.3-chromium
-
-      - name: Install Chromium
-        if: inputs.repo_video_enabled
-        run: python -m playwright install chromium
-
-      - name: Render repository video
-        if: inputs.repo_video_enabled
+      # A repository the front site lists as a connector forwards to /connectors/<id>/, any other to /projects/<id>/.
+      - name: Write the redirects
         env:
           CONTENT_SOURCE: ${{ inputs.content_source }}
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
         run: |
           set -euo pipefail
-          python .pipeline-contract/scripts/render_repo_video.py \
-            --repo-root "$GITHUB_WORKSPACE" \
-            --content-source "$CONTENT_SOURCE" \
-            --out-dir "$RUNNER_TEMP/video" \
-            --model-dir "$HOME/.cache/oc-video-models"
-
-      - name: Validate declared content source
-        if: inputs.shared_theme_enabled || inputs.agent_readiness_enabled
-        env:
-          CONTENT_SOURCE: ${{ inputs.content_source }}
-        run: |
-          set -euo pipefail
-          python .pipeline-contract/scripts/pages_readiness.py validate-content-source \
-            --root "$GITHUB_WORKSPACE" \
-            --content-source "$CONTENT_SOURCE"
-
-      - name: Checkout shared Pages theme
-        if: inputs.shared_theme_enabled
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: .pipeline-theme
-          persist-credentials: false
-          sparse-checkout: |
-            templates/mkdocs-theme
-            scripts/sync_mkdocs_theme.py
-
-      # The build vends the canonical theme files from the pinned pipelines
-      # checkout, so a theme change never strands a consumer's committed copy;
-      # the check then holds the runtime-diagram link rules on the pages.
-      - name: Verify shared Pages theme assets
-        if: inputs.shared_theme_enabled
-        env:
-          CONTENT_SOURCE: ${{ inputs.content_source }}
-        run: |
-          set -euo pipefail
-          python .pipeline-theme/scripts/sync_mkdocs_theme.py sync \
-            --root "$GITHUB_WORKSPACE" \
-            --source-root .pipeline-theme \
-            --content-source "$CONTENT_SOURCE"
-          python .pipeline-theme/scripts/sync_mkdocs_theme.py check \
-            --root "$GITHUB_WORKSPACE" \
-            --source-root .pipeline-theme \
-            --content-source "$CONTENT_SOURCE"
-          if [ -f "mkdocs.yml" ]; then
-            if ! grep -q '^INHERIT:' mkdocs.yml; then
-              printf 'INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml\n' | cat - mkdocs.yml > mkdocs.yml.pipelines-tmp
-              mv mkdocs.yml.pipelines-tmp mkdocs.yml
-            fi
-          else
-            printf 'INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml\ndocs_dir: %s\nsite_name: Project Documentation\n' "${CONTENT_SOURCE}" > mkdocs.yml
-          fi
-
-      - name: Build Docs
-        env:
-          READINESS_ENABLED: ${{ inputs.agent_readiness_enabled }}
-          CONTENT_SOURCE: ${{ inputs.content_source }}
-          SPEC_DELIVERY_ENABLED: ${{ inputs.spec_dashboard_enabled }}
-          ARCHITECTURE_EXPLORER_ENABLED: ${{ steps.explorer.outputs.enabled }}
-        run: |
-          set -euo pipefail
-          if [ -f "mkdocs.yml" ]; then
-            if [ "$READINESS_ENABLED" = "true" ]; then
-              mkdocs build --strict
-            else
-              mkdocs build
-            fi
-          else
-            if [ "$READINESS_ENABLED" = "true" ]; then
-              echo "agent readiness requires an explicit mkdocs.yml" >&2
-              exit 1
-            fi
-            # Create a minimal mkdocs.yml honoring the declared content
-            # source -- never assume the historical docs/ default.
-            python3 -c "import sys, pathlib; content_source = sys.argv[1]; pathlib.Path('mkdocs.yml').write_text('site_name: Project Documentation\ndocs_dir: ' + content_source + '\ntheme:\n  name: material\nmarkdown_extensions:\n  - pymdownx.highlight:\n      anchor_linenums: true\n  - pymdownx.superfences:\n      custom_fences:\n        - name: mermaid\n          class: mermaid\n          format: !!python/name:pymdownx.superfences.fence_code_format\n', encoding='utf-8')" "$CONTENT_SOURCE"
-            mkdocs build
-          fi
-
-      # PIPE-PAGES-R068: the rendered video and its poster ride along in the
-      # Pages artifact, served at /video/ on the repository's own site.
-      - name: Publish video artifacts into the site
-        if: inputs.repo_video_enabled
-        run: |
-          set -euo pipefail
-          if [ -f "$RUNNER_TEMP/video/final.mp4" ]; then
-            mkdir -p site/video
-            cp "$RUNNER_TEMP/video/final.mp4" site/video/final.mp4
-            cp "$RUNNER_TEMP/video/poster.png" site/video/poster.png
-            cp "$RUNNER_TEMP/video/audit.jpg" site/video/audit.jpg
-          else
-            echo "no rendered video: the repository carries no video source"
-          fi
-
-      - name: Publish readiness assets, then run the offline Agent Readiness TCK
-        if: inputs.agent_readiness_enabled
-        env:
-          CONTENT_SOURCE: ${{ inputs.content_source }}
-          READINESS_INPUT: ${{ inputs.readiness_input }}
-          READINESS_SCHEMA: ${{ inputs.readiness_schema }}
-          READINESS_MANIFEST: ${{ inputs.readiness_manifest }}
-          MARKDOWN_MANIFEST: ${{ inputs.markdown_manifest }}
-        run: |
-          set -euo pipefail
-          # `build` publishes the source Markdown mirrors and derived discovery
-          # assets; `tck` then re-verifies the finished tree read-only. One
-          # argument list serves both, so the two can never drift apart.
-          for mode in build tck; do
-            python .pipeline-contract/scripts/pages_readiness.py "$mode" \
-              --root "$GITHUB_WORKSPACE" \
-              --site site \
-              --content-source "$CONTENT_SOURCE" \
-              --readiness-input "$READINESS_INPUT" \
-              --schema "$READINESS_SCHEMA" \
-              --readiness-manifest "$READINESS_MANIFEST" \
-              --mirror-manifest "$MARKDOWN_MANIFEST"
-          done
-
-      # status.json is never committed: compute it into the workspace for the readers below.
-      - name: Compute spec status
-        if: inputs.spec_dashboard_enabled || steps.explorer.outputs.enabled == 'true'
-        run: |
-          set -euo pipefail
-          python -c 'import sys; from pathlib import Path; from pipelines_hooks.specs.generator import generate, render; [p.write_text(render(d), encoding="utf-8") for p, d in generate(Path.cwd(), "HEAD").items()]'
-          # PIPE-READINESS-R005: the readiness debt the gate counts, shown on the delivery dashboard.
-          python -c 'import sys; from pipelines_hooks.specs.standard import main; sys.exit(main(sys.argv[1:]))' \
-            --readiness-debt "$RUNNER_TEMP/readiness-debt.json"
-
-      - name: Build spec delivery snapshot
-        if: inputs.spec_dashboard_enabled
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          DASHBOARD_CONFIG: ${{ inputs.spec_dashboard_config }}
-        run: |
-          set -euo pipefail
-          python .pipeline-contract/scripts/spec_dashboard.py \
-            --root "$GITHUB_WORKSPACE" --config "$DASHBOARD_CONFIG" \
-            --output site/spec-delivery --repository "$GITHUB_REPOSITORY" \
-            --readiness-debt "$RUNNER_TEMP/readiness-debt.json"
-
-      - name: Build architecture explorer
-        if: steps.explorer.outputs.enabled == 'true'
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          EXPLORER_BUILD: ${{ steps.explorer.outputs.build }}
-        run: |
-          set -euo pipefail
-          if [ "$EXPLORER_BUILD" != "true" ]; then
-            python .pipeline-contract/scripts/architecture_explorer/build.py --redirect \
-              --page site/architecture/index.html
-            exit 0
-          fi
-          python -m pip install networkx==3.6.1
-          npm ci --prefix .pipeline-contract/scripts/architecture_explorer --no-audit --no-fund
-          python .pipeline-contract/scripts/architecture_explorer/build.py --mode github \
-            --source-families .pipeline-contract/scripts/architecture_explorer/source-families.json \
-            --page site/architecture/index.html
-
-      # PIPE-PAGES-R020.39: a repository that declares a documentation mapping is checked
-      # against its registry before anything is published; one that declares none is untouched.
-      - name: Documentation gates
-        env:
-          DOCUMENTATION_GATES: >-
-            pipelines_hooks.docs.tool_mapping:.config/tool-mapping.json
-            pipelines_hooks.docs.deployment_docs:.config/deployment-docs.json
-            pipelines_hooks.docs.guide_migration:.config/guide-migration.json
-            pipelines_hooks.docs.readme_header:.config/readme-header.json
-            pipelines_hooks.docs.image_theme:.config/image-theme.json
-            pipelines_hooks.hygiene.config_inventory:.config/project-config.toml
-        run: |
-          set -euo pipefail
-          for pair in $DOCUMENTATION_GATES; do
-            module="${pair%%:*}"
-            if [ -f "${pair#*:}" ]; then
-              case "$module" in
-                *config_inventory) python -m "$module" --check --scope documentation --root "$GITHUB_WORKSPACE" ;;
-                *) python -m "$module" --root "$GITHUB_WORKSPACE" ;;
-              esac
-            fi
-          done
+          kind=$(python .pipeline-contract/scripts/front_site_kind.py "$REPOSITORY_NAME")
+          python .pipeline-contract/scripts/connector_pages_redirects.py . \
+            --out site --connector "$REPOSITORY_NAME" --docs-dir "$CONTENT_SOURCE" --kind "$kind"
+          touch site/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

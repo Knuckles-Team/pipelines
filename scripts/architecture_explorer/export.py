@@ -172,3 +172,15 @@ def write_export(
         "\n".join(top + [markdown_line(r, slugs.get(r.repo, r.repo)) for r in export_rows]) + "\n", encoding="utf-8"
     )
     return [json_path, md_path]
+
+
+def write_documents(page_dir: Path, documents: dict) -> list[Path]:
+    """Write ``export/<name>.json`` for the numbers, program, constitution and metrics documents (PIPE-PAGES-R115)."""
+    root = page_dir / EXPORT_DIR
+    root.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, doc in sorted(documents.items()):
+        path = root / f"{name}.json"
+        path.write_text(json.dumps(doc, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+        paths.append(path)
+    return paths

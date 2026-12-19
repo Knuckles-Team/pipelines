@@ -8,6 +8,10 @@
   ontology that rolls up to core, SHACL shapes and a server that builds with no tool, so the engine attaches its
   pack; it needs no tool, resource, prompt, tool-use contract, link or data location.
 
+``pages`` is ``hub`` once the connector's page in the front site renders its documentation and its own Pages site
+holds redirects only (``reference/project-pages.md``); then ``connector-standard`` runs its pages member.
+``legacy`` (the default) skips it and ends at the cutover.
+
 ``vendored`` lists repository paths (a file or a directory) that hold third-party content kept byte-identical to its
 source. The content checks of ``connector-standard`` (codespell, the skill path check and the surface stray-skill
 count) leave them out. A vendored path must exist, stay inside the repository and leave the package itself checked.
@@ -23,7 +27,9 @@ from pipelines_hooks.connector import project
 
 PROFILES = ("full", "content-only")
 CONTENT_ONLY = "content-only"
-KEYS = frozenset({"profile", "vendored"})
+PAGES = ("hub", "legacy")
+PAGES_HUB = "hub"
+KEYS = frozenset({"profile", "vendored", "pages"})
 TABLE = "[tool.pipelines.connector]"
 
 
@@ -33,6 +39,7 @@ class Declaration:
 
     profile: str = "full"
     vendored: tuple[str, ...] = ()
+    pages: str = "legacy"
     errors: tuple[str, ...] = ()
 
     @property
@@ -79,7 +86,11 @@ def read(pyproject: dict[str, Any], root: Path, package: str | None = None) -> D
         errors.append(f"{TABLE} profile {profile!r} is not one of: {', '.join(PROFILES)}")
         profile = "full"
     vendored = _vendored(table.get("vendored", []), root, package, errors)
-    return Declaration(profile=profile, vendored=vendored, errors=tuple(errors))
+    pages = table.get("pages", "legacy")
+    if pages not in PAGES:
+        errors.append(f"{TABLE} pages {pages!r} is not one of: {', '.join(PAGES)}")
+        pages = "legacy"
+    return Declaration(profile=profile, vendored=vendored, pages=pages, errors=tuple(errors))
 
 
 def for_root(root: Path) -> Declaration:

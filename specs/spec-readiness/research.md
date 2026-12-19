@@ -36,7 +36,7 @@
 - crud: PIPE-READINESS-R001.1
 - consumers: PIPE-READINESS-R002
 - config: PIPE-READINESS-R002
-- docs: PIPE-READINESS-R005
+- docs: PIPE-READINESS-R004
 - observability: PIPE-READINESS-R004
 - security-privacy: n/a: it reads checked-out text and sends nothing
 - performance: n/a: text reads only, bounded by file size
@@ -93,7 +93,7 @@
 - R-11: a matrix-only or test-spec-only edit, a deleted research item and an edited non-item `research.md` line reach no row, so a change can lower readiness of an untouched row without blocking. Closed by: decided D-8
 - R-12: a renamed spec directory, a run with no base and a first `research.md` were checked for escapes: each reaches more, not less (the whole directory or every item). Closed by: decided D-8
 - R-13: the summary and dashboard called research-item findings "spec-level" without saying so. Closed by: PIPE-READINESS-R004
-- R-14: the workflow step was checked: the same step already imports `pipelines_hooks`, `python -c '...' --readiness-debt F` hands `--readiness-debt F` to `sys.argv[1:]`, and `--root` defaults to the checkout. `create_snapshot` reading the file had no test; one is added, and no test mutates the process environment. Closed by: PIPE-READINESS-R005
+- R-14: the workflow step was checked: the same step already imports `pipelines_hooks`, `python -c '...' --readiness-debt F` hands `--readiness-debt F` to `sys.argv[1:]`, and `--root` defaults to the checkout. The delivery dashboard is retired, so the step and its test are gone. Closed by: PIPE-READINESS-R004
 - R-15: Grounding cited `narrative.py:203` for `edited_readiness` and `readiness.py:317` for `subject`, which had drifted. Closed by: PIPE-READINESS-R002
 - R-16: (reviewer: adversarial reviewer for the how-to change) `add_row` skipped the `Depends:` update for a rollup that lists children in relative form (`.1`), and placed the child by list order, not file position. Closed by: PIPE-READINESS-R006.2
 - R-17: a rollup that says `Depends: none` with children keeps `none`, which the standard allows ("lists its children or `none`"). Closed by: decided D-12

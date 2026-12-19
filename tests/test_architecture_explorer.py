@@ -365,9 +365,7 @@ def test_shipped_model_covers_every_registered_connector() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-@pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+@pytest.mark.usefixtures("layout_engine")
 def test_page_builds_offline_with_both_variants(monkeypatch, tmp_path: Path) -> None:
     rows = [_row("MEDULLA-SCM-R001", "Content-addressed blob store", family="source-changesets", repo="medulla")]
 
@@ -388,12 +386,14 @@ def test_page_builds_offline_with_both_variants(monkeypatch, tmp_path: Path) -> 
     assert '"MEDULLA-SCM-R001"' in bare and "/*__DATA__*/" not in bare
 
 
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_theme_link_bypasses_instant_navigation() -> None:
     """The explorer is a standalone page; instant navigation would swap in its body without its styles."""
-    from pathlib import Path
+    from scripts.site_shell import load_shell, nav_html
 
-    html = Path(__file__).resolve().parents[1].joinpath("templates/mkdocs-theme/overrides/main.html").read_text()
-    link = next(line for line in html.splitlines() if "site-architecture__link" in line)
+    link = next(
+        part for part in nav_html(load_shell(), None, "/assets/shell/").split("<a ") if "/architecture/" in part
+    )
     assert 'target="_self"' in link
 
 
@@ -415,9 +415,7 @@ def _ids(node: dict) -> set[str]:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-@pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+@pytest.mark.usefixtures("layout_engine")
 def test_a_deleted_row_disappears_from_the_generated_tree(monkeypatch) -> None:
     keep = _row("MEDULLA-SCM-R001", "Content-addressed blob store", family="source-changesets", repo="medulla")
     gone = _row("MEDULLA-SCM-R002", "Changeset replay", family="source-changesets", repo="medulla")
@@ -517,7 +515,9 @@ def test_the_fleet_matches_the_scan_set() -> None:
     repos = {n["repo"] for n in tree.nodes.values() if n["id"].startswith("conn.") and not n["children"]}
     assert "adguard-home-agent" not in repos
     assert tree.nodes["conn.discovered.brand-new-mcp"]["repo"] == "brand-new-mcp"
-    assert tree.nodes["connectors"]["role"].startswith(f"{len(repos)} connectors")
+    # The fleet label counts the directory's connectors; a discovered repository is named apart (PIPE-PAGES-R111).
+    assert tree.nodes["connectors"]["role"].startswith(f"{len(repos) - 1} connectors")
+    assert tree.nodes["connectors"]["role"].endswith("and 1 repository not yet in the directory")
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.14")
@@ -558,8 +558,8 @@ def test_repository_copies_redirect_to_the_canonical_explorer(tmp_path: Path) ->
     assert explorer.main(["--redirect", "--page", str(page)]) == 0
     html = page.read_text()
     assert html.startswith("<!doctype html>")
-    assert 'location.replace("https://knuckles-team.github.io/.github/architecture/" + location.hash)' in html
-    assert '<link rel="canonical" href="https://knuckles-team.github.io/.github/architecture/">' in html
+    assert 'location.replace("https://knuckles-team.github.io/architecture/" + location.hash)' in html
+    assert '<link rel="canonical" href="https://knuckles-team.github.io/architecture/">' in html
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -588,9 +588,7 @@ def test_agent_contract_rows_land_on_the_connector_delivery_standard() -> None:
 
 # ---------------------------------------------------------------- capability search (PIPE-PAGES-R042.1 to R042.4)
 
-_NEEDS_LAYOUT = pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+_NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 _SEARCH_ROWS = {
     "scion-sdk": [
         {
@@ -704,7 +702,8 @@ def test_search_index_covers_every_row_and_maps_it_to_a_node(monkeypatch, tmp_pa
         assert index["nodes"][node_idx][0] == holders[rid]
         assert index["repos"][repo_idx] and index["fams"][fam_idx] and index["st"][status_idx]
     assert len(index["nodes"]) == payload["meta"]["nodes"]
-    assert all(n[1] and n[2] for n in index["nodes"])
+    # a declared part carries no filler description (PIPE-PAGES-R106); every node has a label
+    assert all(n[1] for n in index["nodes"])
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.1")
@@ -854,7 +853,10 @@ def test_the_map_fills_the_viewport_with_full_screen_and_panel_toggle() -> None:
     """PIPE-PAGES-R042.5: no page width cap, the map fills the viewport height, wide overview."""
     html = (ROOT / "scripts/architecture_explorer/template.html").read_text()
     assert "max-width:1880px" not in html
-    assert ".app{display:flex;flex-direction:column;height:100vh;height:100dvh;" in html
+    assert (
+        ".app{display:flex;flex-direction:column;height:calc(100vh - var(--sx-height,56px));height:calc(100dvh - var(--sx-height,56px));"
+        in html
+    )
     assert "calc(100vh - 150px)" not in html
     assert 'id="zfull"' in html and "requestFullscreen" in html and ".canvas:fullscreen" in html
     assert 'id="zpanel"' in html and "main.work.nopanel" in html
@@ -1264,12 +1266,13 @@ def test_skill_graphs_is_its_own_repository_box_with_builder_and_ontology_edges(
     assert registry["pages_node"]["skill-graphs"] == "skillgraphs"
 
 
-_GUIDE = "https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"
-_FRONT_DOOR = "https://knuckles-team.github.io/.github/"
+_GUIDE = "https://knuckles-team.github.io/contribute/"
+_FRONT_DOOR = "https://knuckles-team.github.io/"
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.10")
 @_NEEDS_LAYOUT
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
@@ -1283,13 +1286,11 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
                 row["status"] = "VERIFIED"
     page = _build_with_details(monkeypatch, tmp_path, snaps)
     html = page.read_text()
+    # PIPE-PAGES-R093: the shared header is the only title; the strip sits under the map.
     head = html[html.index("<header") : html.index("</header>")]
-    strip = head[head.index('id="agent-strip"') :]
-    assert f'href="{_GUIDE}"' in strip and f'href="{_FRONT_DOOR}"' in strip and "at least every 30 minutes" in strip
-    assert "<h1>Canopy</h1>" in head and strip.rindex("<details") > strip.index("at least every 30 minutes")
+    assert "data-sx-header" in head and "<h1>" not in head and 'class="top"' not in html
+    assert 'id="agent-strip"' not in html and 'id="more"' in html and 'id="tools"' in html
     assert "<footer" not in html and 'id="foot"' not in html and 'id="note"' not in html
-    assert html.index('id="agent-strip"') < html.index('<main class="work"')
-    assert "font:500 11px/1.4" in html
     assert 'id="freshlist"' in html and 'f.append(el("span",{text:r+"@"' not in html
     hook = (
         "<script>setTimeout(()=>{document.querySelectorAll('button.ti').forEach(b=>b.click());},800);</script></body>"
@@ -1332,24 +1333,10 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
     assert f'<link rel="help" href="{_GUIDE}">' in head and f'<link rel="start" href="{_FRONT_DOOR}">' in head
     assert '<meta name="description"' in head and _FRONT_DOOR in head[head.index('<meta name="description"') :]
     html = (explorer.HERE / "template.html").read_text()
-    block = html[html.index('<details id="contribute"') : html.index("</details>", html.index('id="contribute"'))]
-    assert " open" not in block.split(">", 1)[0]
-    assert (
-        "<summary>How to contribute</summary>" in block and block.count("<li>") == len(explorer.CONTRIBUTE_STEPS) == 10
-    )
-    assert html.index('id="agent-strip"') < html.index('id="contribute"') < html.index('<main class="work"')
-    assert html.index('id="contribute"') < html.index("</header>")
-    for url in (
-        explorer.FRONT_DOOR,
-        explorer.CONTRIBUTING,
-        explorer.ARBORA_DEVELOPMENT,
-        explorer.CONSTITUTION,
-        explorer.SPEC_STANDARD,
-        explorer.TEMPLATES,
-    ):
-        assert url in block
+    # The contribution steps live on the Build page, not under the map.
+    assert 'id="contribute"' not in html and 'id="agent-strip"' not in html
     for skill in ("spec-intake-wizard", "spec-generator", "task-planner", "spec-verifier", "sdd-implementer"):
-        assert skill in block and skill in "\n".join(explorer.CONTRIBUTE_STEPS)
+        assert skill in "\n".join(explorer.CONTRIBUTE_STEPS)
     assert (explorer.FRONT_DOOR, explorer.CONTRIBUTING) == (_FRONT_DOOR, _GUIDE)
     assert explorer.EXPLORER == explorer.CANONICAL
     shape = details.detail_path("REPO", "FAM").replace("REPO", "<repo>").replace("FAM", "<family>")
@@ -1362,17 +1349,18 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.12")
+@pytest.mark.spec("PIPE-PAGES-R093")
 def test_page_title_header_and_llms_txt_name_canopy() -> None:
     html = (explorer.HERE / "template.html").read_text()
     assert "<title>Canopy — Knuckles-Team ecosystem architecture</title>" in html[:200]
-    assert "<h1>Canopy</h1>" in html and "Arbora Architecture Explorer" not in html
+    assert "<h1>" not in html[html.index('<div class="app">') :] and "Arbora Architecture Explorer" not in html
     head = explorer.DOC_HEAD
     desc = head[head.index('<meta name="description" content="') :].split('">', 1)[0]
     assert "Canopy shows the whole ecosystem, its specs and its delivery state" in desc and _FRONT_DOOR in desc
     assert explorer.llms_txt().startswith("# Canopy")
     assert "Canopy" in explorer.REDIRECT and "Architecture Explorer" not in explorer.REDIRECT
-    theme = (Path(__file__).resolve().parents[1] / "templates/mkdocs-theme/overrides/main.html").read_text()
-    assert ">Canopy</a>" in theme and "Architecture Explorer" not in theme
+    theme = (Path(__file__).resolve().parents[1] / "templates/mkdocs-theme/shell/shell.json").read_text()
+    assert '"label": "Canopy"' in theme and "Architecture Explorer" not in theme
 
 
 def _style_without_opaque_blocks() -> tuple[str, list[str]]:
@@ -1418,7 +1406,7 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
         "header.top": "chrome",
         ".toolbar": "chrome",
         ".panel": "reading",
-        ".map-notes": "reading",
+        ".tools-pop": "reading",
         ".results": "reading",
         ".xbody": "control",
         ".xbody details": "control",
@@ -1468,7 +1456,7 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
         ".results",
         ".fresh",
         ".hint",
-        ".map-notes",
+        ".tools-pop",
         "header.top",
         ".toolbar",
         ".btn",
@@ -1618,10 +1606,10 @@ setTimeout(async()=>{
     key(q,'ArrowDown'); key(q,'ArrowUp'); key(q,'Enter');
     check(get('results').hidden && location.hash.includes('q=GraphQL'),'search selection deep link');
     q.focus(); key(q,'Escape'); check(get('results').hidden,'search Escape');
-    const theme=document.documentElement.getAttribute('data-theme'); get('theme').click();
+    const theme=document.documentElement.getAttribute('data-theme'); document.querySelector('[data-sx-theme]').click();
     check(document.documentElement.getAttribute('data-theme')!==theme,'theme switch');
     check(getComputedStyle(cv).transitionDuration==='0s','reduced motion');
-    check(get('ocean-motion').disabled && document.documentElement.dataset.oceanMotion==='paused','reduced-motion wallpaper off');
+    check(document.documentElement.dataset.oceanMotion==='paused','reduced-motion wallpaper off');
     check(document.documentElement.scrollWidth<=innerWidth,'no horizontal page overflow');
     result.textContent='PASS';
   }catch(error){result.textContent='FAIL: '+error.message;}
@@ -1643,7 +1631,7 @@ setTimeout(async()=>{
             f"--window-size={viewport}",
             "--virtual-time-budget=6000",
             "--dump-dom",
-            page.as_uri(),
+            page.as_uri() + "#view=map",
         ],
         capture_output=True,
         text=True,
@@ -1668,24 +1656,14 @@ setTimeout(()=>{
   const result=document.createElement('output'); result.id='motion-result';
   const check=(ok,name)=>{if(!ok)throw Error(name);};
   try{
-    const root=document.documentElement, button=document.getElementById('ocean-motion');
-    if(sessionStorage.getItem('ocean-reload-proof')==='pending'){
-      check(root.dataset.oceanMotion==='paused' && button.getAttribute('aria-pressed')==='false','opt out restored after real reload');
-      check(localStorage.getItem('arbora-arch-ocean-motion')==='off','persisted opt out survives reload');
-      button.click(); sessionStorage.removeItem('ocean-reload-proof');
-      result.textContent='PASS'; document.body.append(result); return;
-    }
+    const root=document.documentElement;
+    check(!document.getElementById('ocean-motion'),'no ocean motion button');
     const waves=[...document.querySelectorAll('.ocean-wave')];
     check(root.dataset.oceanMotion==='running','default motion on');
     check(waves.length===3,'three shared waves');
     const animations=waves.map(w=>w.getAnimations()[0]);
     check(animations.every(a=>a&&a.playState==='running'),'CSS animations running');
     check(animations.every(a=>a.effect.getTiming().duration<=20000),'bounded visible flow cycles');
-    button.click(); check(root.dataset.oceanMotion==='paused','opt out pauses');
-    check(waves.every(w=>getComputedStyle(w).animationPlayState==='paused'),'CSS animations paused');
-    check(localStorage.getItem('arbora-arch-ocean-motion')==='off','opt out persisted');
-    check(button.getAttribute('aria-pressed')==='false','accessible state');
-    button.click(); check(root.dataset.oceanMotion==='running','resume');
     Object.defineProperty(document,'hidden',{configurable:true,value:true});
     document.dispatchEvent(new Event('visibilitychange'));
     check(root.dataset.oceanMotion==='paused','hidden page pauses');
@@ -1693,8 +1671,7 @@ setTimeout(()=>{
     document.dispatchEvent(new Event('visibilitychange'));
     check(root.dataset.oceanMotion==='running','visible page resumes');
     check(getComputedStyle(document.querySelector('.ocean-scene')).pointerEvents==='none','wallpaper never intercepts input');
-    button.click(); sessionStorage.setItem('ocean-reload-proof','pending');
-    location.reload(); return;
+    result.textContent='PASS'; document.body.append(result); return;
   }catch(error){result.textContent='FAIL: '+error.message;}
   document.body.append(result);
 },500);
@@ -1929,7 +1906,7 @@ setTimeout(async()=>{
         assert result.returncode == 0, result.stderr[-5000:]
         return result.stdout
 
-    out = capture_count(page.as_uri() + (f"#node={node}" if node != "root" else ""), name)
+    out = capture_count(page.as_uri() + (f"#node={node}" if node != "root" else "#view=map"), name)
     _assert_browser_document(out)
     match = re.search(r'<output[^>]*id="count-track-result"[^>]*>.*?</output>', out)
     (destination / (name + ".txt")).write_text(
@@ -2077,7 +2054,7 @@ setTimeout(async()=>{
     page = tmp_path / "annotations.html"
     page.write_text(source.replace("<script>", spy + "<script>", 1).replace("</body>", probe + "</body>"))
     name = f"annotations-{camera}-{viewport.replace(',', 'x')}"
-    url = page.as_uri() + (f"#node={camera}" if camera != "default" else "")
+    url = page.as_uri() + (f"#node={camera}" if camera != "default" else "#view=map")
 
     def capture_annotation(page_url: str, capture_name: str) -> str:
         result = subprocess.run(
@@ -2250,7 +2227,7 @@ setTimeout(async()=>{
             shutil.which("node"),
             str(ROOT / "tests/architecture_count_capture.cjs"),
             _chrome(),
-            page.as_uri(),
+            page.as_uri() + "#view=map",
             viewport,
             str(destination / (name + ".png")),
             "exact-viewport",
@@ -2897,17 +2874,13 @@ def test_code_view_reclusters_only_changed_items_and_links_rows(tmp_path: Path) 
 def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Path) -> None:
     page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
     html = page.read_text()
-    head = html[html.index("<header") : html.index("</header>")]
-    strip = head[head.index('id="agent-strip"') :]
-    assert "<!--__PLUGINS__-->" not in html
-    assert strip.index("Contribution guide") < strip.index('id="plugins"')
+    assert "<!--__PLUGINS__-->" not in html and 'id="plugins"' not in html
     llms = explorer.llms_txt()
     assert len(explorer.PLUGINS) == 2
     for harness, package, command in explorer.PLUGINS:
         assert package.startswith("@knuckles-team/arbora-plugin-")
-        assert f"<strong>{harness}</strong>" in strip and package in strip and command in strip
         assert f"Harness plugin, {harness}: package {package}, install with `{command}`" in llms
-    assert explorer.PLUGINS_NOTE in strip and explorer.PLUGINS_NOTE in llms
+    assert explorer.PLUGINS_NOTE in llms
 
 
 @pytest.mark.spec("PIPE-PAGES-R067")
@@ -2934,3 +2907,70 @@ def test_fixed_layout_keeps_the_front_end_column_aligned() -> None:
         assert ("people", name) in drawn, f"people has no drawn arrow to {name}"
     modelled = {(e[0], e[1]) for e in model["edges"]}
     assert {("people", n) for n in ("webui", "geniusbot", "tui", "messaging", "understory")} <= modelled
+
+
+@pytest.mark.spec("PIPE-PAGES-R096")
+def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path: Path) -> None:
+    """The README front door links ``/architecture/#repo=<name>``: three connectors and one core repository."""
+    import functools
+    import http.server
+    import subprocess
+    import threading
+
+    chrome = _chrome()
+    if chrome is None:
+        pytest.skip("a headless Chromium is not installed")
+    wanted = ["pipelines", "adb-manager", "agfields-mcp", "air-quality-connector"]
+    names = {e["name"] for e in json.loads((PKG / "registry.json").read_text())["repositories"]}
+    assert set(wanted) <= names
+    snaps = _detail_snapshots()
+    for snap in snaps:
+        if snap.repo in wanted and snap.repo != "pipelines":
+            snap.files = {"specs/fam/requirements.md"}
+            snap.rows = [_row("FAM-R001", "A row", family="fam", repo=snap.repo, text="Body.")]
+    page = _build_with_details(monkeypatch, tmp_path, snaps)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(page.parent))
+    handler.log_message = lambda *a, **k: None  # type: ignore[method-assign]
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        for name in wanted:
+            out = subprocess.run(
+                [
+                    chrome,
+                    "--headless=new",
+                    "--no-sandbox",
+                    "--disable-gpu",
+                    "--window-size=1500,950",
+                    "--virtual-time-budget=6000",
+                    "--dump-dom",
+                    f"http://127.0.0.1:{server.server_port}/index.html#repo={name}",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=True,
+            ).stdout
+            titles = re.findall(r"<h2>([^<]*)</h2>", out[out.index('id="panel"') :])
+            assert titles and titles[0] == ("Delivery Pipelines" if name == "pipelines" else name), (name, titles[:2])
+    finally:
+        server.shutdown()
+
+
+def test_layout_without_node_dependencies_names_the_setup_step(monkeypatch, tmp_path):
+    monkeypatch.setattr(explorer, "HERE", tmp_path)
+    with pytest.raises(SystemExit) as refusal:
+        explorer.run_layout([])
+    assert "npm ci --prefix scripts/architecture_explorer" in str(refusal.value)
+
+
+def test_a_missing_layout_engine_fails_with_the_setup_step_instead_of_skipping(monkeypatch) -> None:
+    from _pytest.outcomes import Failed
+
+    from tests import conftest
+
+    check = conftest.layout_engine._get_wrapped_function()
+    monkeypatch.setattr(conftest.shutil, "which", lambda name: None)
+    with pytest.raises(Failed) as refusal:
+        check()
+    assert "npm ci --prefix scripts/architecture_explorer" in str(refusal.value)

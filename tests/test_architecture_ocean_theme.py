@@ -60,7 +60,7 @@ def test_ocean_materials_have_no_network_fonts_or_expensive_node_effects() -> No
     assert "fonts.googleapis.com" not in html
     assert "fonts.gstatic.com" not in html
     assert "header.top,.toolbar{backdrop-filter:blur(var(--glass-chrome-blur)) saturate(115%)}" in html
-    assert ".panel,.map-notes,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}" in html
+    assert ".panel,.tools-pop,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}" in html
     assert "ctx.filter" not in html
     assert "ctx.shadowBlur" not in html
     assert "--font-body:Inter,ui-sans-serif,system-ui" in html
@@ -68,7 +68,7 @@ def test_ocean_materials_have_no_network_fonts_or_expensive_node_effects() -> No
     assert "ctx.clearRect(0,0,W,H)" in html
     assert "ctx.globalAlpha=alpha*(0.10-0.05*op)" not in html
     assert "ctx.strokeStyle=col" not in html
-    assert ".panel,.map-notes,.results{background:var(--glass-reading);" in html
+    assert ".panel,.tools-pop,.results{background:var(--glass-reading);" in html
     # The ocean waves are native inline vectors whose fills resolve through
     # the derived wave variables — no data-URI colours, no external asset.
     assert 'viewBox="0 0 1600 1000" preserveAspectRatio="none"' in html
@@ -123,10 +123,9 @@ def test_glass_uses_bundled_overstory_inter_and_sans_canvas_labels() -> None:
 @pytest.mark.spec("PIPE-PAGES-R042")
 def test_glass_reading_surfaces_protect_footer_and_search_contrast() -> None:
     html = TEMPLATE.read_text()
-    assert '<div class="map-notes">' in html
-    assert ".map-notes{padding:6px 12px;" in html
+    assert 'class="tools-pop tools-menu"' in html and 'class="map-notes"' not in html
     assert ".search input::placeholder{color:var(--muted);opacity:1}" in html
-    assert ".map-notes,.panel .ph," in html and "{background:Canvas;backdrop-filter:none}" in html
+    assert ".tools-pop,.panel .ph," in html and "{background:Canvas;backdrop-filter:none}" in html
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -137,12 +136,12 @@ def test_ocean_motion_is_shared_bounded_and_accessible() -> None:
     assert "pointer-events:none;contain:strict" in html
     assert "animation:ocean-drift 12s" in html
     assert "animation-duration:16s" in html and "animation-duration:20s" in html
-    assert 'store.get("arbora-arch-ocean-motion")!=="off"' in html
+    assert 'id="ocean-motion"' not in html
     assert 'enabled&&!document.hidden?"running":"paused"' in html
     assert 'document.addEventListener("visibilitychange",oceanMotionState)' in html
     assert "motionPreference.matches||transparencyPreference.matches||forcedColorsPreference.matches" in html
     assert ".ocean-wave{animation:none!important;translate:none}" in html
-    assert 'button.setAttribute("aria-pressed",String(enabled))' in html
+    assert "oceanEnabled=true" in html
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -402,7 +401,7 @@ def test_captions_are_native_progressive_and_full_text_stays_in_existing_details
     assert "function diagramContext(n)" in source
     assert "Diagram context: " in source
     assert "text.push(L.loop.label)" in source and "text.push(z[0])" in source
-    assert 'class:"desc",text:n.description+' in source
+    assert "text:(n.description||" in source and "+(diagramContext(n).length" in source
     assert 'el("h3",{text:"Wired with"})' in source
 
 

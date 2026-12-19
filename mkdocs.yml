@@ -1,5 +1,3 @@
-INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml
-
 site_name: Skill Graph
 site_description: >-
   The cross-repo concept, component, and man-page corpus for the Knuckles

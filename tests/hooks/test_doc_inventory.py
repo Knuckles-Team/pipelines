@@ -87,9 +87,6 @@ def test_doc_inventory_behavior(tmp_path: Path) -> None:
 def test_doc_inventory_wiring(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = Path(__file__).resolve().parents[2]
     assert "entry: pipelines-hook config-inventory --check" in (root / ".pre-commit-hooks.yaml").read_text()
-    workflow = (root / ".github/workflows/pages_pipeline.yml").read_text()
-    assert workflow.index("config_inventory") < workflow.index("Upload artifact")
-    assert "pipelines_hooks/hygiene" in workflow
     repo = _repo(tmp_path)
     assert repo.run("config-inventory", "--check") == 0
     out = capsys.readouterr().out

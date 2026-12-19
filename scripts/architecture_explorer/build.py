@@ -27,9 +27,17 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     __package__ = "scripts.architecture_explorer"
 
+from .canopy_data import (
+    constitution_doc,
+    core_slugs,
+    metrics as metrics_doc,
+    numbers as numbers_doc,
+    program as program_doc,
+    registered_connectors,
+)  # noqa: E402
 from .code_view import FULL_RECLUSTER_SHARE, attach  # noqa: E402
 from .details import write_details  # noqa: E402
-from .export import ExportRefused, write_export  # noqa: E402
+from .export import ExportRefused, write_documents, write_export  # noqa: E402
 from .sdd import (  # noqa: E402
     build_cards,
     constitutions,
@@ -53,11 +61,12 @@ from .sources import load_all, scan_set  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 RELEASES = HERE.parents[1] / "releases"
+SHELL_JSON = HERE.parents[1] / "templates/mkdocs-theme/shell/shell.json"
 NEXT_UP = 25
 CQ_BADGES = 8
 STATUSES = ("VERIFIED", "LANDED", "SPECIFIED", "RETIRED")
-FRONT_DOOR = "https://knuckles-team.github.io/.github/"
-CONTRIBUTING = "https://github.com/Knuckles-Team/.github/blob/main/CONTRIBUTING.md"
+FRONT_DOOR = "https://knuckles-team.github.io/"
+CONTRIBUTING = FRONT_DOOR + "contribute/"
 SKILLS = "https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills"
 ARBORA_DEVELOPMENT = SKILLS + "/arbora-development"
 EXPLORER = FRONT_DOOR + "architecture/"
@@ -109,6 +118,17 @@ def typed_edge(edge: list) -> dict:
     return {"from": edge[0], "to": edge[1], "label": edge[2], "type": edge[3], "rows": rows}
 
 
+def validate_flows(flows: list[dict], known: set[str]) -> list[dict]:
+    """The authored flows (PIPE-PAGES-R108): each step names a node of the tree. An unknown node refuses the build."""
+    for flow in flows:
+        if not flow.get("id") or not flow.get("title") or not flow.get("steps"):
+            raise SystemExit(f"architecture model: flow {flow.get('id', '?')} needs an id, a title and steps")
+        for step in flow["steps"]:
+            if step.get("node") not in known or not step.get("text"):
+                raise SystemExit(f"FLOW_NODE_UNKNOWN: flow {flow['id']} names node {step.get('node')!r}")
+    return flows
+
+
 def natkey(text: str) -> list:
     import re
 
@@ -140,6 +160,11 @@ def levels_for_layout(tree: Tree) -> list[dict]:
 
 
 def run_layout(levels: list[dict]) -> dict:
+    if not (HERE / "node_modules" / "elkjs").is_dir():
+        raise SystemExit(
+            "layout needs the explorer's node dependencies: run "
+            "`npm ci --prefix scripts/architecture_explorer --ignore-scripts` first (missing node_modules/elkjs)"
+        )
     proc = subprocess.run(
         ["node", str(HERE / "layout.mjs")],
         input=json.dumps({"levels": levels}),
@@ -274,7 +299,7 @@ FLEET = "connectors"
 DISCOVERED = "conn.discovered"
 
 
-def fit_fleet(model: dict, scanned: list[dict]) -> None:
+def fit_fleet(model: dict, scanned: list[dict], core: frozenset[str] = frozenset()) -> None:
     """Make the connector fleet match the scan set.
 
     A connector part whose repository was not scanned (deleted, archived, or without
@@ -318,10 +343,20 @@ def fit_fleet(model: dict, scanned: list[dict]) -> None:
             }
         )
     fleet["children"] = [d for d in fleet["children"] if d.get("children")]
+    registered = set(registered_connectors(scanned, core))
     for domain in fleet["children"]:
-        domain["role"] = f"{sum(1 for c in domain['children'] if c.get('repo'))} connectors"
-    total = sum(1 for n in _walk(fleet) if n.get("repo") and not n.get("children"))
-    fleet["role"] = f"{total} connectors in {len(fleet['children'])} domains"
+        if domain["id"] == DISCOVERED:
+            domain["role"] = f"{_repos(len(domain['children']))} not yet in the directory"
+            continue
+        domain["role"] = f"{sum(1 for c in domain['children'] if c.get('repo') in registered)} connectors"
+    listed = [d for d in fleet["children"] if d["id"] != DISCOVERED]
+    fleet["role"] = f"{len(registered)} connectors in {len(listed)} domains"
+    if new:
+        fleet["role"] += f", and {_repos(len(new))} not yet in the directory"
+
+
+def _repos(n: int) -> str:
+    return f"{n} repositor{'y' if n == 1 else 'ies'}"
 
 
 def _walk(node: dict):
@@ -386,6 +421,7 @@ def build_with_sources(
     delivery_out: dict | None = None,
     code_graph: Path | None = None,
     full_recluster_share: float = FULL_RECLUSTER_SHARE,
+    records: Path | None = None,
 ) -> tuple[dict, dict, list]:
     model = json.loads((HERE / "model.json").read_text())
     registry = json.loads((HERE / "registry.json").read_text())
@@ -401,7 +437,8 @@ def build_with_sources(
         )
     canonical_model(model, merged_aliases(snaps))
     tag_family_keys(snaps)
-    fit_fleet(model, scanned)
+    core = core_slugs(SHELL_JSON)
+    fit_fleet(model, scanned, core)
     rows = [r for s in snaps for r in s.rows]
     tree = Tree(model)
     dropped = validate_code(tree, {s.repo: s.files for s in snaps})
@@ -423,6 +460,7 @@ def build_with_sources(
     delivery["cards"] = cards
     delivery["row_next"], delivery["row_questions"] = row_facts(snaps, cards, delivery["frontier_set"])
     data = emit(tree.root, direct, layouts, delivery)
+    data["flows"] = validate_flows(model.get("flows", []), {n["id"] for n in _walk(data)})
     for repo, summary in attach(snaps, code_graph, full_recluster_share).items():
         for node in _walk(data):
             if node.get("repo") == repo and not node.get("children"):
@@ -452,14 +490,29 @@ def build_with_sources(
         "status": dict(Counter(r["status"] for r in rows)),
         "nodes": len(tree.nodes),
         "depth": max(n["level"] for n in tree.nodes.values()),
-        "connectors": sum(1 for e in scanned if e["kind"] == "connector"),
+        "connectors": len(registered_connectors(scanned, core)),
+        "discovered": sum(1 for e in scanned if e.get("discovered")),
         "families": len({(r["repo"], r["family"]) for r in rows}),
         "how": dict(Counter(placer.how.values())),
+        "parts": {
+            "authored": sum(1 for n in _walk(data) if n is not data and n.get("description")),
+            "without_text": sum(1 for n in _walk(data) if n is not data and not n.get("description")),
+        },
         "dropped_code": len(dropped),
         "aliases": {k: v for snap in reversed(snaps) for k, v in snap.aliases.items()},
         "constitutions": constitutions(snaps),
         "crossings": count_crossings(layouts),
     }
+    nums = numbers_doc(snaps, rows, scanned, core, meta["built_at"], data["releases"])
+    prog = program_doc(snaps, rows, cards)
+    cons = constitution_doc(snaps)
+    if delivery_out is not None:
+        delivery_out["documents"] = {
+            "numbers": nums,
+            "program": prog,
+            "constitution": cons,
+            "metrics": metrics_doc(nums, prog, cons, data["releases"], meta["built_at"], records),
+        }
     if chart is not None:
         from .story_build import seal_chart
 
@@ -472,6 +525,13 @@ def build_with_sources(
     return data, meta, snaps
 
 
+def _inline_mark(header: str, shell_dir: Path) -> str:
+    """The page is one file, so its mark travels inside it and shows when opened from a disk."""
+    mark = shell_dir.parent / "assets" / "graph-mark.svg"
+    uri = "data:image/svg+xml;base64," + base64.b64encode(mark.read_bytes()).decode("ascii")
+    return header.replace("/assets/shell/graph-mark.svg", uri)
+
+
 def template_source() -> str:
     """Inline licensed font: abstract ocean uses small native SVG/CSS, without a CDN.
 
@@ -481,6 +541,8 @@ def template_source() -> str:
     template itself holds no colour literal.
     """
     from ..pages_tokens import explorer_theme_css
+    from . import palette_v2
+    from ..site_shell import SHELL_DIR, header_html, load_shell
 
     font = base64.b64encode((HERE / "assets/InterVariable.woff2").read_bytes()).decode("ascii")
     notice = html.escape((HERE / "assets/Inter-LICENSE.txt").read_text()).replace("--", "-&#45;")
@@ -493,8 +555,16 @@ def template_source() -> str:
             .read_text()
             .replace("/*__INTER__*/", font)
             .replace("/*__SEARCH__*/", (HERE / "search.cjs").read_text())
-            .replace("/*__TOKENS__*/", explorer_theme_css())
+            .replace("/*__TOKENS__*/", explorer_theme_css() + "\n" + palette_v2.css())
+            .replace("/*__SHELL_CSS__*/", (SHELL_DIR / "shell.css").read_text())
+            .replace(
+                "<!--__SHELL_HEADER__-->",
+                _inline_mark(header_html(load_shell(), section="canopy", wide=True), SHELL_DIR),
+            )
         )
+        + "\n<script>"
+        + (SHELL_DIR / "shell.js").read_text().replace("</", "<\\/")
+        + "</script>\n"
     )
 
 
@@ -541,11 +611,10 @@ def render(data: dict, meta: dict) -> str:
     index = search_index(data, aliases)
     payload = json.dumps({"tree": data, "meta": meta, "search": index}, separators=(",", ":")).replace("</", "<\\/")
     page = template_with_stories(data, meta).replace("<!--__NOSCRIPT__-->", noscript_block(data, meta))
-    page = page.replace("<!--__PLUGINS__-->", plugins_markup())
     return page.replace("/*__DATA__*/null", payload)
 
 
-CANONICAL = "https://knuckles-team.github.io/.github/architecture/"
+CANONICAL = FRONT_DOOR + "architecture/"
 REDIRECT = """<!doctype html>
 <html lang="en">
 <head>
@@ -626,6 +695,9 @@ def main(argv: list[str] | None = None) -> int:
         default=FULL_RECLUSTER_SHARE,
         help="canopy.code_view.full_recluster_share: changed share above which every item is re-clustered",
     )
+    parser.add_argument(
+        "--records", type=Path, help="directory of published records the metrics read (PIPE-PAGES-R118)"
+    )
     parser.add_argument("--redirect", action="store_true", help="write a page that redirects to the canonical explorer")
     args = parser.parse_args(argv)
     if args.redirect:
@@ -650,6 +722,7 @@ def main(argv: list[str] | None = None) -> int:
             delivery_out=full,
             code_graph=args.code_graph,
             full_recluster_share=args.full_recluster_share,
+            records=args.records,
         )
     else:
         data, meta, snaps = build_with_sources(
@@ -658,6 +731,7 @@ def main(argv: list[str] | None = None) -> int:
             delivery_out=full,
             code_graph=args.code_graph,
             full_recluster_share=args.full_recluster_share,
+            records=args.records,
         )
     body = render(data, meta)
     target = args.page or args.artifact
@@ -668,6 +742,7 @@ def main(argv: list[str] | None = None) -> int:
             meta["export_files"] = [
                 p.relative_to(target.parent).as_posix()
                 for p in write_export(target.parent, snaps, [r for s in snaps for r in s.rows], full)
+                + write_documents(target.parent, full["documents"])
             ]
         except ExportRefused as refused:
             print(f"export refused: {refused}", file=sys.stderr)

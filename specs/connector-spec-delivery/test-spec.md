@@ -44,7 +44,6 @@ PIPE-CONNSPEC-R001 is also bound by `tests/hooks/test_spec_trailers.py::test_sta
 
 | Test ID | Requirement | Expected observation |
 |---|---|---|
-| T-PIPE-CONNSPEC-R004 | PIPE-CONNSPEC-R004 | Each named workflow file exists in its repository and calls `Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@main` with `spec_dashboard_enabled: true`. |
 
 ## Planned tests
 
@@ -53,9 +52,6 @@ These rows have no bound test yet. Each names the test that will prove it.
 | Row | Planned test |
 |---|---|
 | `PIPE-CONNSPEC-R001.1` | `tests/hooks/test_spec_trailers.py::test_dependency_only_bot_commit_passes` and `::test_bot_commit_touching_code_fails` |
-| `PIPE-CONNSPEC-R004` | `tests/test_core_reference_callers_pages.py::test_core_callers_enable_spec_dashboard` |
-| `PIPE-CONNSPEC-R005` | `tests/test_core_reference_callers.py::test_core_development_skills_carry_delivery_contract_section`. This test is planned. |
-| `PIPE-CONNSPEC-R157.2` | `tests/test_connector_consumer_remeasure_20261028.py::test_repository_manager_hook_row_qualifies` |
 | `PIPE-CONNSPEC-R178` | `tests/test_connector_consumer_r178_r179.py::test_seismic_events_consumer_receipt` (planned): the bounded collector receipt for `seismic-events-mcp` joins the fixture train once the connector's pull request merges and its Pages site publishes (the qualification style of `tests/test_connector_consumer_r168_177.py`); four leaf proofs, one per child: `PIPE-CONNSPEC-R178.1`, `PIPE-CONNSPEC-R178.2`, `PIPE-CONNSPEC-R178.3`, `PIPE-CONNSPEC-R178.4` — the `specs/` tree computes, the three spec hooks are listed, the Pages caller enables the dashboard, and the development skill carries the Delivery contract section. |
 | `PIPE-CONNSPEC-R179` | `tests/test_connector_consumer_r178_r179.py::test_flight_sources_consumer_receipt` (planned): the bounded collector receipt for `flight-sources-mcp` joins the fixture train once the connector's pull request merges and its Pages site publishes (the qualification style of `tests/test_connector_consumer_r168_177.py`); four leaf proofs, one per child: `PIPE-CONNSPEC-R179.1`, `PIPE-CONNSPEC-R179.2`, `PIPE-CONNSPEC-R179.3`, `PIPE-CONNSPEC-R179.4` — the `specs/` tree computes, the three spec hooks are listed, the Pages caller enables the dashboard, and the development skill carries the Delivery contract section. |
 | `PIPE-CONNSPEC-R180` | `tests/test_connector_consumer_r180_r190.py::test_orbital_catalog_consumer_receipt` (planned): the bounded collector receipt for `orbital-catalog-mcp` joins the fixture train once the connector's pull request merges and its Pages site publishes (the qualification style of `tests/test_connector_consumer_r168_177.py`); four leaf proofs, one per child: `PIPE-CONNSPEC-R180.1`, `PIPE-CONNSPEC-R180.2`, `PIPE-CONNSPEC-R180.3`, `PIPE-CONNSPEC-R180.4` — the `specs/` tree computes, the three spec hooks are listed, the Pages caller enables the dashboard, and the development skill carries the Delivery contract section. |
@@ -88,7 +84,7 @@ PIPE-CONNSPEC-R001.5 binds tests/hooks/test_spec_trailers.py: a rollup parent pa
 - `PIPE-CONNSPEC-R196`: `tests/hooks/test_spec_decomposition.py::test_duplicate_id_in_requirements_fires` refuses a family whose `requirements.md` repeats a row ID with the count named; `::test_clean_spec_passes` passes a family whose IDs are unique.
 - `PIPE-CONNSPEC-R197`: `tests/test_ecosystem_boundaries_reference.py::test_the_boundaries_name_the_consolidation_rule` reads the boundaries reference and confirms the Connectors row and the consolidation section state the rule, the overlap test and the merge procedure.
 - `PIPE-CONNSPEC-R198`: `tests/test_connector_standard_reference.py::test_the_standard_names_the_merge_procedure` reads the connector standard and confirms the merge section states the hard cutover and the RETIRED-with-pointer rule.
-- `PIPE-CONNSPEC-R199`: `tests/hooks/test_overlap_check.py::test_a_connector_spec_without_the_overlap_check_is_refused` (planned) refuses a connector spec without the section; `::test_a_completed_overlap_check_passes` passes a spec whose section names the considered connectors.
+- `PIPE-CONNSPEC-R199`: `tests/hooks/test_overlap_check.py::test_a_connector_spec_without_the_overlap_check_is_refused` refuses a connector spec without the section; `::test_a_completed_overlap_check_passes` passes a spec whose section names the considered connectors.
 - `PIPE-CONNSPEC-R200`: `tests/test_development_skill.py::test_skill_frontmatter_is_valid` checks the folder, name, description length, licence and metadata. `tests/test_development_skill.py::test_skill_body_names_nothing_private` checks the text for hosts, addresses and local paths.
 
 ## Failure modes

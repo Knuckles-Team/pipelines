@@ -17,6 +17,3 @@ jobs:
     uses: ./.github/workflows/pages_pipeline.yml
     with:
       content_source: pages
-      shared_theme_enabled: true
-      spec_dashboard_enabled: true
-      spec_dashboard_config: .config/spec-dashboard.json

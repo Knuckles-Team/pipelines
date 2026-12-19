@@ -2,12 +2,11 @@
 
 The shortest path to see the feature work is to run the served proofs from a checkout of `pipelines`.
 
-## Pages parity and the spec-delivery page
+## Pages workflow
 
 1. Install the test environment: `uv sync`.
-2. Run the parity and workflow proofs: `uv run pytest tests/test_pages_fleet_parity.py tests/test_pages_pipeline_contract.py`.
-3. Run the spec-delivery page proofs: `uv run pytest tests/test_spec_dashboard_metadata.py tests/test_spec_dashboard_drilldown.py tests/test_spec_dashboard_nav.py`.
-4. Generate the page for this checkout: `uv run python scripts/spec_dashboard.py --help` lists the options; the output directory receives `index.html`, `snapshot.json` and `architecture.mmd`.
+2. Run the workflow and redirect proofs: `uv run pytest tests/test_pages_pipeline_contract.py tests/test_connector_pages_redirects.py`.
+3. Write the redirects for a checkout: `uv run python scripts/connector_pages_redirects.py --help` lists the options.
 
 ## Canopy
 
