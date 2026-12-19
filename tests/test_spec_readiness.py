@@ -324,6 +324,19 @@ def test_summary_prints_debt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
 
 
 
+@pytest.mark.spec("PIPE-READINESS-R005")
+def test_the_readiness_debt_is_counted_and_written_as_json(tmp_path: Path) -> None:
+    _spec(tmp_path, **{"requirements.md": FILES["requirements.md"] + ROW2})
+    (tmp_path / "specs" / "a" / "spec.md").write_text("# X-A — A\n")
+    debt = standard.readiness_debt(tmp_path)
+    assert (debt["specs"], debt["non_conforming"], debt["rows"]) == (1, 1, 1)
+    assert debt["by_spec"]["a"]["rows"] == 1
+    out = tmp_path / "out" / "debt.json"
+    _commit_all(tmp_path)
+    assert standard.main(["--root", str(tmp_path), "--readiness-debt", str(out)]) == 0
+    assert json.loads(out.read_text())["rows"] == 1
+
+
 def test_skeleton_has_every_section() -> None:
     # spec: PIPE-READINESS-R003
     text = (Path(__file__).resolve().parent.parent / "templates" / "spec" / "research.md").read_text()

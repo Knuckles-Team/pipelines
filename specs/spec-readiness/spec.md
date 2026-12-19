@@ -44,13 +44,13 @@ A maintainer wants every repository to print its readiness debt, and wants every
 - **FR-002**: Every row has a matrix line, a test-spec entry, the readiness shape, a `Depends:` clause and, for a lifecycle, a state machine. Rows: `PIPE-READINESS-R001.8`, `PIPE-READINESS-R001.9`, `PIPE-READINESS-R001.10`, `PIPE-READINESS-R001.11`, `PIPE-READINESS-R001.12`.
 - **FR-003**: Rollout is staged and then blocking for the rows and research items a change reaches, with no baseline. A row cites only research items that exist. Rows: `PIPE-READINESS-R002`, `PIPE-READINESS-R001.13`.
 - **FR-004**: The skeleton for `research.md` is published. Rows: `PIPE-READINESS-R003`.
-- **FR-005**: Every run prints the readiness debt. Rows: `PIPE-READINESS-R004`.
+- **FR-005**: Every run prints the readiness debt, and a run can write it as JSON. Rows: `PIPE-READINESS-R004`, `PIPE-READINESS-R005`.
 - **FR-006**: One generator writes spec headers, rows and rollups, and a failing finding names its fix. Rows: `PIPE-READINESS-R006`.
 
 ## Success Criteria
 
 - **SC-001**: The conforming fixture is clean and each single defect yields exactly one named finding. Rows: `PIPE-READINESS-R001.1`.
-- **SC-002**: The per-repository debt prints on every run. Rows: `PIPE-READINESS-R004`.
+- **SC-002**: The per-repository debt prints on every run. Rows: `PIPE-READINESS-R004`, `PIPE-READINESS-R005`.
 
 ## Assumptions
 

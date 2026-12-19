@@ -20,3 +20,4 @@
 - [ ] T019 PIPE-READINESS-R006.2 Implement `spec add-row` and bind `test_added_rows_keep_the_rollup_and_pass_the_spec_gates`.
 - [ ] T020 PIPE-READINESS-R006.3 Implement the fix table and bind `test_each_refusal_names_its_fix_the_command_and_the_section`.
 - [ ] T021 PIPE-READINESS-R006.4 Write "How to add a requirement" and bind `test_the_standard_shows_the_generator_output`.
+- [ ] T017 PIPE-READINESS-R005 Implement and bind `test_the_readiness_debt_is_counted_and_written_as_json`.
