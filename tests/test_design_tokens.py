@@ -33,7 +33,6 @@ from pipelines_hooks.design.tokens import (
     theme_block,
 )
 from scripts.sync_design_tokens import main as sync_main
-from scripts.sync_mkdocs_theme import sync_theme
 
 ROOT = Path(__file__).parents[1]
 SOURCE = ROOT / TOKENS_REL
@@ -326,9 +325,8 @@ def test_pages_theme_carries_the_material_tiers() -> None:
         "--dl-motion-press-scale",
     ):
         assert token in stylesheet, token
-    # The design sync and the byte-identical theme sync both stay clean.
+    # The design sync stays clean.
     assert sync_main(["check", "--root", str(ROOT)]) == 0
-    assert sync_theme(source_root=ROOT, repository_root=ROOT, content_source="pages", mode="check") == []
 
 
 # ---------------------------------------------------------------------------

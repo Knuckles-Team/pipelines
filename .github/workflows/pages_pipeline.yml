@@ -3,78 +3,13 @@ name: Deploy GitHub Pages
 on:
   workflow_call:
     inputs:
-      spec_dashboard_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      spec_dashboard_config:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
       content_source:
         description: >-
-          The folder that holds the documentation (mkdocs's docs_dir). The redirects are written from the pages
-          found there; when it is absent the build uses docs, then pages.
+          The folder that holds the documentation. The redirects are written from the pages found there; when it is
+          absent the build uses docs, then pages.
         required: false
         type: string
         default: pages
-      shared_theme_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      connector_opening_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      connector_standard_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      connector_hub_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      agent_readiness_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
-      readiness_input:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
-      readiness_schema:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
-      readiness_manifest:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
-      architecture_explorer:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
-      markdown_manifest:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: string
-        default: ""
-      repo_video_enabled:
-        description: "Accepted so an existing caller still validates. It has no effect: the front site renders every page."
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read

@@ -1,24 +1,13 @@
 # Tasks — PIPE-PAGES
 
-- [ ] T001 PIPE-PAGES-R001 Review public consumer declaration and receipt schema with full commits, content sources, and owner links.
-- [ ] T002 PIPE-PAGES-R001 Refactor existing parity script to use exact fetched commits and shared theme enumeration, removing fixed names and worktree fallback.
-- [ ] T003 PIPE-PAGES-R001 Add strict dirty/untracked, missing-ref, traversal, and mismatch refusal with asset-specific diagnostics.
-- [ ] T004 PIPE-PAGES-R001 Produce deterministic JSON verification fields and readable Pages summary; retain historical links.
-- [ ] T005 PIPE-PAGES-R001 Bind parity only to shared theme/navigation promotion; update workflow contract without a live gate on unrelated PRs.
-- [ ] T006 PIPE-PAGES-R001 Add P-1–P-5 and N-1–N-6 tests; validate YAML, schema, CCCC, jscpd, Dupehound, KISS, and Pages contract.
-- [ ] T007 PIPE-PAGES-R001 Publish from exact commits, collect consumer/served-site evidence, and update delivery and acceptance separately.
 
-No task above cites a `requirements.md` ID by name. PIPE-PAGES-R001 (repository switcher sync) is
-closed by tasks 1-4 above (declared fleet, exact parity, release receipt). PIPE-PAGES-R007 and
-PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `LANDED` per
-`status.json` with merged-head evidence and need no new task.
 - [ ] T008 PIPE-PAGES-R002 Build or confirm the remaining documentation-site content requirements not covered above:
       layered navigation from overview to reference, present-tense wording with an accessible
       embedded quick start, one progressively disclosed skill-graph content corpus, architecture and
       API-contract reference pages generated from their registries, generated/gate-checked artifacts
       rehomed out of the legacy docs directory, and accessible component package views with
-      Mermaid source. Covers PIPE-PAGES-R002, PIPE-PAGES-R003, PIPE-PAGES-R004, PIPE-PAGES-R005,
-      PIPE-PAGES-R006, PIPE-PAGES-R008, PIPE-PAGES-R009, PIPE-PAGES-R010.
+      Mermaid source. Covers PIPE-PAGES-R002, PIPE-PAGES-R004, PIPE-PAGES-R005,
+      PIPE-PAGES-R006, PIPE-PAGES-R009, PIPE-PAGES-R010.
 - [ ] T009 PIPE-PAGES-R012 The spec-delivery page must map specs to implementation references. It must replace the Concepts column.
 
 - [ ] T060 PIPE-PAGES-R020 **Documentation claims must match the repository.** Rollup of the children below. The public-surface gate resolves each documented path, command, gate name and count against the tree.
@@ -257,12 +246,6 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [x] T360 PIPE-PAGES-R042.9 Every scanned repository has a part. Bound to tests/test_architecture_explorer.py::test_every_registered_repository_has_a_part_and_its_rows_place_without_the_allowlist.
 - [x] T361 PIPE-PAGES-R042.10 Explorer links to the contribution front door. Bound to tests/test_architecture_explorer.py::test_footer_links_the_guide_and_front_door_and_only_specified_rows_point_to_the_guide.
 - [x] T362 PIPE-PAGES-R042.11 Explorer states the contribution path and publishes llms.txt. Bound to tests/test_architecture_explorer.py::test_contribution_path_is_in_the_page_head_details_and_llms_txt.
-- [ ] T363 PIPE-PAGES-R043.1 Model. Bind the existing implementation and `tests/test_pages_readiness.py::test_second_build_and_offline_tck_are_idempotent`.
-- [ ] T364 PIPE-PAGES-R043.2 Behavior. Bind the existing implementation and `tests/test_pages_readiness.py::test_build_publishes_source_markdown_and_served_mime`.
-- [ ] T365 PIPE-PAGES-R043.3 Wiring. Bind the existing implementation and `tests/test_pages_pipeline_contract.py::test_enabled_path_checks_strict_build_and_runs_owned_tck`.
-- [ ] T366 PIPE-PAGES-R043.4 Refusal. Bind the existing implementation and `tests/test_pages_readiness.py::test_stale_source_digest_fails_closed`.
-- [ ] T367 PIPE-PAGES-R043.5 Evidence. Bind the existing implementation and `tests/test_pages_readiness.py::test_cli_failure_result_is_versioned`.
-- [ ] T368 PIPE-PAGES-R043.6 Hot-path proof. Bind the existing implementation and `tests/test_pages_readiness.py::test_direct_entry_requires_and_loads_the_sparse_readiness_package`.
 - [x] T369 PIPE-PAGES-R051.1 T901 [US1] PIPE-PAGES-R051.1 Read spec, plan, tasks, test-spec, checklists, research, data model, quickstart and contracts per family, and write them with a heading outline into the lazy family files (`details.py`, `sources.py`).
 - [x] T370 PIPE-PAGES-R051.2 T902 [P] [US1] PIPE-PAGES-R051.2 Read each repository constitution, write `_constitution.json`, and carry its version in the page (`sdd.py`, `details.py`).
 - [x] T371 PIPE-PAGES-R051.3 T903 [P] [US1] PIPE-PAGES-R051.3 Build the compact delivery card per family and render the Delivery section in the node panel (`sdd.py`, `template.html`).
@@ -275,10 +258,6 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [x] T378 PIPE-PAGES-R051 T910 [US1] PIPE-PAGES-R051 Roll up the children R051.1 to R051.9.
 - [x] T379 PIPE-PAGES-R052 T911 [US1] PIPE-PAGES-R052 Add the Canopy and Organization site parts inside the pipelines box with a serves edge and a consumes edge (`model.json`).
 
-- [ ] T380 PIPE-PAGES-R003 Present-tense docs with accessible embedded start. Bind the existing implementation to its verification.
-- [ ] T381 PIPE-PAGES-R007 Ecosystem flow diagram with exact names and project marks. Bind the existing implementation to its verification.
-- [x] T382 PIPE-PAGES-R008 Correct ownership and quick start in consumer parity checks. Bind the existing implementation to its verification.
-- [ ] T383 PIPE-PAGES-R011 Present-tense home page with screenshot and repo map. Bind the existing implementation to its verification.
 - [ ] T384 PIPE-PAGES-R025.3 Wiring. Bind the existing implementation to its verification.
 - [ ] T416 PIPE-PAGES-R044 The architecture page separates verified from delivered. Bind the existing implementation to its verification.
 - [ ] T417 PIPE-PAGES-R046 Each section shows the progress of its own rows. Bind the existing implementation to its verification.
@@ -357,19 +336,7 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T491 PIPE-PAGES-R066 Source capture retries a transient failure, then refuses. Bind the retry, backoff, immediate-refusal and per-attempt budget cases to their tests.
 - [ ] T492 PIPE-PAGES-R067 The fixed layout keeps the front-end row, arbora and the engine in one column.
 - [ ] T493 [US1] PIPE-PAGES-R042.14 Mark the retired connectors archived in the registry, filter archived entries out of the scan set and bind the two tests.
-- [ ] T494 PIPE-PAGES-R068 A repository's Pages build can render its committed narrated video source (rollup).
-- [ ] T495 PIPE-PAGES-R068.1 The renderer validates the committed video source and refuses every defect it can name. Bind each refusal to its test.
-- [ ] T496 PIPE-PAGES-R068.2 Every beat is measured from the synthesized voice, and the scene paints as a pure function of time. Bind spans, the seeded bed and the template purity to their tests.
-- [ ] T497 PIPE-PAGES-R068.3 The Pages deploy renders the video only when the caller opts in, and the rendered video rides the Pages artifact. Bind the input, the gating and the caches to the contract tests.
 - [x] T498 PIPE-PAGES-R020.69 The browser check launches under a scrubbed allowlist environment on any host. Bind the scrub case to the bounded test in `tests/hooks/test_image_theme.py`.
-- [ ] T499 PIPE-PAGES-R069 Every Pages site carries one shared front-door navigation, and Canopy and the repository sites link to each other (rollup).
-- [ ] T500 PIPE-PAGES-R069.1 Render the shared seven-link top navigation in the theme from the theme configuration. Bind the render test.
-- [ ] T501 PIPE-PAGES-R069.2 Honour #repo=<name> in the explorer route grammar: open the repository part. Bind the route test.
-- [ ] T502 PIPE-PAGES-R069.3 Show the Pages and GitHub links of the repository in the panel header of every repository part. Bind the panel test.
-- [ ] T503 PIPE-PAGES-R069.4 Feed the navigation the calling repository's slug from the Pages job. Bind the workflow test.
-- [ ] T504 PIPE-PAGES-R069.5 Build repository links only from the scan slugs; refuse a repository outside the scan set. Bind the refusal test.
-- [ ] T505 PIPE-PAGES-R069.6 Add the offline link check over the theme, the theme configuration, the built page and its llms.txt. Bind the check.
-- [ ] T506 PIPE-PAGES-R069.7 Bind the browser proof of the deep link and the panel links, and the theme navigation render test.
 - [ ] T507 PIPE-PAGES-R070 Every repository README opens with one front-door header line (rollup).
 - [ ] T508 PIPE-PAGES-R070.1 Write reference/readme-front-door.md: the one-line header, the three pointers, the placement and the regeneration command. Bind the standard test.
 - [ ] T509 PIPE-PAGES-R070.2 Add pipelines_hooks/docs/front_door_header.py: the gate that requires the three pointers in the README header line. Bind each refusal to its test.
@@ -390,11 +357,9 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T520 PIPE-PAGES-R071.7 State the gates and the reviewer rule in `reference/video-hosting.md`.
 - [ ] T521 PIPE-PAGES-R071.8 State the marked README video block in `reference/video-hosting.md`.
 - [ ] T530 [US1] PIPE-PAGES-R090 One slim shell for every public page: build it, bind the tests named on the row and run them.
-- [ ] T531 [US1] PIPE-PAGES-R091 Every connector site gets the shell without a change in its repository: build it, bind the tests named on the row and run them.
 - [ ] T532 [US1] PIPE-PAGES-R092 One icon family with a mark for every project: build it, bind the tests named on the row and run them.
 - [ ] T533 [US1] PIPE-PAGES-R093 Canopy sits under the shared header with one row of controls: build it, bind the tests named on the row and run them.
 - [ ] T534 [US1] PIPE-PAGES-R094 A local one-origin preview and a link checker: build it, bind the tests named on the row and run them.
-- [ ] T535 [US1] PIPE-PAGES-R095 Every connector home page opens the same short way: build it, bind the tests named on the row and run them.
 - [ ] T536 [US1] PIPE-PAGES-R096 A repository address opens that repository's part: build it, bind the tests named on the row and run them.
 - [ ] T537 [US1] PIPE-PAGES-R115 Canopy shows a delivery funnel for each spec family, and says where task checkboxes disagree with row state.: build it, bind the tests named on the row and run them.
 - [ ] T538 [US1] PIPE-PAGES-R116 The next step of a row follows the row.: build it, bind the tests named on the row and run them.
@@ -411,12 +376,7 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T549 [US1] PIPE-PAGES-R112 One failed clone does not end the build, and it is never hidden: build it, bind the tests named on the row and run them.
 - [ ] T550 [US1] PIPE-PAGES-R113 A family's documents are split once, not once per row: build it, bind the tests named on the row and run them.
 - [ ] T537 [US1] PIPE-PAGES-R097 The connector pages standard is one reference document: build it, bind the tests named on the row and run them.
-- [ ] T538 [US1] PIPE-PAGES-R098 A connector site builds from its manifest keys only: build it, bind the tests named on the row and run them.
-- [ ] T539 [US1] PIPE-PAGES-R099 A connector page links the hub design assets twice, and a design change reaches it without a release: build it, bind the tests named on the row and run them.
-- [ ] T540 [US1] PIPE-PAGES-R100 A connector page shows the name it was given: build it, bind the tests named on the row and run them.
-- [ ] T541 [US1] PIPE-PAGES-R101 Every connector page carries one connector bar that leads back: build it, bind the tests named on the row and run them.
 - [ ] T542 [US1] PIPE-PAGES-R102 A connector repository is checked against the standard before it merges: build it, bind the tests named on the row and run them.
-- [ ] T543 [US1] PIPE-PAGES-R103 The built connector tree and the live fleet are both checked: build it, bind the tests named on the row and run them.
 - [ ] T544 [US1] PIPE-PAGES-R104 The transitional `legacy` mode ends when the last connector flips: build it, bind the test named on the row and run it. When the cutover command exits 0, remove `legacy`, the `pages` key and the `connector_standard_enabled` input in one change.
 - [ ] T551 [US1] PIPE-PAGES-R114 The Canopy build reuses a persistent mirror of each repository: build it, bind the tests named on the row and run them.
 - [ ] T560 [US1] PIPE-PAGES-R120 A hub connector publishes redirects only: build it, bind the tests named on the row and run them.

@@ -53,7 +53,7 @@ pipelines_hooks/specs/plan_conformance.py  existing after pull request 419: chec
 
 ## Phase 0: Research
 
-- **Script policy.** The Canopy page already needs scripts for its canvas map. PIPE-PAGES-R013.4 covers only the package diagrams of the spec-delivery pages and stays true. Resolution: the interactive layer degrades to a `<noscript>` part list and static export files (PIPE-PAGES-R057.7).
+- **Script policy.** The Canopy page already needs scripts for its canvas map. The package diagrams of the retired delivery pages no longer exist. Resolution: the interactive layer degrades to a `<noscript>` part list and static export files (PIPE-PAGES-R057.7).
 - **Phase declaration.** PIPE-PAGES-R051.3 reads a `## Delivery phase` heading. The plan template forbids extra level-two headings. Resolution: one line `Delivery phase: P<n>` in `plan.md` (PIPE-PAGES-R056.1).
 - **Empty releases.** The published page lists no bundles because the site workflow does not check out `releases/`. Resolution: a workflow row in the `.github` repository (see Cross-repo seams).
 - **Priority edges.** Next up uses `Depends-on` edges. `aggregate` keeps only counts. Resolution: return a `dependents` map (PIPE-PAGES-R053.1).
@@ -100,78 +100,9 @@ The drawer reads the family detail file lazily. Excerpts are the paragraphs that
 
 Findings are in [research.md](research.md). Failure modes: an unknown hash value leaves the view unchanged and reports it in the live region. An unreadable document gives an empty excerpt and a marker. A missing releases directory fails the GitHub-mode build.
 
-### Pages parity design (kept)
-
-### Existing wiring
-
-`scripts/sync_mkdocs_theme.py` defines shared assets and check mode. `.github/workflows/pages_pipeline.yml` checks out the caller and immutable workflow revision, validates `content_source`, checks theme assets, builds MkDocs, and publishes. `scripts/check_five_repo_parity.py` and `pages/parity.md` are a snapshot implementation with five fixed names and local-worktree assumptions; migrate their comparison/rendering logic rather than adding a second checker. `tests/test_pages_pipeline_contract.py` and `tests/test_pages_readiness.py` are existing test seams.
-
-### Input and provenance
-
-Use a tracked, schema-validated declaration of public GitHub repositories and full commit IDs. Resolve every declaration to a clean fetched tree at its exact commit, including the pipeline source revision. Fail closed on missing ref, duplicate repository, dirty or untracked overlay, missing asset, or ambiguous content source. Never silently use local `main` or a remembered worktree. Fetch credentials are read-only and scoped to public source; emit no token or machine path.
-
-### Comparison and publication
-
-Reuse `sync_theme(..., mode="check")` or factor shared asset enumeration used by both workflow and receipt generator. Hash exact asset bytes and record each match/mismatch. Separate deterministic verification data from generation time so repeated exact-input runs match. Publish JSON and a concise HTML/Markdown summary through the existing Pages workflow after verification. Preserve historical receipts by commit link; changing current fleet input does not upgrade old evidence.
-
-### Integration boundary
-
-The generic workflow accepts a versioned declaration or receipt artifact; consumers opt in and pin its SHA. Tests use disposable Git fixtures or fetched public commits, never a live cluster. Only theme/navigation promotion consumes parity. The organization entrypoint may link the summary but owns its own site assembly. No new fleet runtime or parallel policy database.
-
 ### Failure, compatibility, security, and quality
 
 Fetch failure means unverified. Reject traversal, symlink escape, malformed revision, extra declaration fields, and out-of-tree asset names. Keep schema versioned; old local-worktree snapshots remain historical rather than current exact-ref proof. New consumers opt in; removal requires a reviewed declaration change. Use `complexity-staged`/`complexity-census` (CCCC 10/15), `jscpd-differential` plus advisory census, `dupehound-changed`, and `kiss-staged`/`kiss-census` with `.config/kiss.toml`; run workflow YAML and contract tests. Reuse existing parser/theme/Pages wiring to satisfy KISS.
-
-### Source mappings and architecture (PIPE-PAGES-R009, PIPE-PAGES-R012, PIPE-PAGES-R013)
-
-The production call path is `create_snapshot` -> `enrich_records` -> `read_metadata`.
-`render` -> `current_panels` wires the result to code cells, relationship tables, and component diagrams.
-`main` writes the companion `architecture.mmd` before the existing Pages upload.
-
-The generator reads source declarations from `spec.md` and `plan.md` outside fenced examples.
-`Depends-on` declares prerequisites; `Extends` and `References` retain separate meanings.
-Local IDs resolve through canonical status ownership. External declarations carry explicit source URLs.
-The delivery view must not use the older prose-mention dependency heuristic in `spec_graph_parse`.
-
-`Code` declarations and existing file citations identify implementation, test, and documentation references.
-Local existence is evidence of a file only. External files and coverage remain unverified.
-The page groups all specs by repository and declared component, including orphan specs and Unassigned components.
-Package diagrams use SVG within HTML; Mermaid source carries labelled edges without adding a renderer dependency.
-Existing plan diagrams remain available as escaped source. Missing plan diagrams remain visible.
-
-The integration regression enters through `main`, writes the actual output artifacts, and preserves source status bytes.
-No generated status, delivery state, or timeline changes belong to this mapping change.
-
-R012.20-.25: Source binding authority and exhaustive language/tool inventory; capability ID gate refusing missing/invalid identities.
-
-### Drill-down (PIPE-PAGES-R014)
-
-Levels: ecosystem (organisation profile README) -> repository (`/<repo>/spec-delivery/`) -> spec (`#spec-<ID>`) -> row (`#req-<ID>`). `ecosystem_components()` returns the R001 list; it adds no second list.
-
-- Profile README. CONFIRMED to live in `Knuckles-Team/.github` (`profile/README.md`, five core projects in HTML table cells). Owner: the `.github` repository, whose `specs/organization-front-door` now holds the front-door rows. R014.5 is the seam row; the producer script stays in this repository.
-- Link check. DECIDED. `check_drilldown_links` fails on any unresolved component link or anchor.
-- Rejected: a hand-kept component list in the README. It repeats the R001 defect.
-
-### Same generator everywhere (PIPE-PAGES-R015)
-
-The reusable workflow `pages_pipeline.yml` (it already runs `--output site/spec-delivery`) carries all steps. Connector rows PIPE-CONNSPEC-R101 and following, and the caller pattern PIPE-CONNSPEC-R004, are linked by ID and not restated. CONFIRMED. Client repositories adopt through their own callers. DECIDED.
-
-### Spec delivery in the site navigation (PIPE-PAGES-R018)
-
-Data flow: `spec_dashboard_enabled` -> `SPEC_DELIVERY_ENABLED` on the Build Docs step -> `extra.spec_delivery` in `templates/mkdocs-theme/base.mkdocs.yml` -> `announce` block in `templates/mkdocs-theme/overrides/main.html` -> link and list on every page.
-
-- Single copy. DECIDED: `custom_dir` in `templates/mkdocs-theme/base.mkdocs.yml` points at `.pipeline-theme/templates/mkdocs-theme/overrides`, so the override and its styles are read from the theme checkout and no consumer syncs `main.html`.
-
-- Attach point. DECIDED: the `announce` block in `templates/mkdocs-theme/overrides/main.html`, beside the site switcher. The list reuses `extra.ecosystem.sites`, the list the switcher already reads. R018.4 pins its URLs to `REPOS`.
-- Root-relative link. DECIDED: `base_url` resolves from any page depth, so the link needs no host.
-- Rejected: a JavaScript menu built from a generated JSON file. It fails without scripts and adds a second list.
-### Site navigation on the page (PIPE-PAGES-R019)
-
-Data flow: `ecosystem_components()` (`scripts/spec_dashboard_drilldown.py:17`) feeds `site_nav`, which `render` places before the frame (`scripts/spec_dashboard_render.py:70`). The page must stay a standalone file at `site/spec-delivery/index.html`.
-
-- Attach point. `render` in `scripts/spec_dashboard_render.py:67` emits the nav and the skip link. DECIDED.
-- Decision. The generator must render its own navigation block with relative links. The theme lane adds the matching menu entry on the documentation side. DECIDED.
-- Rejected: rendering the page through MkDocs. The workflow writes the page after the MkDocs build, and the drawing sheet needs its own layout.
 
 ### Documentation claims gate (PIPE-PAGES-R020)
 
@@ -548,24 +479,6 @@ R042.1 to R042.4: `build.search_index` turns the placed tree into the compact in
 
 R042 visual theme: adapt Overstory's system sans typography, rounded neutral controls and bounded translucent reading surfaces to an ocean-blue palette in `template.html`. Use a shared repo-native ocean scene behind translucent gradient glass nodes and shell surfaces, with quiet ocean layer accents and distinct restrained semantic status accents. Bundle the existing OFL-licensed Overstory Inter font, including its license, without a font CDN or runtime dependency. Use only bounded shell blur and inexpensive vector node gradients/shadows: no node blur, animated paint or new layout engine. Reduced-motion, reduced-transparency and forced-colors preferences have explicit fallbacks. This is a presentation-only change: text, model, row status/CQ classification, IDs, links, placement geometry, search, history, pan and infinite zoom remain unchanged. Understory/Studio graph conversion and repository renaming are outside this patch. The read-only PR visual job uses runner Chrome to retain desktop/mobile light/dark root and deep-link screenshots, DOM, the interactive HTML and raw-payload/candidate provenance; it runs existing detail/deep-link tests plus keyboard, zoom, pan, camera-history and search controls without a new browser dependency or deployment.
 
-### Agent-readiness and static delivery (PIPE-PAGES-R043)
-
-This requirement explicitly assigns the existing readiness and static delivery contract to this spec.
-It introduces ownership, not a concept alias or a behavior change.
-The former documentation-delivery label does not establish a historical one-to-one mapping.
-PIPE-GATES-R007 separately owns rejection of obsolete machine annotations.
-
-Code: ../../reference/pages-readiness.md ../../tests/test_pages_readiness.py ../../tests/test_pages_pipeline_contract.py ../../scripts/pages_readiness.py ../../scripts/readiness/cli.py ../../scripts/readiness/delivery.py ../../.github/workflows/pages_pipeline.yml
-
-The workflow calls `scripts/pages_readiness.py` at `.github/workflows/pages_pipeline.yml:253`.
-The entry calls `scripts/readiness/cli.py:68` (`main`), then `_main_build`, then `delivery.build`.
-The content-source command calls `_main_validate_content_source` and `validate_content_source`.
-The existing validator consumes canonical manifests; this requirement adds no generator or policy store.
-`reference/pages-readiness.md` documents the contract.
-`tests/test_pages_readiness.py` owns validation, static delivery, refusal, and direct-entry evidence.
-`tests/test_pages_pipeline_contract.py` owns opt-in workflow and strict-build wiring evidence.
-Public-site acceptance and the supported interpreter remain separate qualification obligations.
-
 ### Amendments
 
 #### 2026-10-25 — tuig explorer naming (PIPE-PAGES-R042)
@@ -873,25 +786,9 @@ none
 
 ## Cross-repo seams
 
-- The organization site workflow must check out `releases/` and publish the export files: ORG-FRONT-R010.1, ORG-FRONT-R010.2 and ORG-FRONT-R010.3 in the organization repository, consumed by PIPE-PAGES-R056.3 and PIPE-PAGES-R057.3. The contract is [organization-site-publishing.md](contracts/organization-site-publishing.md).
-- Profile component links: PIPE-PAGES-R014.5 produces the level-1 links that ORG-FRONT-R002.2 in the organization repository writes into its profile. The contract is [profile-links.md](contracts/profile-links.md).
 - Coverage evidence for proposal admission: PIPE-PAGES-R040.2 judges the evidence that MERISTEM-HARNESS-CYCLE-R001.13 admits proposals on. The contract is [coverage-admission.md](contracts/coverage-admission.md).
 
-#### 2026-12-11 — the Pages video renderer (PIPE-PAGES-R068)
-
-A repository may commit `<content-source>/video/script.json` and `scene.json`;
-`scripts/render_repo_video.py` renders them offline with a cached local voice
-model and publishes the MP4 and poster into the Pages artifact at `/video/`.
-The wiring is the opt-in input `repo_video_enabled` (default false): a hosted
-render was measured at 30 minutes of wall time and 2.3 GiB peak RSS on a
-24-core host for a 62-second video, dominated by per-frame browser capture,
-so no repository pays for it unless it opts in and carries a video source.
-The fleet-scale alternative -- publishing lane-rendered MP4s as release
-assets -- is measured and argued in the video-pilot lane report for the
-orchestrator's decision. Bound tests: `tests/test_render_repo_video.py` and
-the three `repo_video` contracts in `tests/test_pages_pipeline_contract.py`.
-
-#### 2026-12-15 — the render-proof floors are per surface (PIPE-PAGES-R072.6)
+#### 2026-12-15 — the render-proof floors are per surface 
 
 The row as first filed required one shared font floor ("no visible text below
 the token meta size") and one shared multi-column layout at 2560 for both

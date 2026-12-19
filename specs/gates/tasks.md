@@ -183,7 +183,6 @@
 - [x] T162 PIPE-GATES-R016.102 Pipelines-owned boilerplate rule pl.x.
 - [x] T163 PIPE-GATES-R016.103 Pipelines-owned boilerplate rule pl.y.
 - [x] T164 PIPE-GATES-R016.104 Pipelines-owned boilerplate rule pl.z.
-- [x] T165 PIPE-GATES-R016.105 Pipelines-owned boilerplate rule pl.aa.
 - [x] T166 PIPE-GATES-R016.106 Pipelines-owned boilerplate rule pl.ab.
 - [x] T167 PIPE-GATES-R016.107 Pipelines-owned boilerplate rule pl.ac.
 - [x] T168 PIPE-GATES-R016.108 Pipelines-owned boilerplate rule pl.ad.

@@ -2,12 +2,6 @@
 
 The records below are the types this spec adds or extends. Each is a frozen record or a strict Pydantic model. Files named `new` do not exist on the default branch. The row that defines each type is in `requirements.md`.
 
-## Pages parity and receipt
-
-- Consumer declaration `{repository, revision, content_source, shared_theme_enabled}` with an optional site URL. Read by `load` in `scripts/pages_fleet_declaration.py`. Revisions are full commit IDs.
-- Verification result per consumer: repository, commit, tree, status, reason and one entry per shared asset with expected and actual digests. Built by `verify` in `scripts/pages_fleet_parity.py`.
-- Receipt: schema version, fleet input digest, pipeline commit, results and generation time. Built by `receipt` in `scripts/pages_fleet_receipt.py`. A receipt is historical when a referenced revision changes.
-
 ## Hook records
 
 - `DocClaim` (file, line, kind, text) in `pipelines_hooks/docs/claims.py` with kind one of `path`, `command`, `gate`, `count`, `diagram-node`.

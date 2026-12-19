@@ -11,7 +11,6 @@ must carry exactly one shared header. External addresses are listed, and checked
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import urllib.error
 import urllib.request
@@ -92,29 +91,6 @@ def resolve(root: Path, page_url: str, href: str) -> Path | None:
     return candidate if False else None
 
 
-def connector_sites(root: Path) -> dict[str, dict]:
-    """The connector sites of a tree: folder -> record, for each folder that holds ``assets/connector-page.json``."""
-    found = {}
-    for record in sorted(root.glob("*/assets/connector-page.json")):
-        found[record.parents[1].name] = json.loads(record.read_text(encoding="utf-8"))
-    return found
-
-
-def check_connector_page(rel: str, page: _Page, record: dict, *, home: bool) -> list[str]:
-    """What a connector page must carry (PIPE-PAGES-R103)."""
-    problems = []
-    if page.bars != 1:
-        problems.append(f"{rel}: CONNECTOR_BAR_MISSING: has {page.bars} connector bars, expected 1")
-    if page.hub_css != ["baked", "live"]:
-        problems.append(f"{rel}: hub stylesheet links are {page.hub_css}, expected baked then live")
-    heading = " ".join(page.h1.replace("\u00b6", "").split())  # the permalink mark is not part of the name
-    if home and heading != record["name"]:
-        problems.append(f"{rel}: heading {heading!r} is not the given name {record['name']!r}")
-    for href in page.blank_without_noopener:
-        problems.append(f"{rel}: new-tab link {href} lacks rel noopener noreferrer")
-    return problems
-
-
 def check_tree(
     root: Path,
     *,
@@ -130,12 +106,8 @@ def check_tree(
     for path in sorted(root.rglob("*.html")):
         pages[path] = parse(path)
     origin = origin.rstrip("/")
-    sites = connector_sites(root)
     for path, page in pages.items():
         rel = path.relative_to(root).as_posix()
-        folder = rel.split("/", 1)[0]
-        if folder in sites and not page.redirect:
-            problems += check_connector_page(rel, page, sites[folder], home=rel == f"{folder}/index.html")
         url = f"{origin}/{rel.removesuffix('index.html')}"
         if page.redirect:
             continue

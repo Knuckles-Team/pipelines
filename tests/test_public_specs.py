@@ -22,7 +22,7 @@ def test_private_reference_and_duplicate_owner_fail(tmp_path: Path) -> None:
     for status in (tmp_path / "specs").glob("*/status.json"):
         status.unlink()
     requirements = tmp_path / "specs/ordered-digest-release/requirements.md"
-    requirements.write_text(requirements.read_text() + "| `PIPE-PAGES-R001` | **Duplicate owner.** |\n")
+    requirements.write_text(requirements.read_text() + "| `PIPE-PAGES-R002` | **Duplicate owner.** |\n")
     for args in (
         ("init", "-q"),
         ("add", "-A"),

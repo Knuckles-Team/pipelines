@@ -73,7 +73,7 @@ Clone the repository, then run `scripts/bootstrap.sh` for the locked environment
 
 ```bash
 scripts/bootstrap.sh
-uv run --frozen python -m pytest -q tests/hooks tests/test_pages_readiness.py
+uv run --frozen python -m pytest -q tests/hooks
 uv run --frozen python -m pytest -q
 uvx pre-commit run --config .config/pre-commit.yaml --all-files
 ```

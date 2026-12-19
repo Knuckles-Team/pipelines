@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -94,47 +91,6 @@ def test_every_project_has_an_icon_and_the_family_is_complete() -> None:
     assert len(glyphs) == 9 and (SHELL_DIR / "icons/connector.svg").is_file()
 
 
-@pytest.mark.spec("PIPE-PAGES-R091")
-def test_every_connector_pages_deploy_uses_the_shared_theme() -> None:
-    import yaml
-
-    workflow = yaml.safe_load((ROOT / ".github/workflows/connector_pipeline.yml").read_text(encoding="utf-8"))
-    pages = workflow["jobs"]["publish-pages"]
-    assert pages["uses"].endswith("pages_pipeline.yml@main")
-    assert pages["with"]["shared_theme_enabled"] is True
-
-
-@pytest.mark.spec("PIPE-PAGES-R091")
-def test_a_connector_with_its_own_indigo_theme_builds_into_the_shell(tmp_path: Path) -> None:
-    mkdocs = shutil.which("mkdocs") or str(Path(sys.executable).with_name("mkdocs"))
-    if not Path(mkdocs).exists():
-        pytest.skip("mkdocs is not installed")
-    (tmp_path / "docs").mkdir()
-    (tmp_path / "docs/index.md").write_text("# Demo connector\n\nHello.\n", encoding="utf-8")
-    (tmp_path / "mkdocs.yml").write_text(
-        "INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml\n"
-        "site_name: demo-mcp\nsite_url: https://example.test/demo-mcp/\nrepo_url: https://github.com/Knuckles-Team/demo-mcp\n"
-        "theme:\n  name: material\n  palette:\n    - scheme: default\n      primary: indigo\n      accent: indigo\n"
-        "      toggle: {icon: material/weather-night, name: Dark}\n"
-        "    - scheme: slate\n      primary: indigo\n      accent: indigo\n      toggle: {icon: material/weather-sunny, name: Light}\n"
-        "plugins:\n  - search\nnav:\n  - Home: index.md\n",
-        encoding="utf-8",
-    )
-    (tmp_path / ".pipeline-theme").symlink_to(ROOT, target_is_directory=True)
-    from scripts.sync_mkdocs_theme import sync_theme
-
-    sync_theme(source_root=ROOT, repository_root=tmp_path, content_source="docs", mode="sync")
-    (tmp_path / "docs/assets/shell/tokens.css").write_text(":root{--background:#e9ede5}", encoding="utf-8")
-    result = subprocess.run([mkdocs, "build", "-q"], cwd=tmp_path, capture_output=True, text=True, timeout=300)
-    assert result.returncode == 0, result.stderr
-    page = (tmp_path / "site/index.html").read_text(encoding="utf-8")
-    assert page.count("data-sx-header") == 1 and page.count('class="sx-footer"') == 1
-    assert "Ecosystem documentation" not in page and "md-tabs" not in page
-    assert "assets/shell/shell.css" in page and "assets/shell/shell.js" in page and "assets/shell/tokens.css" in page
-    assert 'data-sx-slug="connector"' in page and ">demo-mcp<" in page
-    assert (tmp_path / "site/assets/shell/icons/connector.png").is_file()
-
-
 @pytest.mark.spec("PIPE-PAGES-R090")
 def test_copy_assets_writes_the_whole_shell(tmp_path: Path) -> None:
     written = {p.relative_to(tmp_path).as_posix() for p in copy_assets(tmp_path, tokens_css=":root{}")}
@@ -144,18 +100,4 @@ def test_copy_assets_writes_the_whole_shell(tmp_path: Path) -> None:
 def test_project_html_falls_back_to_the_site_name_for_a_connector() -> None:
     assert "demo-mcp" in project_html(SHELL, None, "/a/", name="demo-mcp", href="/demo-mcp/")
     assert project_html(SHELL, None, "/a/") == ""
-    spec = importlib.util.spec_from_file_location("x", THEME / "hooks/shell_hook.py")
-    assert spec is not None
     assert json.loads((SHELL_DIR / "shell.json").read_text())["registry"] == "/ecosystem.json"
-
-
-@pytest.mark.spec("PIPE-PAGES-R090")
-def test_an_environment_switch_set_to_false_text_is_off() -> None:
-    import importlib.util
-
-    path = ROOT / "templates/mkdocs-theme/hooks/shell_hook.py"
-    spec = importlib.util.spec_from_file_location("shell_hook_under_test", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    assert [module._on(v) for v in ("false", "FALSE", "0", "", None, False)] == [False] * 6
-    assert [module._on(v) for v in ("true", "1", True)] == [True] * 3

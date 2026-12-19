@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-MIGRATED = ("pages-readiness.md", "publication-identity.md", "python-release-readiness.md")
+MIGRATED = ("publication-identity.md", "python-release-readiness.md")
 
 
 @pytest.mark.spec("PIPE-PAGES-R006")
@@ -44,7 +44,7 @@ def test_no_tracked_source_reads_from_the_removed_docs_directory() -> None:
     tracked = subprocess.run(
         ["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, check=True
     ).stdout.splitlines()
-    needles = ("docs/pages-readiness.md", "docs/publication-identity.md", "docs/python-release-readiness.md")
+    needles = ("docs/publication-identity.md", "docs/python-release-readiness.md")
     for relative in tracked:
         if relative.startswith("reference/") or relative == "tests/test_docs_rehomed.py":
             continue
