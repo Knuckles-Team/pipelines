@@ -136,8 +136,6 @@ _CHROME = _chrome()
 _NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 
 
-
-
 def _canopy_page(directory: Path, monkeypatch) -> Path:
     """The Canopy explorer built through its ``main()`` entry point, offline."""
     from scripts.architecture_explorer import build as explorer

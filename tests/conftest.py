@@ -79,6 +79,8 @@ def layout_engine() -> None:
     """Fail, never skip, when the Canopy layout engine is not installed; the message names the setup step."""
     root = Path(__file__).resolve().parents[1]
     if shutil.which("node") is None:
-        pytest.fail("node is not installed: the Canopy layout tests need it (install Node, then run " + LAYOUT_SETUP + ")")
+        pytest.fail(
+            "node is not installed: the Canopy layout tests need it (install Node, then run " + LAYOUT_SETUP + ")"
+        )
     if not (root / "scripts/architecture_explorer/node_modules/elkjs").exists():
         pytest.fail("the layout engine is not installed: run `" + LAYOUT_SETUP + "` from the repository root")
