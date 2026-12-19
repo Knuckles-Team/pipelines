@@ -1,6 +1,6 @@
 """Hot-path render proof: both generated Pages surfaces inside every viewport.
 
-The test builds the spec-delivery dashboard and the Canopy explorer offline
+The test builds the Canopy explorer offline
 from fixtures (the suite's pinned-token seam serves the fabricated package),
 then opens both pages as local files with the network blocked in the browser
 and drives headless Chrome at 1024x768, 2560x1440, 390x844 and 360x800 in
@@ -87,7 +87,7 @@ PROBE = """<script>
         if(ra.right<=0||ra.left>=window.innerWidth)continue;
         count++;
         var size=Math.min(ra.width,ra.height);
-        if(size<target)target=size;
+        if(size<target){target=size;out.minEl=el2.tagName+'#'+el2.id+'.'+el2.className;}
       }
       out.minTarget=count?target:null;
       out.targetCount=count;
@@ -136,38 +136,6 @@ _CHROME = _chrome()
 _NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 
 
-def _dashboard_page(directory: Path, monkeypatch) -> Path:
-    """The dashboard built through its ``main()`` entry point, offline."""
-    from scripts import spec_dashboard
-
-    monkeypatch.setattr(spec_dashboard, "git", lambda root, *args: b"0" * 40)
-    monkeypatch.setattr(
-        spec_dashboard,
-        "github_snapshot",
-        lambda repo, token, opener=None: {
-            "issues": {"available": False, "error": "offline"},
-            "pull_requests": {"available": False, "error": "offline"},
-        },
-    )
-    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
-    root = directory / "repo"
-    for spec_id in ("DEMO-PAGES-R071", "DEMO-PAGES-R072"):
-        spec = root / "specs" / spec_id.lower()
-        spec.mkdir(parents=True)
-        (spec / "status.json").write_text(
-            json.dumps({"spec_id": spec_id, "delivery_state": "SPECIFIED"}), encoding="utf-8"
-        )
-    (root / "cfg.json").write_text(
-        json.dumps({"version": 1, "sources": [{"glob": "specs/*/status.json"}]}), encoding="utf-8"
-    )
-    directory.mkdir(parents=True, exist_ok=True)
-    assert (
-        spec_dashboard.main(
-            ["--root", str(root), "--config", "cfg.json", "--output", "site", "--repository", "fixture/repo"]
-        )
-        == 0
-    )
-    return root / "site" / "index.html"
 
 
 def _canopy_page(directory: Path, monkeypatch) -> Path:
@@ -283,10 +251,9 @@ def _meta_px(meta: str) -> float:
 # spec: PIPE-PAGES-R072.6
 @pytest.mark.skipif(_CHROME is None, reason="no headless Chrome available")
 @_NEEDS_LAYOUT
-def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch):
-    dash = _dashboard_page(tmp_path / "dashboard", monkeypatch)
+def test_canopy_renders_within_every_viewport(tmp_path, monkeypatch):
     canopy = _canopy_page(tmp_path / "canopy", monkeypatch)
-    surfaces = (("dashboard", dash), ("canopy", canopy))
+    surfaces = (("canopy", canopy),)
 
     for name, page in surfaces:
         _dark_copy(page)
@@ -317,7 +284,7 @@ def test_dashboard_and_canopy_render_within_every_viewport(tmp_path, monkeypatch
                 if width <= 390:
                     assert payload["leftCount"] == 1, where
                     if payload["targetCount"]:
-                        assert payload["minTarget"] >= 43.5, where
+                        assert payload["minTarget"] >= 43.5, f"{where}: {payload.get('minEl')}"
                 # The wide viewport uses the width.
                 if width >= 2560:
                     if name == "dashboard":

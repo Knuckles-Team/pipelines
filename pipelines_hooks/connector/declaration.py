@@ -9,7 +9,7 @@
   pack; it needs no tool, resource, prompt, tool-use contract, link or data location.
 
 ``pages`` is ``hub`` once the connector's page in the front site renders its documentation and its own Pages site
-holds redirects only (``reference/connector-pages.md``); then ``connector-standard`` runs its pages member.
+holds redirects only (``reference/project-pages.md``); then ``connector-standard`` runs its pages member.
 ``legacy`` (the default) skips it and ends at the cutover.
 
 ``vendored`` lists repository paths (a file or a directory) that hold third-party content kept byte-identical to its

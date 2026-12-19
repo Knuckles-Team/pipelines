@@ -9,8 +9,6 @@ from pathlib import Path
 
 import pytest
 
-from scripts.spec_dashboard_metadata import enrich_records
-from scripts.spec_dashboard_sources import read_records
 from tests.hooks.conftest import Repo
 
 _LANDED_ROW = "# demo\n\n| ID | Requirement |\n|---|---|\n| `TEST-R001` | **Landed only.** |\n"
@@ -371,30 +369,11 @@ def test_source_declarations_survive_status_regeneration(repo: Repo) -> None:
     first_row = first_status["requirements"][0]
     assert set(first_row) == {"id", "title", "delivery_state", "landed_in", "verified_by"}
 
-    def dashboard_refs() -> list[dict]:
-        snapshot = {
-            "repository": "Knuckles-Team/demo",
-            "revision": repo.git("rev-parse", "HEAD").strip(),
-            "records": read_records(repo.root, {"sources": [{"glob": "specs/*/status.json"}]}),
-        }
-        enrich_records(repo.root, snapshot)
-        return snapshot["records"][0]["code_refs"]
-
-    first_refs = dashboard_refs()
-    assert {row["role"] for row in first_refs} == {"implementation", "test"}
-    assert {row["declared_in"] for row in first_refs} == {"specs/demo/spec.md", "specs/demo/plan.md"}
-
     repo.commit({"pkg/landing.py": "# implementation\n"}, "Spec: TEST-R051")
     assert repo.run("spec-status", "--write") == 0
     second_status = json.loads(status_path.read_text(encoding="utf-8"))
     assert second_status["requirements"][0]["delivery_state"] == "LANDED"
     assert set(second_status["requirements"][0]) == set(first_row)
-    second_refs = dashboard_refs()
-    assert [{key: value for key, value in row.items() if key != "url"} for row in second_refs] == [
-        {key: value for key, value in row.items() if key != "url"} for row in first_refs
-    ]
-    current_revision = repo.git("rev-parse", "HEAD").strip()
-    assert all(f"/blob/{current_revision}/" in row["url"] for row in second_refs)
     assert repo.run("spec-status") == 0
 
 

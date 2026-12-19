@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write the redirect pages of a hub connector (PIPE-PAGES-R120).
+"""Write the redirect pages of a repository whose page the hub renders (PIPE-PAGES-R120, PIPE-PAGES-R123).
 
-    python scripts/connector_pages_redirects.py <repository> --out <directory> [--connector <id>]
+    python scripts/connector_pages_redirects.py <repository> --out <directory> [--connector <id>] [--kind connectors|projects]
 
 The connector id defaults to the repository directory name. Standard library only.
 """
@@ -22,9 +22,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--connector")
     parser.add_argument("--docs-dir", default="docs")
+    parser.add_argument("--kind", choices=("connectors", "projects"), default="connectors")
     args = parser.parse_args(argv)
     connector = args.connector or args.repository.resolve().name
-    written = redirects.write(args.repository, args.out, connector, args.docs_dir)
+    written = redirects.write(args.repository, args.out, connector, args.docs_dir, args.kind)
     print(f"{len(written)} redirect pages for {connector}")
     return 0
 

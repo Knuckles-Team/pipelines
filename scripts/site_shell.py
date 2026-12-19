@@ -54,9 +54,9 @@ def find_project(shell: dict, slug: str) -> dict | None:
 
 
 def project_href(shell: dict, project: dict) -> str:
-    """The page of a project; the repository until its page is published."""
+    """The page of a project on the hub; the repository when it has none."""
     if project.get("pages", True):
-        return f"/{project['slug']}/"
+        return f"/projects/{project['slug']}/"
     return f"{shell['org_url']}/{project['slug']}"
 
 

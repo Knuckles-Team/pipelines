@@ -102,8 +102,6 @@ def test_every_connector_pages_deploy_uses_the_shared_theme() -> None:
     pages = workflow["jobs"]["publish-pages"]
     assert pages["uses"].endswith("pages_pipeline.yml@main")
     assert pages["with"]["shared_theme_enabled"] is True
-    pipeline = (ROOT / ".github/workflows/pages_pipeline.yml").read_text(encoding="utf-8")
-    assert "site_shell.py" in pipeline and "--tokens-only" in pipeline
 
 
 @pytest.mark.spec("PIPE-PAGES-R091")

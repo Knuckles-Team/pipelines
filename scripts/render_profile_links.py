@@ -1,7 +1,7 @@
 """Render the organization profile's component links (PIPE-PAGES-R014.5).
 
 The organization site workflow runs this against ``profile/README.md`` of the hub repository. It writes one
-level-1 link per entry of ``ecosystem_components()`` between the ``profile-links`` marker comments and keeps
+level-1 link per entry of the shared list of repositories between the ``profile-links`` marker comments and keeps
 no second component list. A component without a level-1 URL, or a profile without the marker block, is
 refused: nothing is written and the exit status is 1.
 """
@@ -14,7 +14,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from spec_dashboard_drilldown import REPOS, anchor_for, ecosystem_components
+from skill_graph.model import REPOS
+
+SITE = "https://knuckles-team.github.io"
 
 BEGIN, END = "<!-- profile-links:begin -->", "<!-- profile-links:end -->"
 BLOCK = re.compile(re.escape(BEGIN) + r".*?" + re.escape(END), re.S)
@@ -31,8 +33,8 @@ class ProfileLinkError(ValueError):
 def component_links() -> str:
     """One level-1 link per ecosystem component, in the shared list's order."""
     links = []
-    for slug in ecosystem_components():
-        url = anchor_for("repository", slug, slug)
+    for slug in list(REPOS):
+        url = f"{SITE}/projects/{slug}/"
         name = REPOS[slug][2]
         if not name or not url.startswith("https://"):
             raise ProfileLinkError("component-link-unresolved", f"component {slug!r} has no level-1 URL")

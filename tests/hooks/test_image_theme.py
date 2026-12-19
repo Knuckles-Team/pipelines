@@ -140,8 +140,6 @@ def test_image_theme_wiring(tmp_path: Path) -> None:
     root = Path(__file__).resolve().parents[2]
     assert GATES["image-theme"] == "pipelines_hooks.docs.image_theme"
     assert "entry: pipelines-hook image-theme" in (root / ".pre-commit-hooks.yaml").read_text()
-    workflow = (root / ".github/workflows/pages_pipeline.yml").read_text()
-    assert workflow.index("docs.image_theme") < workflow.index("Upload artifact")
     repo = build(tmp_path)
     assert repo.run("image-theme") == 0
     chrome()  # skips the served proof on a host without a browser

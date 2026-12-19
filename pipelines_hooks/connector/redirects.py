@@ -1,9 +1,10 @@
-"""A hub connector publishes redirects only (PIPE-PAGES-R120).
+"""Every repository's own Pages site publishes redirects only (PIPE-PAGES-R120, PIPE-PAGES-R123).
 
-The connector page in the front site renders the connector's documentation, so the connector's own Pages site holds
-one small page for each address the old site served. Each page forwards to the matching section of the hub page.
+The page of a connector or a project in the front site renders its documentation, so the repository's own Pages site
+holds one small page for each address the old site served. Each page forwards to the matching section of the hub
+page. The delivery pages and the explorer address forward to the repository's view in Canopy.
 ``scripts/connector_pages_redirects.py`` is the command. Standard library only. The standard is
-``reference/connector-pages.md``.
+``reference/project-pages.md``.
 """
 
 from __future__ import annotations
@@ -33,15 +34,23 @@ def old_address(relative: str) -> str:
     return "/".join(parts) + "/" if parts else ""
 
 
-def target(connector: str, relative: str | None) -> str:
+def target(connector: str, relative: str | None, kind: str = "connectors") -> str:
     """The hub address a page forwards to."""
-    base = f"/connectors/{connector}/"
+    base = f"/{kind}/{connector}/"
     return base if relative is None else f"{base}#doc-{doc_slug(relative)}"
+
+
+def content_dir(repo: Path, docs_dir: str = "docs") -> str:
+    """The folder that holds the documentation: the one named, else ``docs``, else ``pages``."""
+    for name in dict.fromkeys([docs_dir, "docs", "pages"]):
+        if (repo / name).is_dir():
+            return name
+    return docs_dir
 
 
 def pages(repo: Path, docs_dir: str = "docs") -> list[str]:
     """The documentation pages of a repository as paths relative to its content directory, in a stable order."""
-    root = repo / docs_dir
+    root = repo / content_dir(repo, docs_dir)
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.md")) if root.is_dir() else []
 
 
@@ -51,24 +60,38 @@ def render(destination: str) -> str:
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f'<meta http-equiv="refresh" content="0; url={url}"><link rel="canonical" href="{url}">'
-        '<meta name="robots" content="noindex"><title>Moved to the connector page</title></head>'
-        f'<body><p>This page moved to <a href="{url}">the connector page</a>.</p>'
+        '<meta name="robots" content="noindex"><title>Moved to the ecosystem site</title></head>'
+        f'<body><p>This page moved to <a href="{url}">the ecosystem site</a>.</p>'
         f'<script>location.replace({url!r}+location.hash)</script></body></html>\n'
     )
 
 
-def write(repo: Path, out: Path, connector: str, docs_dir: str = "docs") -> list[str]:
-    """Write one redirect for every old address and a 404 page that forwards to the hub page; return the addresses."""
+def canopy(repo: str) -> str:
+    """The repository's view in Canopy, where its delivery and open work are read now."""
+    return f"/architecture/#repo={repo}"
+
+
+def write(
+    repo: Path, out: Path, connector: str, docs_dir: str = "docs", kind: str = "connectors"
+) -> list[str]:
+    """Write one redirect for every old address and a 404 page that forwards to the hub page; return the addresses.
+
+    The delivery pages (``/spec-delivery/``) and the explorer copy (``/architecture/``) forward to Canopy.
+    """
     written = []
     for relative in pages(repo, docs_dir):
         address = old_address(relative)
         folder = out / address if address else out
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(render(target(connector, relative)), encoding="utf-8")
+        (folder / "index.html").write_text(render(target(connector, relative, kind)), encoding="utf-8")
         written.append(address or "/")
     if "/" not in written:
         out.mkdir(parents=True, exist_ok=True)
-        (out / "index.html").write_text(render(target(connector, None)), encoding="utf-8")
+        (out / "index.html").write_text(render(target(connector, None, kind)), encoding="utf-8")
         written.append("/")
-    (out / "404.html").write_text(render(target(connector, None)), encoding="utf-8")
+    for address in ("spec-delivery/", "architecture/"):
+        (out / address).mkdir(parents=True, exist_ok=True)
+        (out / address / "index.html").write_text(render(canopy(connector)), encoding="utf-8")
+        written.append(address)
+    (out / "404.html").write_text(render(target(connector, None, kind)), encoding="utf-8")
     return written

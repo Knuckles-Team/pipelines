@@ -269,7 +269,7 @@ def readiness_summary(root: Path, dirs: list[Path], found: list[str]) -> str:
 
 
 def readiness_debt(root: Path) -> dict:
-    """The readiness debt of every spec directory, for the delivery dashboard (PIPE-READINESS-R005)."""
+    """The readiness debt of every spec directory, for the readiness gate (PIPE-READINESS-R004)."""
     specs = {}
     for d in _spec_dirs(root):
         found = readiness.check_readiness(d)

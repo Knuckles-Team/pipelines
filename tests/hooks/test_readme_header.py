@@ -139,11 +139,6 @@ def test_readme_header_wiring(tmp_path: Path) -> None:
         and "data-nav" in partial
         and "header.mark.alt" in partial
     )
-    workflow = (root / ".github/workflows/pages_pipeline.yml").read_text()
-    assert (
-        workflow.index("docs.readme_header") < workflow.index("Upload artifact")
-        and "scripts/skill_graph/model.py" in workflow
-    )
     repo = build(tmp_path)
     assert run_gate("readme-header", ["--root", str(repo.root)]) == 0 == repo.run("readme-header")
     provider = build(tmp_path / "p", "https://github.com/Knuckles-Team/pipelines")

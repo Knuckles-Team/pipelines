@@ -243,7 +243,7 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
 .panel .ph{background:transparent;border-bottom:1px solid var(--glass-reading-edge);padding:16px}
 .panel h2{font-weight:600;letter-spacing:-.025em}
 .btn,.chip,.kids button,.links button{background:var(--glass-control);border-color:transparent;box-shadow:none;border-radius:12px;min-height:44px;transition:background-color 110ms ease,transform 160ms cubic-bezier(.34,1.56,.64,1)}
-.zoom .btn{width:44px;border-radius:14px}
+.zoom .btn{width:44px;flex:none;min-height:44px;border-radius:14px}
 .btn:hover:not(:disabled),.chip:hover,.kids button:hover,.links button:hover{background:var(--button-hover);border-color:transparent}
 .btn:active:not(:disabled),.chip:active,.kids button:active,.links button:active{background:var(--glass-active);transform:scale(.97);transition-duration:60ms}
 .toolbar .btn[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg);border-color:transparent}
@@ -327,7 +327,7 @@ details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:n
 .tools-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;gap:8px;min-width:15rem;max-width:min(24rem,88vw);max-height:70vh;overflow:auto;padding:10px;border-radius:14px}
 .tools-menu{background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow)}
 .tools-zoom{display:flex;gap:6px}.tools-pop .legend,.tools-pop .edgelegend,.tools-pop .modelegend{display:flex;flex-wrap:wrap;gap:4px 12px}
-@media (max-width:760px){.toolbar{overflow-x:auto}.toolbar .crumbs{display:none}.toolbar .search{flex:1 1 120px}.toolbar #back,.toolbar #up{padding:4px 8px}details.tools>summary{min-height:44px}}
+@media (max-width:760px){.toolbar{overflow-x:auto}.toolbar .crumbs{display:none}.toolbar .search{flex:1 0 160px;min-width:160px}.toolbar #back,.toolbar #up{padding:4px 8px}details.tools>summary{min-height:44px}.tools-pop .btn,.tools-pop .chip,.tools-pop select.sel,.tools-pop button,.tools-pop summary{min-height:44px}.tools-zoom .btn{min-width:44px}}
 </style>
 <style>/*__SHELL_CSS__*/</style>
 
