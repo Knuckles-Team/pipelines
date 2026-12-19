@@ -708,7 +708,8 @@ def test_search_index_covers_every_row_and_maps_it_to_a_node(monkeypatch, tmp_pa
         assert index["nodes"][node_idx][0] == holders[rid]
         assert index["repos"][repo_idx] and index["fams"][fam_idx] and index["st"][status_idx]
     assert len(index["nodes"]) == payload["meta"]["nodes"]
-    assert all(n[1] and n[2] for n in index["nodes"])
+    # a declared part carries no filler description (PIPE-PAGES-R106); every node has a label
+    assert all(n[1] for n in index["nodes"])
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.1")

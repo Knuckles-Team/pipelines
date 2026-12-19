@@ -444,6 +444,8 @@ This test is planned; this documentation change does not implement it.
 - `PIPE-PAGES-R109`: `tests/test_canopy_data.py::test_a_published_weekly_digest_is_never_replaced` observes that canopy can replay how the specification grew.
 - `PIPE-PAGES-R110`: `tests/test_canopy_declutter.py::test_the_phone_opens_on_the_outline_and_stays_under_six_screens` observes that canopy opens on an outline on a phone and stays short.
 - `PIPE-PAGES-R111`: `tests/test_canopy_data.py::test_the_numbers_document_defines_connectors_once_and_the_fleet_label_agrees` observes that one document holds the numbers that every page prints.
+- `PIPE-PAGES-R112`: `tests/test_canopy_data.py::test_a_failed_clone_is_retried_once_and_then_named` observes that one failed clone is retried and a second failure is named.
+- `PIPE-PAGES-R113`: `tests/test_canopy_data.py::test_a_family_is_split_once_for_all_its_row_drawers` observes that the documents of a family are split once for all its rows.
 
 ## Failure modes
 
@@ -501,3 +503,5 @@ This test is planned; this documentation change does not implement it.
 | `PIPE-PAGES-R109` | n/a: a build that cannot read its inputs reports a named finding and publishes nothing | n/a: the build reads public data only | n/a: one build per run | n/a: a failed build leaves the last published page | n/a: a rebuild from the same inputs gives the same bytes | n/a: bounded by the build step | n/a: public data only | n/a: the next build rewrites the output |
 | `PIPE-PAGES-R110` | n/a: a build that cannot read its inputs reports a named finding and publishes nothing | n/a: the build reads public data only | n/a: one build per run | n/a: a failed build leaves the last published page | n/a: a rebuild from the same inputs gives the same bytes | n/a: bounded by the build step | n/a: public data only | n/a: the next build rewrites the output |
 | `PIPE-PAGES-R111` | n/a: a build that cannot read its inputs reports a named finding and publishes nothing | n/a: the build reads public data only | n/a: one build per run | n/a: a failed build leaves the last published page | n/a: a rebuild from the same inputs gives the same bytes | n/a: bounded by the build step | n/a: public data only | n/a: the next build rewrites the output |
+| `PIPE-PAGES-R112` | n/a: the clone address is built from the registry | n/a: a missing git is a failure that names the repository | n/a: each repository has its own clone | n/a: the other repositories keep their snapshots | n/a: one retry, then the failure is recorded | n/a: bounded by the clone timeout | n/a: public repositories only | n/a: the next build reclones |
+| `PIPE-PAGES-R113` | n/a: the documents are text the build already read | n/a: a missing document gives no excerpt | n/a: one family at a time | n/a: a failed row fails the family whole | n/a: the split is deterministic | n/a: bounded by the document size | n/a: public text only | n/a: the next build resplits |

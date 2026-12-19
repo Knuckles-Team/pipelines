@@ -212,7 +212,14 @@ def _github_synthetic_merge(root: Path, base: str | None) -> str | None:
 
 def _load_commits(root: Path, base: str | None, boundaries: tuple[Boundary, ...] = ()) -> list[_Commit]:
     rev_range = f"{base}..HEAD" if base else "HEAD"
-    arguments = ["log", "--diff-merges=first-parent", f"--format={_LOG_FORMAT}", "--name-only", rev_range]
+    arguments = [
+        "log",
+        "--no-renames",
+        "--diff-merges=first-parent",
+        f"--format={_LOG_FORMAT}",
+        "--name-only",
+        rev_range,
+    ]
     # PRE_COMMIT_FROM_REF can be older than a freshly advanced origin/main. A
     # topic branch may merge that current main and inherit commits with Spec
     # trailers that are no longer part of the branch's unpublished changes.

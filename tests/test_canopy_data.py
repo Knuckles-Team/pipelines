@@ -220,3 +220,46 @@ def test_a_flow_naming_an_unknown_node_refuses_the_build_and_every_authored_flow
             assert len(step["text"].split(". ")[0].split()) <= 30
     with pytest.raises(SystemExit, match="FLOW_NODE_UNKNOWN"):
         build.validate_flows([{"id": "f", "title": "F", "steps": [{"node": "nowhere", "text": "x"}]}], known)
+
+
+@pytest.mark.spec("PIPE-PAGES-R112")
+def test_a_failed_clone_is_retried_once_and_then_named(monkeypatch) -> None:
+    import subprocess
+
+    from scripts.architecture_explorer import sources
+
+    calls = []
+
+    def flaky(url, sha):
+        calls.append(sha)
+        if len(calls) == 1:
+            raise subprocess.CalledProcessError(128, "git")
+        return {"specs/x/status.json": {}}
+
+    monkeypatch.setattr(sources, "generate_at", flaky)
+    reader = sources.GitHubReader("demo", None, "abc")
+    assert reader.statuses() == {"specs/x/status.json": {}} and len(calls) == 2
+
+    def broken(url, sha):
+        raise subprocess.CalledProcessError(128, "git")
+
+    monkeypatch.setattr(sources, "generate_at", broken)
+    monkeypatch.setattr(sources.GitHubReader, "head", lambda self: "abc")
+    monkeypatch.setattr(sources.GitHubReader, "files", lambda self: {"specs/x/requirements.md"})
+    monkeypatch.setattr(sources.GitHubReader, "read", lambda self, path: "| `X-R001` | row | Tests: none |")
+    snap = sources.snapshot({"name": "demo", "slug": "demo", "sha": "abc"}, "github", None, None)
+    assert snap.error.startswith("CalledProcessError")
+
+
+@pytest.mark.spec("PIPE-PAGES-R113")
+def test_a_family_is_split_once_for_all_its_row_drawers(monkeypatch) -> None:
+    from scripts.architecture_explorer import details
+
+    splits = []
+    real = details.re.split
+    monkeypatch.setattr(details.re, "split", lambda *a, **k: splits.append(1) or real(*a, **k))
+    docs = {"plan.md": "# Plan\n\nR001 here.\n\nR002 there.\n", "spec.md": "Spec text.\n"}
+    ctx = details.Ctx("demo", "fam")
+    for n in range(1, 40):
+        details.row_excerpts(docs, f"DEMO-R{n:03d}", ctx)
+    assert len(splits) <= 2
