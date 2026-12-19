@@ -160,6 +160,11 @@ def levels_for_layout(tree: Tree) -> list[dict]:
 
 
 def run_layout(levels: list[dict]) -> dict:
+    if not (HERE / "node_modules" / "elkjs").is_dir():
+        raise SystemExit(
+            "layout needs the explorer's node dependencies: run "
+            "`npm ci --prefix scripts/architecture_explorer --ignore-scripts` first (missing node_modules/elkjs)"
+        )
     proc = subprocess.run(
         ["node", str(HERE / "layout.mjs")],
         input=json.dumps({"levels": levels}),

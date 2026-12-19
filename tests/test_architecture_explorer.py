@@ -2961,3 +2961,10 @@ def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path:
             assert titles and titles[0] == ("Delivery Pipelines" if name == "pipelines" else name), (name, titles[:2])
     finally:
         server.shutdown()
+
+
+def test_layout_without_node_dependencies_names_the_setup_step(monkeypatch, tmp_path):
+    monkeypatch.setattr(explorer, "HERE", tmp_path)
+    with pytest.raises(SystemExit) as refusal:
+        explorer.run_layout([])
+    assert "npm ci --prefix scripts/architecture_explorer" in str(refusal.value)
