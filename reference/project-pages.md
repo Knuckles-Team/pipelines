@@ -1,10 +1,16 @@
-# Connector pages standard (connector-pages)
+# Project pages standard (project-pages)
 
-The connector page in the front site, `https://knuckles-team.github.io/connectors/<connector>/`, is the connector's documentation page. It renders the `docs/` tree and the README of the released tree, in the one ecosystem style, with in-page navigation. The connector's own Pages site holds redirects only. This standard fixes what the hub page renders, where the old addresses forward and what a connector repository may and may not carry. Rows: `PIPE-PAGES-R097` to `PIPE-PAGES-R104`, `PIPE-PAGES-R120` and `PIPE-PAGES-R121`.
+The connector page in the front site, `https://knuckles-team.github.io/connectors/<connector>/`, is the connector's documentation page. It renders the `docs/` tree and the README of the released tree, in the one ecosystem style, with in-page navigation. The connector's own Pages site holds redirects only. This standard fixes what the hub page renders, where the old addresses forward and what a connector repository may and may not carry. Rows: `PIPE-PAGES-R097` to `PIPE-PAGES-R104`, `PIPE-PAGES-R120`, `PIPE-PAGES-R121` and `PIPE-PAGES-R123`.
 
 ## The hub renders the documentation
 
 The front site build reads each connector's released tree and renders its `README.md` and every Markdown page under `docs/` on `/connectors/<id>/`, in the page order of `mkdocs.yml` `nav` when it has one and alphabetical order otherwise. Each page is a section with the id `doc-<slug>`. The slug is the page path without `.md` and without a trailing `index`, joined by hyphens: `index.md` is `home`, `usage/install.md` is `usage-install`. A contents list in the page, and a list of the headings of the section in view, give in-page navigation for long documentation. The build never reads the default branch: a connector with no release shows no documentation section.
+
+## Every repository, by default
+
+The shared Pages workflow (`pages_pipeline.yml`) builds redirects only, for every repository that calls it, with no caller input. The front site registry says where a repository lives: `/connectors/<id>/` for a connector and `/projects/<id>/` for a project. `scripts/front_site_kind.py` reads the registry and prints the group, and a repository in neither group stops the build with `REPOSITORY_NOT_LISTED`. A project page renders the README and the `docs/` or `pages/` tree of the release tag, then the newest tag, then the default branch. A project with nothing to render stops the front site build with `PROJECT_DOCS_MISSING`. The old inputs of the workflow are accepted so that a caller still validates, and they do nothing.
+
+Every repository's Pages site also forwards `/spec-delivery/` and `/architecture/` to `/architecture/#repo=<repository>`, the repository's view in Canopy. Pipelines generates no delivery pages. A repository that does not call the shared workflow (its own Pages workflow) is listed in the rollout notes and changes its own workflow.
 
 ## The repository Pages site is a redirect
 

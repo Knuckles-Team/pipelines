@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from scripts import connector_hub_assets, connector_page_record, connector_pages_config  # noqa: E402
 from scripts.site_links import check_tree  # noqa: E402
 
-REFERENCE = (ROOT / "reference/connector-pages.md").read_text(encoding="utf-8")
+REFERENCE = (ROOT / "reference/project-pages.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.spec("PIPE-PAGES-R097")

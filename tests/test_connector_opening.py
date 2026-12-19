@@ -110,8 +110,6 @@ def test_a_connector_without_texts_takes_the_given_name_and_loses_the_badges(tmp
 def test_the_connector_pipeline_turns_the_opening_on() -> None:
     text = (ROOT / ".github/workflows/connector_pipeline.yml").read_text(encoding="utf-8")
     assert "connector_opening_enabled: true" in text
-    pages = (ROOT / ".github/workflows/pages_pipeline.yml").read_text(encoding="utf-8")
-    assert "scripts/connector_opening.py" in pages and "Knuckles-Team/knuckles-team.github.io" in pages
 
 
 DESIGNED = "\n".join(

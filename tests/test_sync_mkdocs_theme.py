@@ -179,7 +179,7 @@ def test_shared_ecosystem_links_use_canonical_repository_urls() -> None:
     ):
         project = find_project(shell, new)
         assert project is not None and project["name"] == name
-        assert project_href(shell, project) == f"/{new}/"
+        assert project_href(shell, project) == f"/projects/{new}/"
         assert find_project(shell, old) is None
 
 

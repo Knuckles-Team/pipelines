@@ -4,7 +4,7 @@
     python scripts/connector_pages_check.py <repository> [--slug NAME] [--hub]
 
 One line per problem, ``CP00n <path>: <what>``, and exit 1 on any. The codes and the standard they enforce are
-in ``reference/connector-pages.md``; the logic is ``pipelines_hooks/connector/pages.py``, which the
+in ``reference/project-pages.md``; the logic is ``pipelines_hooks/connector/pages.py``, which the
 connector-standard member ``pages`` also runs. This command adds the two checks that need pipelines data: the
 shared stylesheet (CP006) and the explorer model (CP009). Standard library only.
 """

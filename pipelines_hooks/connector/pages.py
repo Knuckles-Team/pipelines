@@ -2,7 +2,7 @@
 
 ``scripts/connector_pages_check.py`` is the command; this module is the logic, so the connector-standard member
 (``pages``) and the Pages build run the same code. Standard library only. The standard is
-``reference/connector-pages.md``.
+``reference/project-pages.md``.
 """
 
 from __future__ import annotations

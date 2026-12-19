@@ -17,14 +17,6 @@ THEME = ROOT / "templates/mkdocs-theme"
 MAIN = (THEME / "overrides/main.html").read_text(encoding="utf-8")
 
 
-@pytest.mark.spec("PIPE-PAGES-R018.1")
-def test_flag_is_env_driven() -> None:
-    base = (THEME / "base.mkdocs.yml").read_text(encoding="utf-8")
-    assert "spec_delivery: !ENV [SPEC_DELIVERY_ENABLED, false]" in base
-    workflow = (ROOT / ".github/workflows/pages_pipeline.yml").read_text(encoding="utf-8")
-    assert "SPEC_DELIVERY_ENABLED: ${{ inputs.spec_dashboard_enabled }}" in workflow
-
-
 def _sx(**extra):
     """The shell the MkDocs hook computes for a site with the given extra settings."""
     import importlib.util
@@ -69,7 +61,7 @@ def test_site_urls_match_repos() -> None:
         slug = repository_slug(project["slug"])
         assert project["slug"] == slug
         href = project_href(shell, project)
-        assert href == (f"/{slug}/" if project.get("pages", True) else f"https://github.com/Knuckles-Team/{slug}")
+        assert href == (f"/projects/{slug}/" if project.get("pages", True) else f"https://github.com/Knuckles-Team/{slug}")
 
 
 @pytest.mark.spec("PIPE-PAGES-R018.5")

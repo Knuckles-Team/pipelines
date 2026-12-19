@@ -20,57 +20,7 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
       Mermaid source. Covers PIPE-PAGES-R002, PIPE-PAGES-R003, PIPE-PAGES-R004, PIPE-PAGES-R005,
       PIPE-PAGES-R006, PIPE-PAGES-R008, PIPE-PAGES-R009, PIPE-PAGES-R010.
 - [ ] T009 PIPE-PAGES-R012 The spec-delivery page must map specs to implementation references. It must replace the Concepts column.
-- [ ] T010 PIPE-PAGES-R012.1 The generator must read Code declarations and existing source citations from spec.md and plan.md.
-- [ ] T011 PIPE-PAGES-R012.2 Source declarations must survive status regeneration without adding hand-edited status fields.
-- [ ] T012 PIPE-PAGES-R012.3 Each implementation link must identify its source revision and path. External links must remain unverified.
-- [ ] T013 PIPE-PAGES-R012.4 The page must state Not mapped when a spec has no code references.
-- [ ] T014 PIPE-PAGES-R012.5 The spec table must distinguish implementation, test, and documentation links.
-- [ ] T015 PIPE-PAGES-R012.6 The caption must count specs without resolved implementation links.
-- [ ] T016 PIPE-PAGES-R012.7 The generator must reject unsafe links and paths outside the checkout. It must retain unresolved mappings.
-- [ ] T017 PIPE-PAGES-R013 The page must show declared dependencies within and across repositories. It must distinguish references and shared code.
-- [ ] T018 PIPE-PAGES-R013.1 Depends-on declarations must resolve local spec and requirement IDs through canonical spec ownership.
-- [ ] T019 PIPE-PAGES-R013.2 The generator must distinguish Depends-on, Extends, and References declarations. Mere mentions must not imply prerequisite order.
-- [ ] T020 PIPE-PAGES-R013.3 Repository and component groups must include orphan specs. Missing components must remain Unassigned.
-- [ ] T021 PIPE-PAGES-R013.4 The page must render package diagrams without browser scripts. Mermaid export must escape source labels.
-- [ ] T022 PIPE-PAGES-R013.5 Every relationship must retain its label, source declaration, target link, and evidence limit.
-- [ ] T023 PIPE-PAGES-R013.6 The relationship index must retain unresolved targets and specs without declared relationships.
-- [ ] T024 PIPE-PAGES-R013.7 Large diagrams must split into navigable groups without hiding any spec or relationship.
-- [ ] T025 PIPE-PAGES-R014 Three-level drill-down from the ecosystem view to the spec. Producer first; children below.
-- [ ] T026 PIPE-PAGES-R014.1 Add `ecosystem_components()` to `scripts/spec_dashboard_sources.py`.
-- [ ] T027 PIPE-PAGES-R014.2 Define the URL form in `scripts/spec_dashboard_sources.py`: level 1 `https://knuckles-team.github.io/<repo>/spec-delivery/`, level 2 `.../spec-delivery/#spec-<ID>`, level 3 row `.../spec-delivery/#req-<ID>`.
-- [ ] T028 PIPE-PAGES-R014.3 Emit the anchors in `spec_row` (`scripts/spec_dashboard_panels.py`): each spec section gets `id="spec-<ID>"` and lists its rows, state, code references, and bound tests; each row gets `id="req-<ID>"`..
-- [ ] T029 PIPE-PAGES-R014.4 Link each box in `relation_view` (`scripts/spec_dashboard_panels.py`) to `#spec-<ID>` of its own page, or to the other repository's page for a cross-repository node..
-- [x] T030 PIPE-PAGES-R014.5 Cross-repository row, owner `Knuckles-Team/.github`: link each component in `profile/README.md` to `ecosystem_components()` URLs at level 1.
-- [ ] T031 PIPE-PAGES-R014.6 Add `check_drilldown_links(readme, site_index)` to `scripts/spec_dashboard_sources.py`.
-- [ ] T032 PIPE-PAGES-R015 One generator for connectors and client repositories. Producer first; children below.
-- [ ] T033 PIPE-PAGES-R015.1 The reusable workflow `.github/workflows/pages_pipeline.yml` must run the R012 to R014 steps for every caller.
-- [ ] T034 PIPE-PAGES-R015.2 Overstory, Tuig, and Axil adopt it through the caller pattern in PIPE-CONNSPEC-R004.
-- [ ] T035 PIPE-PAGES-R015.3 Connectors must inherit code references and relationship views through the shared Pages generator when enabled.
 
-- [ ] T036 PIPE-PAGES-R016 Recheck historical R001/R003/R009 acceptance notes against current exact source and served-site evidence.
-- [ ] T037 PIPE-PAGES-R016 Validate R013.3 repository and component grouping with orphan specs.
-- [ ] T038 PIPE-PAGES-R016 **Spec-delivery page shows only the current spec state.** Rollup of the children below
-- [ ] T039 PIPE-PAGES-R016.1 Remove the `history` field and the `--history-limit` option from `create_snapshot` and `argument_parser` in `scripts/spec_dashboard.py`. The snapshot holds only records read from the current tree, so no ID absent from that tree enters it.
-- [ ] T040 PIPE-PAGES-R016.2 Remove `history_panels` and the history and per-commit panels from `scripts/spec_dashboard_render.py`, then delete `scripts/spec_dashboard_charts.py`, `scripts/spec_dashboard_history.py`, `scripts/spec_dashboard_history_metrics.py`, and `scripts/spec_dashboard_history_views.py` with their tests. No state-transition table, chart, metric or panel is rendered.
-- [ ] T041 PIPE-PAGES-R016.3 Render only records present in the current `specs/` tree. A requirement ID that was removed in an earlier commit appears nowhere in the HTML.
-- [ ] T042 PIPE-PAGES-R016.4 Remove the history scripts from the sparse checkout and the history option from the dashboard call in `.github/workflows/pages_pipeline.yml`. The Pages workflow does not invoke the history modules.
-- [ ] T043 PIPE-PAGES-R016.5 Do not render records whose state is `RETIRED`. `read_records` in `scripts/spec_dashboard_sources.py` drops them.
-- [ ] T044 PIPE-PAGES-R017 **Three states only.** Rollup of the children below. A requirement row and a spec have one state field with the values `SPECIFIED`, `LANDED` and `VERIFIED`.
-- [ ] T045 PIPE-PAGES-R017.1 The state legend lists exactly three states, `SPECIFIED`, `LANDED` and `VERIFIED`, each with a one-line definition, in `definitions_panel` in `scripts/spec_dashboard_panels.py`.
-- [ ] T046 PIPE-PAGES-R017.2 Every record row shows one state cell. The page has no acceptance column, no release column and no second state label.
-- [ ] T047 PIPE-PAGES-R017.3 A `delivery_state` outside the three states, after `RETIRED` is filtered, renders as `INVALID` and counts in one visible invalid-state number.
-- [ ] T048 PIPE-PAGES-R018 **Spec delivery is a native menu entry on every documentation site.** Rollup of the children below
-- [ ] T049 PIPE-PAGES-R018.1 Add the `spec_delivery` flag to `extra:` in `templates/mkdocs-theme/base.mkdocs.yml` as `!ENV [SPEC_DELIVERY_ENABLED, false]`. Set the variable from `inputs.spec_dashboard_enabled` on the Build Docs step of `.github/workflows/pages_pipeline.yml`.
-- [ ] T050 PIPE-PAGES-R018.2 Render a `Spec delivery` link in `templates/mkdocs-theme/overrides/main.html`. The link must use `base_url` and `/spec-delivery/`, and the block must render only when the flag is set.
-- [ ] T051 PIPE-PAGES-R018.3 List the `spec-delivery/` page of each repository in a native `<details>` list inside the same navigation landmark. The list must iterate `extra.ecosystem.sites` and must hold no second repository list.
-- [ ] T052 PIPE-PAGES-R018.4 Keep every `extra.ecosystem.sites` URL in `templates/mkdocs-theme/base.mkdocs.yml` equal to its `REPOS` entry in `scripts/skill_graph/model.py`.
-- [ ] T053 PIPE-PAGES-R018.5 Style the entry in a `<style>` element inside the block in `templates/mkdocs-theme/overrides/main.html` with a visible focus outline. The override is served from the theme checkout through `custom_dir`, so the theme sync check needs no consumer change.
-- [ ] T054 PIPE-PAGES-R019 **The spec-delivery page carries the documentation site's navigation.** Rollup of the children below. Readers must move between the documentation and the page without the browser's address bar.
-- [ ] T055 PIPE-PAGES-R019.1 Add `site_nav(repository)` to `scripts/spec_dashboard_nav.py`. It renders `<nav aria-label="Site">` with the repository name and a `Documentation` link, both to `../`.
-- [ ] T056 PIPE-PAGES-R019.2 Mark the current page in `site_nav` with `aria-current="page"` on the `Spec delivery` entry.
-- [ ] T057 PIPE-PAGES-R019.3 List every repository in `site_nav` from `ecosystem_components()` in `scripts/spec_dashboard_drilldown.py`. Link each to its level-1 URL and mark the current repository. Define no second list.
-- [ ] T058 PIPE-PAGES-R019.4 Add `skip_link()` to `scripts/spec_dashboard_nav.py` and wrap the sheet in `<main id="main">` in `render` in `scripts/spec_dashboard_render.py`. Style the bar with the existing tokens in `scripts/spec_dashboard_style.py`.
-- [ ] T059 PIPE-PAGES-R019.5 Add `scripts/spec_dashboard_nav.py` to the sparse checkout in `.github/workflows/pages_pipeline.yml`. The page must keep every existing panel.
 - [ ] T060 PIPE-PAGES-R020 **Documentation claims must match the repository.** Rollup of the children below. The public-surface gate resolves each documented path, command, gate name and count against the tree.
 - [ ] T061 PIPE-PAGES-R020.1 **Model.** Add frozen dataclass `DocClaim` (file, line, kind, text) to `pipelines_hooks/docs/claims.py`. The `kind` field takes one of `path`, `command`, `gate`, `count`, `diagram-node`.
 - [ ] T062 PIPE-PAGES-R020.2 **Behavior.** Add `claim_findings(root, claims)` to `pipelines_hooks/docs/claims.py`. Each kind has one named resolver in `RESOLVERS`: a path must exist, a gate must be in `GATES`, a count must equal the measured count, a diagram node must match a registry name. Each resolver is a replaceable default.
@@ -207,7 +157,6 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T193 PIPE-PAGES-R020.77 Evidence. Implement this contract and bind `test_spec_artifacts_evidence` in `tests/hooks/test_spec_artifacts.py`.
 - [ ] T194 PIPE-PAGES-R020.78 Hot-path proof. Implement this contract and bind `test_spec_artifacts_cli` in `tests/hooks/test_spec_artifacts.py`.
 - [x] T195 PIPE-PAGES-R012.8 Model. Implement this contract and bind `test_spec_bundle_compatibility_model` in `tests/hooks/test_spec_bundle_compatibility.py`.
-- [x] T196 PIPE-PAGES-R012.9 Behavior. Implement this contract and bind `test_spec_bundle_compatibility_behavior` in `tests/hooks/test_spec_bundle_compatibility.py`.
 - [x] T197 PIPE-PAGES-R012.10 Wiring. Implement this contract and bind `test_spec_bundle_compatibility_wiring` in `tests/hooks/test_spec_bundle_compatibility.py`.
 - [x] T198 PIPE-PAGES-R012.11 Refusal. Implement this contract and bind `test_spec_bundle_compatibility_refusal` in `tests/hooks/test_spec_bundle_compatibility.py`.
 - [x] T199 PIPE-PAGES-R012.12 Evidence. Implement this contract and bind `test_spec_bundle_compatibility_evidence` in `tests/hooks/test_spec_bundle_compatibility.py`.
@@ -373,7 +322,6 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T455 PIPE-PAGES-R058.5 Evidence. The drawer of PIPE-PAGES-R053 lists each open question with its document, line and a link. Bound to tests/test_canopy_research.py::test_drawer_and_export_list_the_questions_with_document_and_line.
 - [ ] T456 PIPE-PAGES-R058.6 Hot-path proof. Use entry point `build.py` `main` on a fixture whose `research.md` holds two open items. Bound to tests/test_canopy_research.py::test_research_badge_and_drawer_list_in_a_browser.
 - [ ] T477 PIPE-PAGES-R059 A re-run Pages deploy uses its own artifact.
-- [ ] T457 PIPE-PAGES-R009 Accessible component package diagrams. Bind the existing implementation to its verification.
 - [ ] T458 PIPE-PAGES-R045 The architecture page shows releases and their scoped specs. Bind the existing implementation to its verification.
 - [ ] T459 PIPE-PAGES-R049 Canopy uses one frosted-glass material on every surface. Bind the existing implementation to its verification.
 - [ ] T460 PIPE-PAGES-R025.1 Model. Bind the existing implementation to its verification.
@@ -435,11 +383,8 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T517 PIPE-PAGES-R071.4 Wire the digest check into the release procedure in `reference/video-hosting.md`; the CLI prints the digest and exits non-zero on a refusal.
 - [ ] T518 PIPE-PAGES-R071.5 Add the CLI pass and refusal tests to `tests/test_video_hosting.py`.
 - [ ] T519 [US1] PIPE-PAGES-R072.1 Add the pinned token resolver module and its lock, with the dark-block re-expression.
-- [ ] T520 [US1] PIPE-PAGES-R072.2 Render the spec-delivery dashboard from the shared theme: emitted token block, variable-only stylesheet, card tables, fluid width and touch targets.
 - [ ] T521 [US1] PIPE-PAGES-R072.3 Render Canopy from the shared theme: emitted token block plus the derived concrete palette, and a template free of colour literals.
-- [ ] T522 [US1] PIPE-PAGES-R072.4 Extend the Pages workflow sparse checkout with the resolver and its lock.
 - [ ] T523 [US1] PIPE-PAGES-R072.5 Refuse an unpinned or tampered package in the resolver, with the bound refusal tests.
-- [ ] T524 [US1] PIPE-PAGES-R072.6 Bind the browser render proofs for the dashboard and Canopy at every viewport.
 - [ ] T525 [US1] PIPE-PAGES-R073 Add `pipelines_hooks/hygiene/page_reader.py` (planned) and the `page-reader` hook id wired into the Pages publish workflow as the org-wide pre-publish gate: every page declares its reader, opens with its plain-language purpose and carries its ontology-generated glossary, else the publish refuses; the bound tests prove the refusal and the clean run.
 - [ ] T519 PIPE-PAGES-R071.6 State the central source in `reference/video-hosting.md`.
 - [ ] T520 PIPE-PAGES-R071.7 State the gates and the reviewer rule in `reference/video-hosting.md`.
@@ -477,3 +422,5 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T560 [US1] PIPE-PAGES-R120 A hub connector publishes redirects only: build it, bind the tests named on the row and run them.
 - [ ] T561 [US1] PIPE-PAGES-R121 A hub connector repository is checked for what the hub renders: build it, bind the tests named on the row and run them.
 - [ ] T562 [US1] PIPE-PAGES-R122 The standalone Canopy page draws from the design language v2 palette: build it, bind the tests named on the row and run them.
+
+- [ ] T563 [US1] PIPE-PAGES-R123 Every repository's own Pages site publishes redirects only: build it, bind the tests named on the row and run them.

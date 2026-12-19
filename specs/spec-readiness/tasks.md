@@ -16,7 +16,6 @@
 - [ ] T014 PIPE-READINESS-R003 Implement and bind `test_skeleton_has_every_section`.
 - [ ] T015 PIPE-READINESS-R001.13 Implement and bind `test_row_citing_missing_research_item_fails`.
 - [ ] T016 PIPE-READINESS-R004 Implement and bind `test_summary_prints_debt`.
-- [ ] T017 PIPE-READINESS-R005 Implement and bind `test_debt_report_feeds_the_dashboard`.
 - [ ] T018 PIPE-READINESS-R006.1 Implement `spec new` and bind `test_a_filled_new_family_passes_the_spec_gates`.
 - [ ] T019 PIPE-READINESS-R006.2 Implement `spec add-row` and bind `test_added_rows_keep_the_rollup_and_pass_the_spec_gates`.
 - [ ] T020 PIPE-READINESS-R006.3 Implement the fix table and bind `test_each_refusal_names_its_fix_the_command_and_the_section`.
