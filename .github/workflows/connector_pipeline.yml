@@ -367,7 +367,7 @@ jobs:
   publish-pages:
     name: publish-pages
     needs: [release-gate, auto-tag]
-    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && inputs.pages-enabled) || (!cancelled() && needs.auto-tag.result == 'success' && needs.auto-tag.outputs.tag != '' && inputs.pages-enabled)
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && inputs.pages-enabled) || (!cancelled() && needs.auto-tag.result == 'success' && needs.auto-tag.outputs.tag != '' && inputs.pages-enabled) || (!cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pages-enabled)
     permissions:
       contents: read
       pages: write
