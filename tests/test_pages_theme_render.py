@@ -133,10 +133,7 @@ def _chrome() -> str | None:
 
 _CHROME = _chrome()
 
-_NEEDS_LAYOUT = pytest.mark.skipif(
-    shutil.which("node") is None or not (ROOT / "scripts/architecture_explorer/node_modules/elkjs").exists(),
-    reason="layout engine not installed",
-)
+_NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 
 
 def _dashboard_page(directory: Path, monkeypatch) -> Path:

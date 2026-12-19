@@ -108,6 +108,14 @@ repos:
     pass_filenames: false
     always_run: true
     stages: [pre-push, manual]
+  # --- explorer-node-deps ----------------------------------------------------
+  - id: explorer-node-deps
+    name: Explorer node dependencies - the layout engine the render tests need
+    entry: npm ci --prefix scripts/architecture_explorer --ignore-scripts
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [pre-push]
   # --- tests-fast ------------------------------------------------------------
   - id: tests-fast
     name: Fast tests - only the tests the pushed diff affects (120 s cap)

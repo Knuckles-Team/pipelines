@@ -365,9 +365,7 @@ def test_shipped_model_covers_every_registered_connector() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-@pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+@pytest.mark.usefixtures("layout_engine")
 def test_page_builds_offline_with_both_variants(monkeypatch, tmp_path: Path) -> None:
     rows = [_row("MEDULLA-SCM-R001", "Content-addressed blob store", family="source-changesets", repo="medulla")]
 
@@ -417,9 +415,7 @@ def _ids(node: dict) -> set[str]:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
-@pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+@pytest.mark.usefixtures("layout_engine")
 def test_a_deleted_row_disappears_from_the_generated_tree(monkeypatch) -> None:
     keep = _row("MEDULLA-SCM-R001", "Content-addressed blob store", family="source-changesets", repo="medulla")
     gone = _row("MEDULLA-SCM-R002", "Changeset replay", family="source-changesets", repo="medulla")
@@ -592,9 +588,7 @@ def test_agent_contract_rows_land_on_the_connector_delivery_standard() -> None:
 
 # ---------------------------------------------------------------- capability search (PIPE-PAGES-R042.1 to R042.4)
 
-_NEEDS_LAYOUT = pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists(), reason="layout engine not installed"
-)
+_NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 _SEARCH_ROWS = {
     "scion-sdk": [
         {
@@ -2967,4 +2961,16 @@ def test_layout_without_node_dependencies_names_the_setup_step(monkeypatch, tmp_
     monkeypatch.setattr(explorer, "HERE", tmp_path)
     with pytest.raises(SystemExit) as refusal:
         explorer.run_layout([])
+    assert "npm ci --prefix scripts/architecture_explorer" in str(refusal.value)
+
+
+def test_a_missing_layout_engine_fails_with_the_setup_step_instead_of_skipping(monkeypatch) -> None:
+    from _pytest.outcomes import Failed
+
+    from tests import conftest
+
+    check = conftest.layout_engine._get_wrapped_function()
+    monkeypatch.setattr(conftest.shutil, "which", lambda name: None)
+    with pytest.raises(Failed) as refusal:
+        check()
     assert "npm ci --prefix scripts/architecture_explorer" in str(refusal.value)
