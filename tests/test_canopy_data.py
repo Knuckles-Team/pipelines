@@ -230,7 +230,7 @@ def test_a_failed_clone_is_retried_once_and_then_named(monkeypatch) -> None:
 
     calls = []
 
-    def flaky(url, sha):
+    def flaky(url, sha, reference=None):
         calls.append(sha)
         if len(calls) == 1:
             raise subprocess.CalledProcessError(128, "git")
@@ -240,9 +240,21 @@ def test_a_failed_clone_is_retried_once_and_then_named(monkeypatch) -> None:
     reader = sources.GitHubReader("demo", None, "abc")
     assert reader.statuses() == {"specs/x/status.json": {}} and len(calls) == 2
 
-    def broken(url, sha):
+    def broken(url, sha, reference=None):
         raise subprocess.CalledProcessError(128, "git")
 
+    calls.clear()
+
+    def stalled(url, sha, reference=None):
+        calls.append(sha)
+        if len(calls) == 1:
+            from pipelines_hooks.core.errors import CannotRun
+
+            raise CannotRun("git show timed out")
+        return {"specs/x/status.json": {}}
+
+    monkeypatch.setattr(sources, "generate_at", stalled)
+    assert reader.statuses() == {"specs/x/status.json": {}} and len(calls) == 2
     monkeypatch.setattr(sources, "generate_at", broken)
     monkeypatch.setattr(sources.GitHubReader, "head", lambda self: "abc")
     monkeypatch.setattr(sources.GitHubReader, "files", lambda self: {"specs/x/requirements.md"})
@@ -263,3 +275,15 @@ def test_a_family_is_split_once_for_all_its_row_drawers(monkeypatch) -> None:
     for n in range(1, 40):
         details.row_excerpts(docs, f"DEMO-R{n:03d}", ctx)
     assert len(splits) <= 2
+
+
+@pytest.mark.spec("PIPE-PAGES-R112")
+def test_a_local_checkout_lends_its_objects_to_the_clone(tmp_path, monkeypatch) -> None:
+    from scripts.architecture_explorer import sources
+
+    (tmp_path / "group" / "demo" / ".git").mkdir(parents=True)
+    monkeypatch.setenv("CANOPY_REFERENCE_ROOT", str(tmp_path))
+    assert sources.local_reference("demo") == str(tmp_path / "group" / "demo")
+    assert sources.local_reference("absent") is None
+    monkeypatch.delenv("CANOPY_REFERENCE_ROOT")
+    assert sources.local_reference("demo") is None
