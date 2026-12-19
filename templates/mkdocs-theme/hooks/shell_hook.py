@@ -8,6 +8,7 @@ The templates replace the ``__ASSETS__`` token with the page-relative shell asse
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 _RENDERER = Path(__file__).resolve().parents[3] / "scripts" / "site_shell.py"
@@ -42,6 +43,14 @@ def on_config(config):
     node = (extra.get("architecture_nodes") or {}).get(current or "")
     if _on(extra.get("architecture_explorer")) and node:
         links.append(("This project in Canopy", f"/architecture/#node={node}"))
+    record_path = extra.get("connector_record")
+    if record_path:
+        record = json.loads(Path(record_path).read_text(encoding="utf-8"))
+        extra["cx"] = {
+            "bar": shell_lib.connector_bar_html(record),
+            "major": int(extra.get("hub_major", 1)),
+            "title": f"{record['name']} | {record['category']['title']} | {shell['origin_name']}",
+        }
     extra["sx"] = {
         "brand": shell_lib.brand_html(shell, ASSET_BASE),
         "project": shell_lib.project_html(shell, current if project else None, ASSET_BASE, name=name, href=site_url),

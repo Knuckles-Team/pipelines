@@ -465,3 +465,11 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T548 [US1] PIPE-PAGES-R111 One document holds the numbers that every page prints.: build it, bind the tests named on the row and run them.
 - [ ] T549 [US1] PIPE-PAGES-R112 One failed clone does not end the build, and it is never hidden: build it, bind the tests named on the row and run them.
 - [ ] T550 [US1] PIPE-PAGES-R113 A family's documents are split once, not once per row: build it, bind the tests named on the row and run them.
+- [ ] T537 [US1] PIPE-PAGES-R097 The connector pages standard is one reference document: build it, bind the tests named on the row and run them.
+- [ ] T538 [US1] PIPE-PAGES-R098 A connector site builds from its manifest keys only: build it, bind the tests named on the row and run them.
+- [ ] T539 [US1] PIPE-PAGES-R099 A connector page links the hub design assets twice, and a design change reaches it without a release: build it, bind the tests named on the row and run them.
+- [ ] T540 [US1] PIPE-PAGES-R100 A connector page shows the name it was given: build it, bind the tests named on the row and run them.
+- [ ] T541 [US1] PIPE-PAGES-R101 Every connector page carries one connector bar that leads back: build it, bind the tests named on the row and run them.
+- [ ] T542 [US1] PIPE-PAGES-R102 A connector repository is checked against the standard before it merges: build it, bind the tests named on the row and run them.
+- [ ] T543 [US1] PIPE-PAGES-R103 The built connector tree and the live fleet are both checked: build it, bind the tests named on the row and run them.
+- [ ] T544 [US1] PIPE-PAGES-R104 The transitional `legacy` mode ends when the last connector flips: build it, bind the test named on the row and run it. When the cutover command exits 0, remove `legacy`, the `pages` key and the `connector_standard_enabled` input in one change.
