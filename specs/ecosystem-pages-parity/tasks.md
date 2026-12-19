@@ -473,3 +473,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T542 [US1] PIPE-PAGES-R102 A connector repository is checked against the standard before it merges: build it, bind the tests named on the row and run them.
 - [ ] T543 [US1] PIPE-PAGES-R103 The built connector tree and the live fleet are both checked: build it, bind the tests named on the row and run them.
 - [ ] T544 [US1] PIPE-PAGES-R104 The transitional `legacy` mode ends when the last connector flips: build it, bind the test named on the row and run it. When the cutover command exits 0, remove `legacy`, the `pages` key and the `connector_standard_enabled` input in one change.
+- [ ] T551 [US1] PIPE-PAGES-R114 The Canopy build reuses a persistent mirror of each repository: build it, bind the tests named on the row and run them.
