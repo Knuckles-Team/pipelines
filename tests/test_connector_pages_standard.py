@@ -50,10 +50,10 @@ def test_the_connector_pipeline_member_runs_only_for_a_connector_that_declares_t
     from pipelines_hooks.connector import declaration, standard
 
     (tmp_path / "pyproject.toml").write_text(
-        '[project]\nname = "demo-mcp"\n[tool.pipelines.connector]\npages = "standard"\n', encoding="utf-8"
+        '[project]\nname = "demo-mcp"\n[tool.pipelines.connector]\npages = "hub"\n', encoding="utf-8"
     )
-    pyproject = {"tool": {"pipelines": {"connector": {"pages": "standard"}}}}
-    assert declaration.read(pyproject, tmp_path).pages == "standard"
+    pyproject = {"tool": {"pipelines": {"connector": {"pages": "hub"}}}}
+    assert declaration.read(pyproject, tmp_path).pages == "hub"
     assert declaration.read({}, tmp_path).pages == "legacy"
     assert declaration.read({"tool": {"pipelines": {"connector": {"pages": "x"}}}}, tmp_path).errors
     assert "pages" in standard.MEMBERS

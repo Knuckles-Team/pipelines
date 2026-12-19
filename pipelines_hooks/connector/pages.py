@@ -161,8 +161,14 @@ def cp005(repo: Path, docs_dir: str) -> list[str]:
     return out
 
 
-def cp006(repo: Path, docs_dir: str, shared_css: Path | None) -> list[str]:
+def cp006(repo: Path, docs_dir: str, shared_css: Path | None, hub: bool = False) -> list[str]:
     out = []
+    if hub:
+        docs = repo / docs_dir
+        return [
+            f"CP006 {sheet.relative_to(repo).as_posix()}: the hub renders the pages and loads no connector stylesheet"
+            for sheet in (sorted(docs.rglob("*.css")) if docs.is_dir() else [])
+        ]
     shared = shared_css.read_bytes() if shared_css and shared_css.is_file() else None
     docs = repo / docs_dir
     for sheet in sorted(docs.rglob("*.css")) if docs.is_dir() else []:
@@ -175,7 +181,7 @@ def cp006(repo: Path, docs_dir: str, shared_css: Path | None) -> list[str]:
     return out
 
 
-def cp007(repo: Path) -> list[str]:
+def cp007(repo: Path, hub: bool = False) -> list[str]:
     path = repo / ".github" / "workflows" / "connector.yml"
     if not path.is_file():
         return ["CP007 .github/workflows/connector.yml: missing"]
@@ -186,6 +192,8 @@ def cp007(repo: Path) -> list[str]:
     match = re.search(r"pages-content-source:\s*[\"']?([\w./-]+)", text)
     if match and match.group(1) != "docs":
         out.append(f"CP007 .github/workflows/connector.yml: pages-content-source is {match.group(1)}, not docs")
+    if hub and not re.search(r"pages-hub:\s*true", text):
+        out.append("CP007 .github/workflows/connector.yml: pages-hub is not true for a connector that declares pages = hub")
     return out
 
 
@@ -212,7 +220,12 @@ def cp009(slug: str, model: Path | None) -> list[str]:
 
 
 def check(
-    repo: Path, *, slug: str | None = None, model: Path | None = None, shared_css: Path | None = None
+    repo: Path,
+    *,
+    slug: str | None = None,
+    model: Path | None = None,
+    shared_css: Path | None = None,
+    hub: bool = False,
 ) -> list[str]:
     """Every problem of the connector at ``repo``. CP006 compares the shared stylesheet and CP009 reads the
     explorer model only when they are given (the hook has neither; the script and the Pages build do)."""
@@ -226,23 +239,24 @@ def check(
     )
     docs_dir = _docs_dir(blocks)
     problems: list[str] = []
-    if not blocks:
+    if not blocks and not hub:
         problems.append("CP001 mkdocs.yml: missing or empty")
     problems += cp001(blocks)
-    problems += cp002_003(blocks, slug, package or slug)
+    if not hub:
+        problems += cp002_003(blocks, slug, package or slug)
     problems += cp004(repo, docs_dir)
     problems += cp005(repo, docs_dir)
-    problems += cp006(repo, docs_dir, shared_css)
-    problems += cp007(repo)
+    problems += cp006(repo, docs_dir, shared_css, hub)
+    problems += cp007(repo, hub)
     problems += cp008(repo, slug)
     problems += cp009(slug, model)
     return problems
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], hub: bool = False) -> int:
     """connector-standard member ``pages``: the checks that need no data beyond the repository itself."""
     del argv
-    problems = check(Path.cwd())
+    problems = check(Path.cwd(), hub=hub)
     for line in problems:
         print(line)
     return 1 if problems else 0

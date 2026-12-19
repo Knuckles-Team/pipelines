@@ -12,12 +12,12 @@ from pipelines_hooks.connector import api_parity, codespell, declaration, files,
 
 
 def _pages_member(argv: list[str]) -> int:
-    """The connector pages standard (PIPE-PAGES-R102), for a connector that declares ``pages = "standard"``."""
+    """The connector pages standard (PIPE-PAGES-R102), for a connector that declares ``pages = "hub"``."""
     from pathlib import Path
 
-    if declaration.for_root(Path.cwd()).pages != declaration.PAGES_STANDARD:
+    if declaration.for_root(Path.cwd()).pages != declaration.PAGES_HUB:
         return 0
-    return pages.main(argv)
+    return pages.main(argv, hub=True)
 
 
 MEMBERS = {

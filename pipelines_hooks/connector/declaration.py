@@ -8,8 +8,9 @@
   ontology that rolls up to core, SHACL shapes and a server that builds with no tool, so the engine attaches its
   pack; it needs no tool, resource, prompt, tool-use contract, link or data location.
 
-``pages`` is ``standard`` once the connector follows the connector pages standard (``reference/connector-pages.md``);
-then ``connector-standard`` runs its pages member. ``legacy`` (the default) skips it.
+``pages`` is ``hub`` once the connector's page in the front site renders its documentation and its own Pages site
+holds redirects only (``reference/connector-pages.md``); then ``connector-standard`` runs its pages member.
+``legacy`` (the default) skips it and ends at the cutover.
 
 ``vendored`` lists repository paths (a file or a directory) that hold third-party content kept byte-identical to its
 source. The content checks of ``connector-standard`` (codespell, the skill path check and the surface stray-skill
@@ -26,8 +27,8 @@ from pipelines_hooks.connector import project
 
 PROFILES = ("full", "content-only")
 CONTENT_ONLY = "content-only"
-PAGES = ("standard", "legacy")
-PAGES_STANDARD = "standard"
+PAGES = ("hub", "legacy")
+PAGES_HUB = "hub"
 KEYS = frozenset({"profile", "vendored", "pages"})
 TABLE = "[tool.pipelines.connector]"
 

@@ -3,8 +3,8 @@
 
     python scripts/connector_pages_cutover.py <directory holding connector checkouts>
 
-Prints one line for each connector that does not declare ``pages = "standard"`` and exits 1 while any does. When it
-exits 0 the whole fleet is on the standard and the transition ends: ``legacy`` and the workflow input
+Prints one line for each connector that does not declare ``pages = "hub"`` and exits 1 while any does. When it
+exits 0 the whole fleet is on the hub and the transition ends: ``legacy`` and the workflow input
 ``connector_standard_enabled`` are removed, and the pages checks run for every connector without a declaration.
 Standard library only.
 """
@@ -34,7 +34,7 @@ def pending(base: Path) -> list[str]:
     found = []
     for root in sorted(p for p in base.iterdir() if p.is_dir() and (p / "pyproject.toml").is_file()):
         mode = declared(root)
-        if mode != "standard":
+        if mode != "hub":
             found.append(f"{root.name}: {mode}")
     return found
 

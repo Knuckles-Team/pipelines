@@ -605,7 +605,6 @@ def render(data: dict, meta: dict) -> str:
     index = search_index(data, aliases)
     payload = json.dumps({"tree": data, "meta": meta, "search": index}, separators=(",", ":")).replace("</", "<\\/")
     page = template_with_stories(data, meta).replace("<!--__NOSCRIPT__-->", noscript_block(data, meta))
-    page = page.replace("<!--__PLUGINS__-->", plugins_markup())
     return page.replace("/*__DATA__*/null", payload)
 
 

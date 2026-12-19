@@ -250,11 +250,9 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
 .search input,select.sel{min-height:44px;border-radius:12px}
 @media (min-width:900px) and (pointer:fine){.btn,.chip,.kids button,.links button{border-radius:10px;min-height:36px}.search input,select.sel{min-height:36px;border-radius:10px}.btn.sm{min-height:30px}}
 .toolbar{gap:6px}.toolbar .btn{padding:4px 10px}.search{flex:1 1 200px;max-width:320px}.btn.sm{padding:2px 10px;font-size:12px}
-.notes-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px}.notes-tools{display:flex;flex-wrap:wrap;gap:6px}
 .app>p.sr{margin:0}
 .toolbar #ocean-motion[aria-pressed="true"]{background:var(--glass-selected);color:var(--fg)}
 .search input::placeholder{color:var(--muted);opacity:1}
-.map-notes{padding:6px 12px;display:flex;flex-direction:column;gap:6px;border-radius:16px}
 .results{border-radius:16px}
 .fresh,.hint{border-radius:12px}
 .stat div,.step,.xbody{border-radius:12px}
@@ -268,7 +266,7 @@ header.top{padding:8px 14px;border-radius:20px;gap:2px 20px}
    hairline edge, a 1px top highlight and a backdrop blur. Layers on a glass surface use a lower
    fill alpha than their own level; opaque fills exist only in the two blocks at the end. */
 header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-chrome-edge);box-shadow:inset 0 1px 0 var(--glass-chrome-hi),var(--glass-shadow)}
-.panel,.map-notes,.results{background:var(--glass-reading);border:1px solid var(--glass-reading-edge);box-shadow:inset 0 1px 0 var(--glass-reading-hi),var(--glass-shadow)}
+.panel,.tools-pop,.results{background:var(--glass-reading);border:1px solid var(--glass-reading-edge);box-shadow:inset 0 1px 0 var(--glass-reading-hi),var(--glass-shadow)}
 .fresh,.hint,.search input,select.sel,.stat div,.step,.xbody,.badge,.goal,.prio,.crumbs button,.legend>span,.results .res a.src{background:var(--glass-control);border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
 .xbody{background:color-mix(in srgb,var(--glass-control) 80%,transparent)}
 .xbody details{background:color-mix(in srgb,var(--glass-control) 60%,transparent);border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
@@ -276,18 +274,13 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 .btn,.chip,.kids button,.links button{border:1px solid var(--glass-control-edge);box-shadow:inset 0 1px 0 var(--glass-control-hi)}
 .crumbs button[aria-current]{background:var(--glass-selected)}
 .goal,.prio,.legend>span{border:1px solid var(--glass-control-edge)}
-.agent-strip{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font:500 11px/1.4 var(--font-body);color:var(--muted)}
-.agent-strip a{color:var(--accent)}
-.agent-strip details{flex:1 1 100%}
-.agent-strip summary{cursor:pointer;color:var(--accent);font:500 11px var(--font-body)}
-.agent-strip ol{margin:4px 0 2px;padding-left:20px;line-height:1.5;overflow-wrap:anywhere}
 .ocean-scene::after{content:"";position:absolute;inset:0;background:var(--ocean-tint,transparent);opacity:.16}
 .ocean-wave{translate:calc(var(--ocean-pan-x,0px)*var(--ocean-par,1)) calc(var(--ocean-pan-y,0px)*var(--ocean-par,1))}
 .ocean-wave:nth-child(1){--ocean-par:.5}.ocean-wave:nth-child(2){--ocean-par:.8}.ocean-wave:nth-child(3){--ocean-par:1.1}
 :root[data-ocean-motion="running"][data-ocean-flight="on"] .ocean-wave{animation-play-state:paused}
 @supports (backdrop-filter:blur(12px)){
   header.top,.toolbar{backdrop-filter:blur(var(--glass-chrome-blur)) saturate(115%)}
-  .panel,.map-notes,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}
+  .panel,.tools-pop,.results{backdrop-filter:blur(var(--glass-reading-blur)) saturate(115%)}
   .fresh,.hint,.zoom .btn,.btn,.chip,.kids button,.links button,.badge,.goal,.prio,.crumbs button,.legend>span,.search input,select.sel{backdrop-filter:blur(var(--glass-control-blur)) saturate(115%)}
 }
 @media (max-width:980px){.app{padding:8px}.brand h1{font-size:20px}.canvas{border-radius:18px}}
@@ -302,7 +295,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 @media (prefers-reduced-transparency: reduce){
   body{background:var(--bg)}
   .ocean-scene{display:none}
-  header.top,.toolbar,.canvas,.panel,.map-notes,.panel .ph,.search input,select.sel,.results,.xbody,.xbody details,.fresh,.hint,.stat div,.step,.zoom .btn,.badge,.btn,.chip,.kids button,.links button,.goal,.prio,.crumbs button,.legend>span{background:var(--surface);backdrop-filter:none}
+  header.top,.toolbar,.canvas,.panel,.tools-pop,.panel .ph,.search input,select.sel,.results,.xbody,.xbody details,.fresh,.hint,.stat div,.step,.zoom .btn,.badge,.btn,.chip,.kids button,.links button,.goal,.prio,.crumbs button,.legend>span{background:var(--surface);backdrop-filter:none}
   .ocean-wave{translate:none}
   .canvas,.panel,.btn,.chip,.results,.fresh,.hint,.search input,select.sel{box-shadow:none}
 }
@@ -323,11 +316,18 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
     --s-verified:CanvasText; --s-landed:CanvasText; --s-specified:CanvasText; --s-retired:CanvasText;
   }
   .ocean-scene{display:none}
-  body,header.top,.toolbar,.canvas,.panel,.map-notes,.panel .ph,.results,.xbody,.xbody details,.fresh,.hint,.search input,select.sel,.btn,.chip,.badge,.goal,.prio,.crumbs button,.legend>span{background:Canvas;backdrop-filter:none}
+  body,header.top,.toolbar,.canvas,.panel,.tools-pop,.panel .ph,.results,.xbody,.xbody details,.fresh,.hint,.search input,select.sel,.btn,.chip,.badge,.goal,.prio,.crumbs button,.legend>span{background:Canvas;backdrop-filter:none}
   .canvas,.panel,.btn,.chip,.results,.fresh,.hint{box-shadow:none}
   .btn,.chip,.kids button,.links button{border-color:ButtonText}
 }
 
+.toolbar{flex-wrap:nowrap;position:relative}.toolbar .crumbs{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}.toolbar .search{flex:0 1 260px;min-width:0}
+.lens-src{display:none}.toolbar .sel{flex:0 0 auto;max-width:11rem}
+details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:32px}details.tools>summary::-webkit-details-marker{display:none}
+.tools-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;gap:8px;min-width:15rem;max-width:min(24rem,88vw);max-height:70vh;overflow:auto;padding:10px;border-radius:14px}
+.tools-menu{background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow)}
+.tools-zoom{display:flex;gap:6px}.tools-pop .legend,.tools-pop .edgelegend,.tools-pop .modelegend{display:flex;flex-wrap:wrap;gap:4px 12px}
+@media (max-width:760px){.toolbar{overflow-x:auto}.toolbar .crumbs{display:none}.toolbar .search{flex:1 1 120px}.toolbar #back,.toolbar #up{padding:4px 8px}details.tools>summary{min-height:44px}}
 </style>
 <style>/*__SHELL_CSS__*/</style>
 
@@ -345,6 +345,15 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <div class="results" id="results" role="listbox" aria-label="Search results" hidden></div>
       <div class="sr" id="qstatus" role="status" aria-live="polite"></div>
     </div>
+    <select class="sel" id="lens" aria-label="Lens: how to read the map">
+      <optgroup label="Map colouring">
+        <option value="m:architecture">Architecture</option><option value="m:delivery">Delivery state</option><option value="m:sdd">SDD phase</option><option value="m:priority">Priority</option><option value="m:dependency">Dependency</option>
+      </optgroup>
+      <optgroup label="Other views">
+        <option value="v:vnext">Next up</option><option value="v:vout">Outline</option><option value="v:vpath">Delivery path</option><option value="v:vprog">Delivery</option><option value="v:vrel">Releases</option>
+      </optgroup>
+    </select>
+    <div class="lens-src" hidden>
     <button class="btn" id="vnext" type="button" aria-pressed="false" title="Open rows whose prerequisites are done, best first">Next up</button>
     <button class="btn" id="vout" type="button" aria-pressed="false" title="List the parts instead of drawing the map" hidden>Outline</button>
     <button class="btn" id="vpath" type="button" aria-pressed="false" title="Cross-repository release bundles in train order">Delivery path</button>
@@ -357,17 +366,23 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
       <button class="btn" type="button" data-mode="priority" aria-pressed="false">Priority</button>
       <button class="btn" type="button" data-mode="dependency" aria-pressed="false">Dependency</button>
     </div>
+    </div>
+    <details class="tools" id="tools"><summary class="btn" aria-label="Flows, legend and zoom">Tools</summary>
+      <div class="tools-pop tools-menu">
+        <select class="sel" id="flowsel" aria-label="Play a flow through the system"><option value="">Flows</option></select>
+        <div class="tools-zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&#8722;</button><button class="btn" id="zfit" type="button" aria-label="Show the whole map">&#9635;</button><button class="btn" id="zfull" type="button" aria-label="Full screen (F)" title="Full screen (F)">&#x26F6;</button><button class="btn" id="zpanel" type="button" aria-label="Hide the side panel" aria-pressed="false" title="Hide or show the side panel">&#x25E7;</button></div>
+        <div class="legend" id="legend" aria-label="Layer colors"></div>
+        <div class="edgelegend" id="edgelegend" aria-label="Connection types"></div>
+        <div class="modelegend" id="modelegend" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+    <details class="tools more" id="more"><summary class="btn" aria-label="More: exports">&#8943;</summary>
+      <div class="tools-pop tools-menu"><button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button><button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button></div>
+    </details>
   </div>
   <main class="work">
     <div class="canvas" id="wrap">
       <canvas id="cv" tabindex="0" role="img" aria-label="Zoomable architecture map. Use the parts list in the side panel to move with the keyboard."></canvas>
-      <div class="zoom">
-        <button class="btn" id="zin" type="button" aria-label="Zoom in">+</button>
-        <button class="btn" id="zout" type="button" aria-label="Zoom out">&#8722;</button>
-        <button class="btn" id="zfit" type="button" aria-label="Show the whole map">&#9635;</button>
-        <button class="btn" id="zfull" type="button" aria-label="Full screen (F)" title="Full screen (F)">&#x26F6;</button>
-        <button class="btn" id="zpanel" type="button" aria-label="Hide the side panel" aria-pressed="false" title="Hide or show the side panel">&#x25E7;</button>
-      </div>
       <details class="fresh" id="fresh"><summary id="freshsum">Built</summary><ul id="freshlist"></ul></details>
       <div class="edgetip" id="edgetip" role="status" aria-live="polite" hidden></div>
       <div class="flowpanel" id="flowpanel" role="region" aria-label="Flow" hidden></div>
@@ -379,42 +394,6 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
     <aside class="panel" id="panel" aria-live="polite"></aside>
     <aside class="panel drawer" id="drawer" aria-labelledby="drawer-h" hidden></aside>
   </main>
-  <div class="map-notes">
-  <div class="notes-row">
-    <div class="totals" id="totals"></div>
-    <div class="notes-tools" role="group" aria-label="Export and display">
-      <select class="sel" id="flowsel" aria-label="Play a flow through the system"><option value="">Flows</option></select>
-      <button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button>
-      <button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button>
-      <button class="btn sm" id="ocean-motion" type="button" aria-pressed="true" title="Pause or resume background ocean motion">Ocean motion: on</button>
-    </div>
-  </div>
-  <div class="legend" id="legend" aria-label="Layer colors"></div>
-  <div class="edgelegend" id="edgelegend" aria-label="Connection types"></div>
-  <div class="modelegend" id="modelegend" role="status" aria-live="polite"></div>
-  <div class="agent-strip" id="agent-strip">
-      <a href="https://knuckles-team.github.io/contribute/" target="_blank" rel="noopener noreferrer">Contribution guide</a>
-      <!--__PLUGINS__-->
-      <span>Rebuilt on every merge to main, and at least every 30 minutes.</span>
-      <details id="contribute">
-        <summary>How to contribute</summary>
-        <ol>
-          <li>Constitution: read <a href="https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md">https://github.com/Knuckles-Team/pipelines/blob/main/.specify/memory/constitution.md</a>. Every plan checks against it.</li>
-          <li>Route: pick the owner repository with <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md">https://github.com/Knuckles-Team/pipelines/blob/main/reference/ecosystem-boundaries.md</a> and the <code>arbora-development</code> skill, <a href="https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development">https://github.com/Knuckles-Team/universal-skills/tree/main/universal_skills/skills/arbora-development</a>. Choose an open (SPECIFIED) row here.</li>
-          <li>Specify: the <code>spec-intake-wizard</code> and <code>spec-generator</code> skills write <code>specs/&lt;id&gt;/spec.md</code>. It holds user stories, Given/When/Then scenarios, FR- and SC- labels mapped to row IDs, and the <code>Part:</code> line that declares the spec's place on Canopy.</li>
-          <li>Clarify: resolve every <code>[NEEDS CLARIFICATION]</code> marker in <code>spec.md</code> before you plan.</li>
-          <li>Plan: <code>spec-generator</code> writes <code>plan.md</code>. Add <code>contracts/</code> for cross-repository seams, <code>data-model.md</code>, <code>quickstart.md</code>, and <code>research.md</code> when unknowns remain.</li>
-          <li>Tasks: <code>task-planner</code> writes <code>tasks.md</code>. Each line reads <code>- [ ] T001 [P] [US1] &lt;ROW-ID&gt;</code>.</li>
-          <li>Analyze and checklist: <code>spec-verifier</code> checks consistency and writes <code>checklists/requirements.md</code>.</li>
-          <li>Implement: <code>sdd-implementer</code> builds each task. Run the repository gates.</li>
-          <li>Land: open a PR whose commits carry a <code>Spec: &lt;ROW-ID&gt;</code> trailer and a bound test.</li>
-          <li>Release: landed rows ship in the next release bundle.</li>
-        </ol>
-        <p>Also read the <a href="https://knuckles-team.github.io/">front door</a>, the <a href="https://knuckles-team.github.io/contribute/">contribution guide</a>, the <a href="https://github.com/Knuckles-Team/pipelines/blob/main/reference/spec-standard.md">spec standard</a>, and the <a href="https://github.com/Knuckles-Team/pipelines/tree/main/specs/_template">spec templates</a>.</p>
-      </details>
-    </div>
-
-  </div>
 </div>
 
 
@@ -722,7 +701,7 @@ function frame(now){
   if(dirty){ dirty=false; hitList=[]; edgeSegs=[]; annotations=[]; annotationRects=[]; annotationSegments=[]; ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H); if(C.opaque){ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);} drawInner(T,1); if(mode==="dependency") drawDeps();
     // DOM chrome is also an obstacle; no caption may sit under the zoom controls or build/hint text.
     const origin=cv.getBoundingClientRect();
-    for(const e of [document.querySelector(".zoom"),$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
+    for(const e of [$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
     paintAnnotations(); paintStories(); }
   requestAnimationFrame(frame);
 }
@@ -1247,8 +1226,7 @@ document.addEventListener("pointerdown",e=>{ if(!res.hidden&&!e.target.closest("
 document.addEventListener("keydown",e=>{ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target, tag=t&&t.tagName; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return; e.preventDefault(); q.focus(); q.select(); } });
 
 // ---------- header, theme, boot ----------
-(function header(){ const c=T.count, t=$("totals");
-  t.append(el("span",{class:"badge",style:"color:var(--fg)",text:fmt(c.total)+" SPECS"})); ST.forEach(s=>{ if(c[s]) t.append(el("span",{class:"badge "+s,text:s+" "+fmt(c[s])})); });
+(function header(){ 
   $("sub").textContent="Canopy shows the whole ecosystem, its specs and its delivery state: "+fmt(META.rows)+" spec rows in "+fmt(META.nodes)+" parts ("+fmt(META.mapped)+" mapped, "+fmt(META.unmapped)+" unmapped).";
   const heads=Object.keys(META.heads).sort(), built=META.built_at||"";
   $("freshsum").textContent="Built "+built.replace("T"," ").replace("Z"," UTC")+" from "+heads.length+" repository heads";
@@ -1260,23 +1238,31 @@ const rootEl=document.documentElement; const saved=store.get("sx-theme"); if(sav
 const motionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
 const transparencyPreference=window.matchMedia("(prefers-reduced-transparency: reduce)");
 const forcedColorsPreference=window.matchMedia("(forced-colors: active)");
-let oceanEnabled=store.get("arbora-arch-ocean-motion")!=="off";
+const oceanEnabled=true;
 function oceanMotionState(){
   const constrained=motionPreference.matches||transparencyPreference.matches||forcedColorsPreference.matches;
   const enabled=oceanEnabled&&!constrained;
   rootEl.dataset.oceanMotion=enabled&&!document.hidden?"running":"paused";
-  const button=$("ocean-motion"); button.setAttribute("aria-pressed",String(enabled));
-  button.textContent=enabled?"Ocean motion: on":"Ocean motion: off";
-  button.disabled=constrained;
-  button.title=constrained?"Ocean motion is off to respect your system preference":"Pause or resume background ocean motion";
   if(W) syncOcean(cam,1);
 }
-$("ocean-motion").onclick=()=>{oceanEnabled=!oceanEnabled;store.set("arbora-arch-ocean-motion",oceanEnabled?"on":"off");oceanMotionState();};
 motionPreference.addEventListener("change",oceanMotionState);
 transparencyPreference.addEventListener("change",oceanMotionState);
 forcedColorsPreference.addEventListener("change",oceanMotionState);
 document.addEventListener("visibilitychange",oceanMotionState);
 oceanMotionState();
+// The lens select drives the hidden view buttons and mode buttons, and follows their pressed state.
+(function lens(){ const sel=$("lens"); if(!sel) return;
+  const src=()=>[...document.querySelectorAll(".lens-src [aria-pressed]")];
+  const sync=()=>{ const on=document.querySelector(".lens-src [id^=v][aria-pressed=true]");
+    if(on){ sel.value="v:"+on.id; return; }
+    const m=document.querySelector(".lens-src [data-mode][aria-pressed=true]"); if(m) sel.value="m:"+m.dataset.mode; };
+  sel.onchange=()=>{ const [k,v]=sel.value.split(":"); const on=document.querySelector(".lens-src [id^=v][aria-pressed=true]");
+    if(k==="v"){ const b=$(v); if(b.getAttribute("aria-pressed")!=="true") b.click(); }
+    else { if(on) on.click(); const b=document.querySelector('.lens-src [data-mode="'+v+'"]'); if(b) b.click(); } sync(); };
+  new MutationObserver(sync).observe(document.querySelector(".lens-src"),{subtree:true,attributes:true,attributeFilter:["aria-pressed","hidden"]});
+  document.querySelectorAll("details.tools").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) document.querySelectorAll("details.tools").forEach(o=>{ if(o!==d) o.open=false; }); }));
+  document.addEventListener("click",e=>{ document.querySelectorAll("details.tools[open]").forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
+  sync(); })();
 function curDark(){ const t=rootEl.getAttribute("data-theme"); if(t) return t==="dark"; return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches; }
 $("vnext").onclick=()=>setView(view==="next"?"map":"next"); $("vpath").onclick=()=>setView(view==="path"?"map":"path"); $("vrel").onclick=()=>setView(view==="rel"?"map":"rel"); $("vprog").onclick=()=>setView(view==="prog"?"map":"prog");
 // The theme switch is the shared header's; the map re-reads its colours whenever the page theme changes.

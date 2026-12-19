@@ -1,0 +1,70 @@
+"""A hub connector publishes redirects only, and its repository is checked for that (PIPE-PAGES-R120, R121)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+from pipelines_hooks.connector import pages, redirects
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import connector_pages_redirects  # noqa: E402
+
+
+def _repo(base: Path) -> Path:
+    repo = base / "demo-mcp"
+    (repo / "docs" / "usage").mkdir(parents=True)
+    for name in ("index.md", "usage/index.md", "usage/install.md", "Release_Notes.md"):
+        (repo / "docs" / name).write_text("# T\n", encoding="utf-8")
+    return repo
+
+
+@pytest.mark.spec("PIPE-PAGES-R120")
+def test_each_old_address_forwards_to_its_section_of_the_hub_page(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    out = tmp_path / "site"
+    written = redirects.write(repo, out, "demo-mcp")
+    assert sorted(written) == ["/", "Release_Notes/", "usage/", "usage/install/"]
+    home = (out / "index.html").read_text(encoding="utf-8")
+    assert 'url=https://knuckles-team.github.io/connectors/demo-mcp/#doc-home"' in home
+    install = (out / "usage/install/index.html").read_text(encoding="utf-8")
+    assert "/connectors/demo-mcp/#doc-usage-install" in install and 'rel="canonical"' in install
+    assert "#doc-release-notes" in (out / "Release_Notes/index.html").read_text(encoding="utf-8")
+    assert "/connectors/demo-mcp/" in (out / "404.html").read_text(encoding="utf-8")
+    assert sorted(p.name for p in out.rglob("*") if p.is_file()) == ["404.html"] + ["index.html"] * 4
+    assert [p for p in out.rglob("*") if p.suffix in {".css", ".js", ".md"}] == []
+
+
+@pytest.mark.spec("PIPE-PAGES-R120")
+def test_the_command_writes_the_redirects_and_names_the_connector(tmp_path: Path, capsys) -> None:
+    repo = _repo(tmp_path)
+    assert connector_pages_redirects.main([str(repo), "--out", str(tmp_path / "o")]) == 0
+    assert "4 redirect pages for demo-mcp" in capsys.readouterr().out
+    assert (tmp_path / "o" / "index.html").is_file()
+
+
+@pytest.mark.spec("PIPE-PAGES-R121")
+def test_a_hub_connector_needs_no_site_configuration_and_may_carry_no_stylesheet(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    (repo / "README.md").write_text(
+        "[Pages](https://knuckles-team.github.io/demo-mcp/) "
+        "[Canopy](https://knuckles-team.github.io/architecture/#repo=demo-mcp) "
+        "[Org](https://knuckles-team.github.io/)\n",
+        encoding="utf-8",
+    )
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".github" / "workflows" / "connector.yml").write_text("with:\n  pages-hub: true\n", encoding="utf-8")
+    assert pages.check(repo, hub=True) == []
+    assert any(line.startswith("CP001") for line in pages.check(repo))
+    workflow = repo / ".github" / "workflows" / "connector.yml"
+    workflow.write_text("name: x\n", encoding="utf-8")
+    assert [line.split(":")[0] for line in pages.check(repo, hub=True)] == ["CP007 .github/workflows/connector.yml"]
+    workflow.write_text("with:\n  pages-hub: true\n", encoding="utf-8")
+    (repo / "docs" / "extra.css").write_text("a{}", encoding="utf-8")
+    assert [line.split(":")[0] for line in pages.check(repo, hub=True)] == ["CP006 docs/extra.css"]
+    (repo / "docs" / "extra.css").unlink()
+    (repo / "docs" / "index.md").unlink()
+    assert [line.split(" ")[0] for line in pages.check(repo, hub=True)] == ["CP004"]

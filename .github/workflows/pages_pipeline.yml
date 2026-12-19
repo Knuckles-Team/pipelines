@@ -54,6 +54,13 @@ on:
         required: false
         type: boolean
         default: false
+      connector_hub_enabled:
+        description: >-
+          The connector page in the front site renders this repository's documentation (PIPE-PAGES-R120), so this
+          Pages site publishes one redirect for each old address and builds no documentation site.
+        required: false
+        type: boolean
+        default: false
       agent_readiness_enabled:
         description: "Deliberately enable canonical source-Markdown readiness delivery."
         required: false
@@ -303,6 +310,8 @@ jobs:
             pipelines_hooks/__init__.py
             pipelines_hooks/connector/__init__.py
             pipelines_hooks/connector/pages.py
+            pipelines_hooks/connector/redirects.py
+            scripts/connector_pages_redirects.py
             scripts/pages_tokens.py
             scripts/pages-tokens.lock.json
 
@@ -377,7 +386,18 @@ jobs:
             printf 'INHERIT: .pipeline-theme/templates/mkdocs-theme/base.mkdocs.yml\ndocs_dir: %s\nsite_name: Project Documentation\n' "${CONTENT_SOURCE}" > mkdocs.yml
           fi
 
+      # PIPE-PAGES-R120: a hub connector publishes redirects only; the front site renders the documentation.
+      - name: Write the hub redirects
+        if: inputs.connector_hub_enabled
+        env:
+          CONTENT_SOURCE: ${{ inputs.content_source }}
+        run: |
+          set -euo pipefail
+          python .pipeline-theme/scripts/connector_pages_redirects.py . \
+            --out site --connector "${GITHUB_REPOSITORY#*/}" --docs-dir "$CONTENT_SOURCE"
+
       - name: Build Docs
+        if: ${{ !inputs.connector_hub_enabled }}
         env:
           READINESS_ENABLED: ${{ inputs.agent_readiness_enabled }}
           CONTENT_SOURCE: ${{ inputs.content_source }}

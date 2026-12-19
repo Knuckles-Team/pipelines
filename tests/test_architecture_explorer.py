@@ -1295,12 +1295,8 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
     # PIPE-PAGES-R093: the shared header is the only title; the strip sits under the map.
     head = html[html.index("<header") : html.index("</header>")]
     assert "data-sx-header" in head and "<h1>" not in head and 'class="top"' not in html
-    strip = html[html.index('id="agent-strip"') : html.index("</script>", html.index('id="agent-strip"'))]
-    assert f'href="{_GUIDE}"' in strip and "at least every 30 minutes" in strip
-    assert strip.rindex("<details") > strip.index("at least every 30 minutes")
+    assert 'id="agent-strip"' not in html and 'id="more"' in html and 'id="tools"' in html
     assert "<footer" not in html and 'id="foot"' not in html and 'id="note"' not in html
-    assert html.index('<main class="work"') < html.index('id="agent-strip"')
-    assert "font:500 11px/1.4" in html
     assert 'id="freshlist"' in html and 'f.append(el("span",{text:r+"@"' not in html
     hook = (
         "<script>setTimeout(()=>{document.querySelectorAll('button.ti').forEach(b=>b.click());},800);</script></body>"
@@ -1343,23 +1339,10 @@ def test_contribution_path_is_in_the_header_head_and_llms_txt() -> None:
     assert f'<link rel="help" href="{_GUIDE}">' in head and f'<link rel="start" href="{_FRONT_DOOR}">' in head
     assert '<meta name="description"' in head and _FRONT_DOOR in head[head.index('<meta name="description"') :]
     html = (explorer.HERE / "template.html").read_text()
-    block = html[html.index('<details id="contribute"') : html.index("</details>", html.index('id="contribute"'))]
-    assert " open" not in block.split(">", 1)[0]
-    assert (
-        "<summary>How to contribute</summary>" in block and block.count("<li>") == len(explorer.CONTRIBUTE_STEPS) == 10
-    )
-    assert html.index('<main class="work"') < html.index('id="agent-strip"') < html.index('id="contribute"')
-    for url in (
-        explorer.FRONT_DOOR,
-        explorer.CONTRIBUTING,
-        explorer.ARBORA_DEVELOPMENT,
-        explorer.CONSTITUTION,
-        explorer.SPEC_STANDARD,
-        explorer.TEMPLATES,
-    ):
-        assert url in block
+    # The contribution steps live on the Build page, not under the map.
+    assert 'id="contribute"' not in html and 'id="agent-strip"' not in html
     for skill in ("spec-intake-wizard", "spec-generator", "task-planner", "spec-verifier", "sdd-implementer"):
-        assert skill in block and skill in "\n".join(explorer.CONTRIBUTE_STEPS)
+        assert skill in "\n".join(explorer.CONTRIBUTE_STEPS)
     assert (explorer.FRONT_DOOR, explorer.CONTRIBUTING) == (_FRONT_DOOR, _GUIDE)
     assert explorer.EXPLORER == explorer.CANONICAL
     shape = details.detail_path("REPO", "FAM").replace("REPO", "<repo>").replace("FAM", "<family>")
@@ -1429,7 +1412,7 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
         "header.top": "chrome",
         ".toolbar": "chrome",
         ".panel": "reading",
-        ".map-notes": "reading",
+        ".tools-pop": "reading",
         ".results": "reading",
         ".xbody": "control",
         ".xbody details": "control",
@@ -1479,7 +1462,7 @@ def test_every_surface_uses_a_glass_level_and_layers_stay_translucent() -> None:
         ".results",
         ".fresh",
         ".hint",
-        ".map-notes",
+        ".tools-pop",
         "header.top",
         ".toolbar",
         ".btn",
@@ -1632,7 +1615,7 @@ setTimeout(async()=>{
     const theme=document.documentElement.getAttribute('data-theme'); document.querySelector('[data-sx-theme]').click();
     check(document.documentElement.getAttribute('data-theme')!==theme,'theme switch');
     check(getComputedStyle(cv).transitionDuration==='0s','reduced motion');
-    check(get('ocean-motion').disabled && document.documentElement.dataset.oceanMotion==='paused','reduced-motion wallpaper off');
+    check(document.documentElement.dataset.oceanMotion==='paused','reduced-motion wallpaper off');
     check(document.documentElement.scrollWidth<=innerWidth,'no horizontal page overflow');
     result.textContent='PASS';
   }catch(error){result.textContent='FAIL: '+error.message;}
@@ -1679,24 +1662,14 @@ setTimeout(()=>{
   const result=document.createElement('output'); result.id='motion-result';
   const check=(ok,name)=>{if(!ok)throw Error(name);};
   try{
-    const root=document.documentElement, button=document.getElementById('ocean-motion');
-    if(sessionStorage.getItem('ocean-reload-proof')==='pending'){
-      check(root.dataset.oceanMotion==='paused' && button.getAttribute('aria-pressed')==='false','opt out restored after real reload');
-      check(localStorage.getItem('arbora-arch-ocean-motion')==='off','persisted opt out survives reload');
-      button.click(); sessionStorage.removeItem('ocean-reload-proof');
-      result.textContent='PASS'; document.body.append(result); return;
-    }
+    const root=document.documentElement;
+    check(!document.getElementById('ocean-motion'),'no ocean motion button');
     const waves=[...document.querySelectorAll('.ocean-wave')];
     check(root.dataset.oceanMotion==='running','default motion on');
     check(waves.length===3,'three shared waves');
     const animations=waves.map(w=>w.getAnimations()[0]);
     check(animations.every(a=>a&&a.playState==='running'),'CSS animations running');
     check(animations.every(a=>a.effect.getTiming().duration<=20000),'bounded visible flow cycles');
-    button.click(); check(root.dataset.oceanMotion==='paused','opt out pauses');
-    check(waves.every(w=>getComputedStyle(w).animationPlayState==='paused'),'CSS animations paused');
-    check(localStorage.getItem('arbora-arch-ocean-motion')==='off','opt out persisted');
-    check(button.getAttribute('aria-pressed')==='false','accessible state');
-    button.click(); check(root.dataset.oceanMotion==='running','resume');
     Object.defineProperty(document,'hidden',{configurable:true,value:true});
     document.dispatchEvent(new Event('visibilitychange'));
     check(root.dataset.oceanMotion==='paused','hidden page pauses');
@@ -1704,8 +1677,7 @@ setTimeout(()=>{
     document.dispatchEvent(new Event('visibilitychange'));
     check(root.dataset.oceanMotion==='running','visible page resumes');
     check(getComputedStyle(document.querySelector('.ocean-scene')).pointerEvents==='none','wallpaper never intercepts input');
-    button.click(); sessionStorage.setItem('ocean-reload-proof','pending');
-    location.reload(); return;
+    result.textContent='PASS'; document.body.append(result); return;
   }catch(error){result.textContent='FAIL: '+error.message;}
   document.body.append(result);
 },500);
@@ -2908,16 +2880,13 @@ def test_code_view_reclusters_only_changed_items_and_links_rows(tmp_path: Path) 
 def test_header_and_llms_txt_list_each_harness_plugin(monkeypatch, tmp_path: Path) -> None:
     page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
     html = page.read_text()
-    strip = html[html.index('id="agent-strip"') : html.index("</script>", html.index('id="agent-strip"'))]
-    assert "<!--__PLUGINS__-->" not in html
-    assert strip.index("Contribution guide") < strip.index('id="plugins"')
+    assert "<!--__PLUGINS__-->" not in html and 'id="plugins"' not in html
     llms = explorer.llms_txt()
     assert len(explorer.PLUGINS) == 2
     for harness, package, command in explorer.PLUGINS:
         assert package.startswith("@knuckles-team/arbora-plugin-")
-        assert f"<strong>{harness}</strong>" in strip and package in strip and command in strip
         assert f"Harness plugin, {harness}: package {package}, install with `{command}`" in llms
-    assert explorer.PLUGINS_NOTE in strip and explorer.PLUGINS_NOTE in llms
+    assert explorer.PLUGINS_NOTE in llms
 
 
 @pytest.mark.spec("PIPE-PAGES-R067")

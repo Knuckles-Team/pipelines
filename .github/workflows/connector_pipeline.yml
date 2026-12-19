@@ -88,6 +88,13 @@ on:
         required: false
         type: boolean
         default: true
+      pages-hub:
+        description: >-
+          The connector page in the front site renders this repository's documentation, so its Pages site
+          publishes redirects only (PIPE-PAGES-R120). Set with pages = "hub" in pyproject.toml.
+        required: false
+        type: boolean
+        default: false
       pages-content-source:
         description: Documentation content directory passed to pages_pipeline.yml.
         required: false
@@ -371,6 +378,7 @@ jobs:
       # PIPE-PAGES-R091: every connector site gets the one shell without a change in its repository.
       shared_theme_enabled: true
       connector_opening_enabled: true
+      connector_hub_enabled: ${{ inputs.pages-hub }}
       spec_dashboard_enabled: true
       spec_dashboard_config: ${{ inputs.pages-spec-dashboard-config }}
       repo_video_enabled: ${{ inputs.pages-video-enabled }}

@@ -1,0 +1,74 @@
+"""A hub connector publishes redirects only (PIPE-PAGES-R120).
+
+The connector page in the front site renders the connector's documentation, so the connector's own Pages site holds
+one small page for each address the old site served. Each page forwards to the matching section of the hub page.
+``scripts/connector_pages_redirects.py`` is the command. Standard library only. The standard is
+``reference/connector-pages.md``.
+"""
+
+from __future__ import annotations
+
+import html
+from pathlib import Path
+
+SITE = "https://knuckles-team.github.io"
+
+
+def doc_slug(relative: str) -> str:
+    """The section id of a documentation page: its path without ``.md`` and without a trailing ``index``.
+
+    ``index.md`` is ``home``, ``usage/install.md`` is ``usage-install`` and ``usage/index.md`` is ``usage``. The
+    front site builds the same ids, so a link into a section survives a change of renderer.
+    """
+    parts = Path(relative).with_suffix("").parts
+    if parts and parts[-1] == "index":
+        parts = parts[:-1]
+    return "-".join(parts).lower().replace("_", "-").replace(" ", "-") or "home"
+
+
+def old_address(relative: str) -> str:
+    """The directory address the documentation generator served for a page, relative to the site root."""
+    path = Path(relative).with_suffix("")
+    parts = path.parts[:-1] if path.name == "index" else path.parts
+    return "/".join(parts) + "/" if parts else ""
+
+
+def target(connector: str, relative: str | None) -> str:
+    """The hub address a page forwards to."""
+    base = f"/connectors/{connector}/"
+    return base if relative is None else f"{base}#doc-{doc_slug(relative)}"
+
+
+def pages(repo: Path, docs_dir: str = "docs") -> list[str]:
+    """The documentation pages of a repository as paths relative to its content directory, in a stable order."""
+    root = repo / docs_dir
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*.md")) if root.is_dir() else []
+
+
+def render(destination: str) -> str:
+    """One redirect page: a refresh, a canonical address and a visible link for a visitor without scripts."""
+    url = html.escape(SITE + destination, quote=True)
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        f'<meta http-equiv="refresh" content="0; url={url}"><link rel="canonical" href="{url}">'
+        '<meta name="robots" content="noindex"><title>Moved to the connector page</title></head>'
+        f'<body><p>This page moved to <a href="{url}">the connector page</a>.</p>'
+        f'<script>location.replace({url!r}+location.hash)</script></body></html>\n'
+    )
+
+
+def write(repo: Path, out: Path, connector: str, docs_dir: str = "docs") -> list[str]:
+    """Write one redirect for every old address and a 404 page that forwards to the hub page; return the addresses."""
+    written = []
+    for relative in pages(repo, docs_dir):
+        address = old_address(relative)
+        folder = out / address if address else out
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "index.html").write_text(render(target(connector, relative)), encoding="utf-8")
+        written.append(address or "/")
+    if "/" not in written:
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "index.html").write_text(render(target(connector, None)), encoding="utf-8")
+        written.append("/")
+    (out / "404.html").write_text(render(target(connector, None)), encoding="utf-8")
+    return written
