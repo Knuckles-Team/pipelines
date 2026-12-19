@@ -219,6 +219,32 @@ def cp009(slug: str, model: Path | None) -> list[str]:
     return []
 
 
+def check_project(repo: Path) -> list[str]:
+    """Every problem of a project (any repository that is not a connector) under the project pages standard.
+
+    The project's Pages site is redirects only (PIPE-PAGES-R123), so its Pages workflow must call the shared
+    workflow at ``main`` and it must carry no stylesheet in its documentation folder (CP010, CP011).
+    """
+    problems: list[str] = []
+    path = repo / ".github" / "workflows" / "pages.yml"
+    if not path.is_file():
+        problems.append("CP010 .github/workflows/pages.yml: missing")
+    else:
+        refs = re.findall(r"pages_pipeline\.yml@(\S+)", path.read_text(encoding="utf-8"))
+        if not refs:
+            problems.append("CP010 .github/workflows/pages.yml: does not call the shared pages_pipeline.yml")
+        problems.extend(
+            f"CP010 .github/workflows/pages.yml: calls pages_pipeline.yml@{ref}, not @main" for ref in refs if ref != "main"
+        )
+    for name in ("docs", "pages"):
+        folder = repo / name
+        problems.extend(
+            f"CP011 {sheet.relative_to(repo).as_posix()}: the hub renders the pages and loads no project stylesheet"
+            for sheet in (sorted(folder.rglob("*.css")) if folder.is_dir() else [])
+        )
+    return problems
+
+
 def check(
     repo: Path,
     *,

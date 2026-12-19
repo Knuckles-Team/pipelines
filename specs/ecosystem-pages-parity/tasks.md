@@ -424,3 +424,4 @@ PIPE-PAGES-R011 (ecosystem flow diagram, present-tense home page) are already `L
 - [ ] T562 [US1] PIPE-PAGES-R122 The standalone Canopy page draws from the design language v2 palette: build it, bind the tests named on the row and run them.
 
 - [ ] T563 [US1] PIPE-PAGES-R123 Every repository's own Pages site publishes redirects only: build it, bind the tests named on the row and run them.
+- [ ] T564 [US1] PIPE-PAGES-R124 A project is checked under the same standard as a connector: build it, bind the test named on the row and run it.

@@ -1,6 +1,6 @@
 # Project pages standard (project-pages)
 
-The connector page in the front site, `https://knuckles-team.github.io/connectors/<connector>/`, is the connector's documentation page. It renders the `docs/` tree and the README of the released tree, in the one ecosystem style, with in-page navigation. The connector's own Pages site holds redirects only. This standard fixes what the hub page renders, where the old addresses forward and what a connector repository may and may not carry. Rows: `PIPE-PAGES-R097` to `PIPE-PAGES-R104`, `PIPE-PAGES-R120`, `PIPE-PAGES-R121` and `PIPE-PAGES-R123`.
+The connector page in the front site, `https://knuckles-team.github.io/connectors/<connector>/`, is the connector's documentation page. It renders the `docs/` tree and the README of the released tree, in the one ecosystem style, with in-page navigation. The connector's own Pages site holds redirects only. This standard fixes what the hub page renders, where the old addresses forward and what a connector repository may and may not carry. Rows: `PIPE-PAGES-R097` to `PIPE-PAGES-R104`, `PIPE-PAGES-R120`, `PIPE-PAGES-R121`, `PIPE-PAGES-R123` and `PIPE-PAGES-R124`.
 
 ## The hub renders the documentation
 
@@ -62,6 +62,8 @@ The page heading is the one `h1` of the opening and equals the given name. The b
 ## Checks
 
 `python scripts/connector_pages_check.py <repository path>` (the logic is `pipelines_hooks/connector/pages.py`, which the `pages` member of the connector-standard hook also runs; the command adds CP006's comparison with the shared stylesheet and CP009's model lookup) returns one line per problem and exits 1 on any. Codes: `CP001` a presentation key in `mkdocs.yml`; `CP002` `site_name` differs from the package name; `CP003` `site_url` is not the connector's address; `CP004` no `docs/index.md`; `CP005` forbidden element, colour or foreign address in a page; `CP006` a stylesheet other than the synced one; `CP007` the caller workflow disables Pages or changes the content source; `CP008` the README does not open with the front-door header line; `CP009` the connector is not placed in a category by the explorer model.
+
+`python scripts/connector_pages_check.py <repository path> --project` checks a project that is not a connector: `CP010` its `.github/workflows/pages.yml` is missing, does not call the shared `pages_pipeline.yml` or pins it to a ref other than `main`; `CP011` a stylesheet in `docs/` or `pages/`.
 
 `python scripts/site_links.py <built tree>` additionally requires on every connector page: exactly one `data-sx-header`, exactly one `data-cx-bar`, both hub stylesheet links in order, a home `h1` equal to the given name, breadcrumb and action addresses that resolve in the preview, and every `target="_blank"` link carrying `rel="noopener noreferrer"`.
 

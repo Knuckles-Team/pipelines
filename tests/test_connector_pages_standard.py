@@ -24,7 +24,7 @@ def test_every_check_code_and_bar_rule_the_reference_names_is_enforced_by_a_scri
     from pipelines_hooks.connector import pages
 
     codes = sorted(set(re.findall(r"`(CP\d{3})`", REFERENCE)))
-    assert codes == [f"CP00{n}" for n in range(1, 10)]
+    assert codes == [f"CP00{n}" for n in range(1, 10)] + ["CP010", "CP011"]
     source = Path(pages.__file__).read_text(encoding="utf-8")
     assert all(f'"{code}' in source or f"{code} " in source for code in codes)
     for phrase in ("data-cx-bar", "Back to the ecosystem", "noopener noreferrer", "/assets/hub/v<major>/"):

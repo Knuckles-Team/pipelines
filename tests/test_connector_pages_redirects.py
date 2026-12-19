@@ -95,3 +95,20 @@ def test_the_kind_of_a_repository_comes_from_the_front_site_registry_and_an_unli
     assert front_site_kind.kind("core-one", document) == "projects"
     with pytest.raises(ValueError, match="REPOSITORY_NOT_LISTED"):
         front_site_kind.kind("stray", document)
+
+
+@pytest.mark.spec("PIPE-PAGES-R124")
+def test_a_project_must_call_the_shared_pages_workflow_at_main_and_carry_no_stylesheet(tmp_path: Path) -> None:
+    repo = tmp_path / "core-one"
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    workflow = repo / ".github" / "workflows" / "pages.yml"
+    workflow.write_text("uses: Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@main\n", encoding="utf-8")
+    assert pages.check_project(repo) == []
+    workflow.write_text("uses: Knuckles-Team/pipelines/.github/workflows/pages_pipeline.yml@490076d\n", encoding="utf-8")
+    assert [line.split(":")[0] for line in pages.check_project(repo)] == ["CP010 .github/workflows/pages.yml"]
+    workflow.write_text("name: x\n", encoding="utf-8")
+    (repo / "docs" / "extra.css").write_text("a{}", encoding="utf-8")
+    assert [line.split(" ")[0] for line in pages.check_project(repo)] == ["CP010", "CP011"]
+    workflow.unlink()
+    assert pages.check_project(repo)[0].startswith("CP010 .github/workflows/pages.yml: missing")
