@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
-import tomllib
 from pathlib import Path
 from typing import Any
+
+import tomllib
 
 MAX_LOCK_BYTES = 64 * 1024 * 1024
 MAX_PACKAGES = 10_000

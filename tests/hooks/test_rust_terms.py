@@ -7,7 +7,6 @@ the rule must get right, not a sample of any tree).
 from __future__ import annotations
 
 import pytest
-
 from pipelines_hooks.rust.dispatch import dispatch_shape, exhaustive_dispatch_exempt
 from pipelines_hooks.rust.mask import code_mask
 

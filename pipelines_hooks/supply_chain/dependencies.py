@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import re
-import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import tomllib
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.supply_chain.finding import NETWORK_TO_SHELL_RE, Finding, Source

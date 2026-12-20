@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.layout import RETIRED, located
 from pipelines_hooks.hygiene.gitignore import REQUIRED

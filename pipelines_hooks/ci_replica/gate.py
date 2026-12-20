@@ -7,7 +7,10 @@ import datetime
 from pathlib import Path
 
 from pipelines_hooks.ci_replica import execute
-from pipelines_hooks.ci_replica.consistency import build_affecting_changes, consistency_problems
+from pipelines_hooks.ci_replica.consistency import (
+    build_affecting_changes,
+    consistency_problems,
+)
 from pipelines_hooks.ci_replica.plan import build_plan, load_workflow
 from pipelines_hooks.ci_replica.registry import load_registry
 from pipelines_hooks.core.gitenv import repo_root
@@ -41,7 +44,7 @@ def _summary(results: list[tuple[dict, object]]) -> int:
     for row, status in results:
         print(f"{row['workflow'] + ':' + row['job']:36s} {row['name'][:56]:56s} status={status}")
     failures = [row["blocking"] for row, status in results if execute.failed(status)]
-    print(f"BLOCKING_FAIL={int(any(failures))}\nADVISORY_FAIL={int(not all(failures) if failures else 0)} (reported, never fails the gate)")
+    print(f"BLOCKING_FAIL={int(any(failures))}\nADVISORY_FAIL={(not all(failures) if failures else 0)} (reported, never fails the gate)")
     return 1 if any(failures) else 0
 
 

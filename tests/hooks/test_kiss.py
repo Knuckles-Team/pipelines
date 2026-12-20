@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from pipelines_hooks.kiss.report import attributable
 from pipelines_hooks.kiss.runner import unknown_keys
 from pipelines_hooks.kiss.spans import python_spans, rust_spans

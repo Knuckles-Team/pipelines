@@ -6,8 +6,16 @@ from pathlib import Path
 
 import yaml
 
-from pipelines_hooks.ci_replica.matrix import apply_matrix, combo_label, matrix_combinations
-from pipelines_hooks.ci_replica.registry import ARTIFACT_IO_ACTIONS, ENV_SETUP_ACTIONS, WorkflowSpec
+from pipelines_hooks.ci_replica.matrix import (
+    apply_matrix,
+    combo_label,
+    matrix_combinations,
+)
+from pipelines_hooks.ci_replica.registry import (
+    ARTIFACT_IO_ACTIONS,
+    ENV_SETUP_ACTIONS,
+    WorkflowSpec,
+)
 from pipelines_hooks.core.errors import CannotRun
 
 

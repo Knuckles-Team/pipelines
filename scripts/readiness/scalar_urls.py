@@ -9,7 +9,6 @@ from .constants import BEARER_PATTERN, SECRET_PATTERN, URL_PATTERN
 from .errors import _fail
 from .url_security import _scan_url
 
-
 _VALID_PERCENT_PATTERN = re.compile(r"%[0-9A-Fa-f]{2}")
 _MAX_DECODE_PASSES = 3
 
