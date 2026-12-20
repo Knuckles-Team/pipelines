@@ -107,6 +107,30 @@ repos:
     pass_filenames: false
     always_run: true
     stages: [pre-push]
+  # --- suite-scanners ----------------------------------------------------------
+  # The scanner-marked suite tests run the pinned native binaries, and a missing
+  # one fails the test naming scripts/bootstrap.sh --scanners (PIPE-GATES-R133).
+  # This setup step installs the missing ones into the state root the suite's
+  # pinned_scanners fixture bridges onto PATH; hosts that already resolve them
+  # from anywhere need no build.
+  - id: suite-scanners
+    name: Suite scanners - the pinned native binaries the scanner tests run
+    entry: uv run --frozen --quiet python scripts/ensure_scanners.py
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [pre-push]
+  # --- suite-browser -----------------------------------------------------------
+  # The browser-driven suite tests open pages in a headless Chromium, and a
+  # missing browser fails the test naming scripts/bootstrap.sh (PIPE-GATES-R133).
+  # This setup step installs the pinned headless shell when no browser is present.
+  - id: suite-browser
+    name: Suite browser - the headless Chromium the browser tests open pages with
+    entry: bash scripts/ensure_browser.sh
+    language: system
+    pass_filenames: false
+    always_run: true
+    stages: [pre-push]
   # --- tests-fast ------------------------------------------------------------
   - id: tests-fast
     name: Fast tests - only the tests the pushed diff affects (120 s cap)
