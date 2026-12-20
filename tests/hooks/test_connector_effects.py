@@ -427,6 +427,22 @@ def test_a_declared_post_read_passes_and_is_listed(tmp_path: Path, monkeypatch: 
 
 
 # spec: PIPE-GATES-R133.4
+def test_an_invalid_effects_table_is_a_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = connector_root(tmp_path)
+    status, out = run_gate_on(
+        tmp_path,
+        monkeypatch,
+        root,
+        payload(
+            [served_tool("demo_list_users", read_only=True, destructive=False, schema=CLOSED)],
+            error="EFFECTS value 'maybe' is not read, write or destructive",
+        ),
+    )
+    assert status == 1
+    assert "EFFECT_DECLARATION_INVALID:" in out
+
+
+# spec: PIPE-GATES-R133.4
 def test_a_declared_destructive_get_is_served_destructive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = connector_root(tmp_path)
     status, out = run_gate_on(

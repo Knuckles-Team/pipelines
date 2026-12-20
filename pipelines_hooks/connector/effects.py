@@ -100,11 +100,16 @@ try:
 except Exception:
     pass
 
+effects, effects_error = {}, None
 try:
     from scion_sdk.mcp.declared_effects import declared_effects
-    effects, effects_error = declared_effects(package), None
-except Exception as exc:
-    effects, effects_error = {}, str(exc)[:200]
+except ModuleNotFoundError:
+    declared_effects = None
+if declared_effects is not None:
+    try:
+        effects = declared_effects(package)
+    except Exception as exc:
+        effects_error = str(exc)[:200]
 
 def match(name, table):
     for candidate in table:

@@ -15,7 +15,7 @@ A hand-written tool states its effect through `<package>.connector_contracts.EFF
 
 ## Refusal codes
 
-The gate reports one line per violation and exits 1. Codes: `WRITE_NOT_SERVED_DESTRUCTIVE`, `WRITE_UNDECLARED`, `READ_NOT_SERVED_READONLY`, `NO_EFFECT_ANNOTATIONS`, `CONTRADICTORY_EFFECT_HINTS`, `OPEN_OUTPUT_SCHEMA`, `HOLLOW_READ_MODEL`, `POST_READ_UNDECLARED`. A server that does not build refuses `SERVER_UNBUILDABLE` through `Unavailable`: the CI exit is 2 and a local run skips the member with the reason.
+The gate reports one line per violation and exits 1. Codes: `WRITE_NOT_SERVED_DESTRUCTIVE`, `WRITE_UNDECLARED`, `READ_NOT_SERVED_READONLY`, `NO_EFFECT_ANNOTATIONS`, `CONTRADICTORY_EFFECT_HINTS`, `OPEN_OUTPUT_SCHEMA`, `HOLLOW_READ_MODEL`, `POST_READ_UNDECLARED`, `EFFECT_DECLARATION_INVALID` (the connector's `EFFECTS` table itself fails to read). A connector whose pinned SDK serves no `scion_sdk.mcp.declared_effects` reader has no `EFFECTS` table: it cannot declare a POST read, so a POST served as a read is refused `POST_READ_UNDECLARED` — the declaration mechanism arrives with the SDK, and the gate reads what it serves. A server that does not build refuses `SERVER_UNBUILDABLE` through `Unavailable`: the CI exit is 2 and a local run skips the member with the reason.
 
 ## Authoritative types
 
