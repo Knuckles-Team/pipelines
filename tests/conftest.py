@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 from pathlib import Path
 
 import pytest
 
+from tests import dependency_setup
 from tests.git_fixture_environment import ROUTING
 
 # Modules the suite imports that a bare interpreter lacks. A missing one used to surface as
@@ -84,3 +86,73 @@ def layout_engine() -> None:
         )
     if not (root / "scripts/architecture_explorer/node_modules/elkjs").exists():
         pytest.fail("the layout engine is not installed: run `" + LAYOUT_SETUP + "` from the repository root")
+
+
+@pytest.fixture
+def node_engine() -> None:
+    """Fail, never skip, when the Node toolchain the explorer's JavaScript tests run on is missing."""
+    dependency_setup.require_node()
+
+
+@pytest.fixture
+def headless_chromium() -> str:
+    """The headless Chromium binary the browser-driven tests open the page with."""
+    return dependency_setup.require_chromium()
+
+
+@pytest.fixture
+def codespell_tool() -> None:
+    """The codespell member of the locked environment the spelling rules drive."""
+    dependency_setup.require_codespell()
+
+
+@pytest.fixture
+def ruff_tool() -> None:
+    """ruff itself or the uvx that runs the pinned ruff: the tidy rule's linter and formatter."""
+    dependency_setup.require_ruff()
+
+
+@pytest.fixture
+def uv_tool() -> None:
+    """uv: the uv-lock-check tests run the real lock command."""
+    dependency_setup.require_uv()
+
+
+@pytest.fixture(autouse=True)
+def pinned_scanners(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The pinned native scanners a ``scanner``-marked test runs: fail, never skip, when absent.
+
+    ``scripts/bootstrap.sh --scanners`` installs them under a state root the operator
+    need not have exported onto PATH, so that root is bridged here first; ``resolve``
+    then proves the binary, and a missing one fails naming the install step.
+    """
+    tools = {tool for marker in request.node.iter_markers("scanner") for tool in marker.args}
+    if not tools:
+        return
+    root = Path.home() / ".local" / "share" / "pipelines-scanners"
+    if root.is_dir():
+        bins = [str(path) for path in sorted(root.glob("*/bin"))]
+        monkeypatch.setenv("PATH", os.pathsep.join([*bins, os.environ.get("PATH", "")]))
+    dependency_setup.require_scanners(*sorted(tools))
+
+
+@pytest.fixture
+def sdk_checkout(tmp_path: Path) -> Path:
+    """A stand-in sibling SDK checkout: the dependency that cannot exist everywhere.
+
+    The central connector's i6 rule compares a connector's local helper against the
+    SDK's; the stand-in carries the structurally identical helper, so the comparison
+    runs for real without an operator-owned sibling checkout (PIPE-GATES-R133).
+    """
+    return dependency_setup.build_sdk_checkout(tmp_path)
+
+
+@pytest.fixture
+def workspace_manifest(tmp_path: Path) -> Path:
+    """A stand-in workspace manifest: the fleet file that cannot exist everywhere.
+
+    The ontology IRI tests that judge every workspace repository name are
+    self-contained with this stand-in instead of a manifest next to the checkout
+    (PIPE-GATES-R133).
+    """
+    return dependency_setup.build_workspace_manifest(tmp_path)
