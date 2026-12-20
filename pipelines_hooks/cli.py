@@ -125,6 +125,7 @@ GATES: dict[str, str] = {
     "warm-slot-definition": "pipelines_hooks.ci.warm_slots.definition",
     "warm-slot-routing": "pipelines_hooks.ci.warm_slots.routing",
     "connector-standard": "pipelines_hooks.connector.standard",
+    "connector-effects": "pipelines_hooks.connector.effects",
     "secret-fields": "pipelines_hooks.connector.secret_fields",
     "crates-io-only": "pipelines_hooks.rust.crates_io_only",
     "rustfmt-scope": "pipelines_hooks.rust.rustfmt_scope",
