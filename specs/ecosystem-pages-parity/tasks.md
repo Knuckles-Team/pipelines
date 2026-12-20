@@ -385,3 +385,64 @@
 
 - [ ] T563 [US1] PIPE-PAGES-R123 Every repository's own Pages site publishes redirects only: build it, bind the tests named on the row and run them.
 - [ ] T564 [US1] PIPE-PAGES-R124 A project is checked under the same standard as a connector: build it, bind the test named on the row and run it.
+- [ ] T537 [US1] PIPE-PAGES-R105 Public benchmark and coverage pages come from receipts and reports (rollup): deliver the two child rows.
+- [ ] T538 [US1] PIPE-PAGES-R105.1 Build the benchmarks page generator, the case list and the build step, and bind its link check.
+  - Files: new: `scripts/benchmarks_page.py`, new: `reference/benchmark-cases.json`, `mkdocs.yml`, `.gitignore`, `scripts/site_links.py`, new: `tests/test_benchmarks_page.py`, new: `tests/fixtures/benchmarks_12_receipts.json`, new: `tests/fixtures/benchmarks_12_cases.json`.
+  - Types: `@dataclass(frozen=True) class Receipt: case: str; release: str; metric: str; value: float; unit: str; dataset: str; hardware_class: str; date: str; comparison_arm: str; passes: bool; numbers: Mapping[str, float]`; `load_receipts(root: Path, cases: Mapping[str, str]) -> list[Receipt]`; `render_page(receipts: Sequence[Receipt], cases: Mapping[str, str]) -> str`; `main(argv: Sequence[str] | None = None) -> int`.
+  - Wire: command line: `python scripts/benchmarks_page.py --receipts <dir> --cases reference/benchmark-cases.json --out pages`; the receipt directory holds `<release>/<case>.json`; exit 0 on success, 1 on a refusal with `<code>: <file>` on stderr, 2 on a usage error. Wire change: no.
+  - Refusal triggers: RECEIPT_INVALID: a receipt file is not valid JSON, lacks one of the ten keys, has a `hardware_class` that does not match `^[0-9]+-core [a-z0-9]+ host$`, or has a `date` that is not an ISO date (declared in `scripts/benchmarks_page.py`); RECEIPT_UNKNOWN_CASE: a receipt names a `case` that `reference/benchmark-cases.json` does not declare (declared in `scripts/benchmarks_page.py`)
+  - Machine: n/a: the generator is one pass from receipt files to one page and holds no lifecycle.
+  - Storage: the output layout is `pages/benchmarks.md` and `pages/benchmarks/receipts/<release>/<case>.json`; a receipt is copied byte for byte so its link resolves. Migration: none (a new generated page).
+  - Flags: no flag; the build step runs in the Pages workflow profile of the pipelines site.
+  - Semantics: concurrency: one build writes the page once after every receipt is read, so no reader sees a partial page; idempotency: the same receipts give a byte-identical page; durability: the page and the copied receipts are on disk when the script exits 0.
+  - Limits: a receipt at most 65,536 bytes and at most 500 receipts per build; the page build (script, strict site build and link check) at most 30 s for 12 receipts on a 4-core x86 host. These targets are starting defaults; a measurement on this platform replaces them.
+  - Observability: stdout line `benchmarks_page_done` as one JSON object with `receipts`, `rendered`, `not_run` and `wall_clock_s`; the Pages workflow keeps the line in its log.
+  - Security: public release data only; a receipt carries a hardware class and never a host name, which the `hardware_class` pattern enforces, and no tenant data or credential is read or written.
+  - Out of scope: producing the receipts (MEDULLA-DURABLE-KERNEL-R042.9 and the benchmark rows it lists), the case-study pages (PIPE-PAGES-R106) and the time-to-first-agent receipt (PIPE-PAGES-R107).
+  - Docs: n/a: the case list file documents the cases and the page documents itself.
+  - Accept: `uv run pytest tests/test_benchmarks_page.py -q`.
+- [ ] T539 [US1] PIPE-PAGES-R105.2 Build the connector coverage page generator and its build step.
+  - Files: new: `scripts/connector_coverage_page.py`, `mkdocs.yml`, `.gitignore`, new: `tests/test_connector_coverage_page.py`, new: `tests/fixtures/connector_coverage_report_40.json`.
+  - Types: `load_report(path: Path) -> dict[str, object]`; `render_page(report: Mapping[str, object]) -> str`; `main(argv: Sequence[str] | None = None) -> int`.
+  - Wire: command line: `python scripts/connector_coverage_page.py --report connector-coverage.json --out pages`; exit 0 on success, 1 on a refusal with `COVERAGE_REPORT_INVALID: <reason>` on stderr, 2 on a usage error. Wire change: no.
+  - Refusal triggers: COVERAGE_REPORT_INVALID: the report is not valid JSON, its `schema` is not `connector-coverage-v1`, a connector `name` appears twice, or `counts` differ from the entries (declared in `scripts/connector_coverage_page.py`)
+  - Machine: n/a: the generator is one pass from a report file to one page and holds no lifecycle.
+  - Storage: the output is the single file `pages/connector-coverage.md`. Migration: none (a new generated page).
+  - Flags: no flag; the build step runs in the Pages workflow profile of the pipelines site and is skipped when no report file is given.
+  - Semantics: concurrency: one build writes the page once; idempotency: the same report gives a byte-identical page; durability: the page is on disk when the script exits 0.
+  - Limits: a report of at most 1,000 connectors and 4 MiB; the page build at most 10 s for 40 connectors on a 4-core x86 host. These targets are starting defaults; a measurement on this platform replaces them.
+  - Observability: stdout line `connector_coverage_page_done` as one JSON object with `connectors`, `below_bar` and `wall_clock_s`.
+  - Security: public connector names and findings only; the report holds no credential and no tenant data, and the page adds none.
+  - Out of scope: producing the report and grading connectors (SCION-CONNECTOR-CONTROL-R954 and the surface rules it applies) and the benchmarks page (PIPE-PAGES-R105.1).
+  - Docs: n/a: the page documents its own columns.
+  - Accept: `uv run pytest tests/test_connector_coverage_page.py -q`.
+- [ ] T540 [US1] PIPE-PAGES-R106 Build the case-study template and its gate, and bind the positive and the negative fixtures.
+  - Files: new: `scripts/case_study_gate.py`, new: `templates/case-study.md`, new: `tests/test_case_study_gate.py`, new: `tests/fixtures/case_study_positive.md`, new: `tests/fixtures/case_study_no_receipt.md`, new: `tests/fixtures/case_study_mismatch.md`, new: `tests/fixtures/case_study_empty_limits.md`, new: `tests/fixtures/case_study_receipt.json`.
+  - Types: `@dataclass(frozen=True) class Finding: code: str; page: str; detail: str`; `check_case_study(page: Path) -> list[Finding]`; `main(argv: Sequence[str] | None = None) -> int`.
+  - Wire: command line: `python scripts/case_study_gate.py [--root pages/case-studies]`; exit 0 when there is no finding, 1 with one line `<code> <page>: <detail>` per finding on stderr, 2 on a usage error. Wire change: no.
+  - Refusal triggers: CASE_STUDY_SECTION_MISSING: a page under `pages/case-studies/` lacks one of the five section headings (declared in `scripts/case_study_gate.py`); CASE_STUDY_LIMITS_EMPTY: the Limits section holds no text after its heading (declared in `scripts/case_study_gate.py`); CASE_STUDY_RECEIPT_MISSING: the front matter has no `receipt`, or the named file does not exist or is not valid benchmark receipt JSON (declared in `scripts/case_study_gate.py`); CASE_STUDY_NUMBER_MISMATCH: a number bullet has no `[receipt:<field>]` tag, names a field the receipt lacks, or its value differs from the receipt value as a decimal (declared in `scripts/case_study_gate.py`)
+  - Machine: n/a: the gate checks each page once and holds no lifecycle.
+  - Storage: n/a: the gate reads pages and receipts and stores nothing.
+  - Flags: no flag; the gate runs in the Pages workflow and the `ci` workflow of the pipelines repository and passes when the folder holds no page.
+  - Semantics: concurrency: pages are checked one after another in sorted order; idempotency: the same pages give the same findings in the same order; durability: nothing is written.
+  - Limits: a page at most 262,144 bytes and at most 200 pages per run; the run takes at most 5 s for 200 pages on a 4-core x86 host. These targets are starting defaults; a measurement on this platform replaces them.
+  - Observability: stdout line `case_study_gate_done` as one JSON object with `pages`, `findings` and `wall_clock_s`.
+  - Security: public pages and public receipts only; the gate reads no credential and no tenant data, and a receipt may carry a hardware class and never a host name.
+  - Out of scope: writing the case studies themselves, producing receipts (the benchmark rows) and rendering the benchmarks page (PIPE-PAGES-R105.1).
+  - Docs: `templates/case-study.md` (the template is its own documentation).
+  - Accept: `uv run pytest tests/test_case_study_gate.py -q`.
+- [ ] T541 [US1] PIPE-PAGES-R107 Build the transcript summary, the target and regression checks, the receipt and the weekly workflow.
+  - Files: new: `scripts/time_to_first_agent.py`, new: `.github/workflows/time_to_first_agent.yml`, new: `tests/test_time_to_first_agent.py`, new: `tests/fixtures/ttfa_runs.json`.
+  - Types: `@dataclass(frozen=True) class RunSummary: wall_clock_s: float; steps: int; errors: int; answered: bool`; `summarize(transcripts: Sequence[Path]) -> list[RunSummary]`; `check_targets(runs: Sequence[RunSummary], previous_median_s: float | None) -> list[str]`; `main(argv: Sequence[str] | None = None) -> int`.
+  - Wire: command line: `python scripts/time_to_first_agent.py --transcripts <dir> --previous <receipt> --out <file>`; the transcript is JSON lines `{t_ms, kind, url?, grounded?}`; the output is a PIPE-PAGES-R105.1 receipt; exit 0 when targets and regression bound hold, 1 with `<code>: <detail>` on stderr, 2 on a usage error. Wire change: no.
+  - Refusal triggers: TTFA_TARGET_MISSED: the median wall clock is over 600 s, the median steps are over 15, the total errors are over 0, or fewer than 5 runs reached a grounded answer (declared in `scripts/time_to_first_agent.py`); TTFA_REGRESSION: the median wall clock is more than 25 percent above the median wall clock of the previous receipt (declared in `scripts/time_to_first_agent.py`)
+  - Machine: n/a: the script summarizes finished transcripts and holds no lifecycle.
+  - Storage: n/a: the script reads transcripts and a previous receipt and writes one receipt file.
+  - Flags: no flag; the weekly cron `17 3 * * 1` is the only trigger besides a manual dispatch, and the run needs the fixture deployment of the cold-start eval.
+  - Semantics: concurrency: the five eval runs are sequential so wall clock is not shared between runs; idempotency: the same transcripts give the same receipt; durability: the receipt is written to a temporary name and renamed, so a failed run leaves the previous receipt as the baseline.
+  - Limits: targets over 5 runs on the fixture deployment: median wall clock at most 600 s, median steps at most 15, total errors 0; regression bound 25 percent over the previous median wall clock; one eval run at most 1,200 s; the weekly job at most 120 minutes. These targets are starting defaults; a measurement on this platform replaces them.
+  - Observability: stdout line `time_to_first_agent_done` as one JSON object with `runs`, `median_wall_clock_s`, `steps_median`, `errors_total` and `regression_pct`; the receipt is the published record.
+  - Security: the eval reads only the public front door site and a fixture deployment; the receipt holds numbers and a hardware class, never a host name, credential or tenant data.
+  - Out of scope: the transcript flag of the eval runner (a row of the front door site's repository), the served quickstart operation (arbora) and the benchmarks page rendering (PIPE-PAGES-R105.1).
+  - Docs: n/a: the receipt is rendered by the benchmarks page and needs no separate document.
+  - Accept: `uv run pytest tests/test_time_to_first_agent.py -q`.

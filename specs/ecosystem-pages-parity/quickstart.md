@@ -17,3 +17,9 @@ The shortest path to see the feature work is to run the served proofs from a che
 
 1. Run the hook proofs: `uv run pytest tests/hooks`.
 2. Run one gate on a repository: `pipelines-hook public-surface --root <repository>`; exit 0 is clean, 1 is a finding, 2 is a gate that cannot run.
+
+## Benchmarks, case studies and first-agent time
+
+1. Build the benchmarks page from a receipt directory: `uv run python scripts/benchmarks_page.py --receipts <dir> --cases reference/benchmark-cases.json --out pages` (PIPE-PAGES-R105.1).
+2. Check the case studies: `uv run python scripts/case_study_gate.py` (PIPE-PAGES-R106).
+3. Summarize five first-agent transcripts: `uv run python scripts/time_to_first_agent.py --transcripts <dir> --previous <receipt> --out <file>` (PIPE-PAGES-R107).
