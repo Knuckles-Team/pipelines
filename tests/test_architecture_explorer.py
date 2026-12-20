@@ -759,7 +759,7 @@ def test_an_id_search_is_exact(monkeypatch, tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.3")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_deep_links_parse() -> None:
     import subprocess
 
@@ -801,25 +801,16 @@ def _assert_browser_document(output: str) -> None:
 
 
 def _chrome() -> str | None:
-    import glob
+    """The headless Chromium binary, or None: the suite's one search order (PIPE-GATES-R133)."""
+    from tests import dependency_setup
 
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found = sorted(glob.glob(pattern))
-        if found:
-            return found[-1]
-    return shutil.which("chromium") or shutil.which("google-chrome")
+    return dependency_setup.find_chromium()
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.4")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 def test_a_q_deep_link_lands_on_the_owning_part_in_a_browser(monkeypatch, tmp_path: Path) -> None:
     import subprocess
 
@@ -1102,7 +1093,7 @@ def test_page_size_grows_by_a_bounded_amount_per_row(monkeypatch, tmp_path: Path
 
 
 @pytest.mark.spec("PIPE-PAGES-R042.6")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_search_matches_a_description_only_after_title_and_id_matches() -> None:
     import subprocess
 
@@ -1129,7 +1120,7 @@ def test_search_matches_a_description_only_after_title_and_id_matches() -> None:
 @pytest.mark.spec("PIPE-PAGES-R042.7")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 def test_expanding_a_row_fetches_its_family_once_and_renders_it_safely(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
@@ -1569,7 +1560,7 @@ def test_axil_parts_survive_generation_without_changing_rows_or_statuses(monkeyp
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 @pytest.mark.parametrize("viewport", ["1440,1000", "390,844"])
 def test_ocean_browser_keyboard_zoom_pan_search_and_camera_history(monkeypatch, tmp_path: Path, viewport: str) -> None:
     """Exercise real DOM/canvas controls without introducing a browser framework."""
@@ -1645,7 +1636,7 @@ setTimeout(async()=>{
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 def test_ocean_browser_motion_controls_and_composited_wave_phases(monkeypatch, tmp_path: Path) -> None:
     """Validate motion controls; unforced elapsed-time rendering is captured separately via CDP."""
     import subprocess
@@ -1699,7 +1690,7 @@ setTimeout(()=>{
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 def test_ocean_browser_candidate_model_subtitles_paint_without_overlap(monkeypatch, tmp_path: Path) -> None:
     """Actual candidate-model fixture, explicitly not the live-payload visual snapshot."""
     import os
@@ -1784,7 +1775,7 @@ setTimeout(async()=>{
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 @pytest.mark.parametrize(
     "node,viewport",
     [("root", "1440,1000"), ("root", "390,844"), ("webui", "1440,1000"), ("webui", "390,844"), ("eg", "1440,1000")],
@@ -1943,7 +1934,7 @@ setTimeout(async()=>{
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 @pytest.mark.parametrize(
     "camera,viewport",
     [
@@ -2097,6 +2088,7 @@ setTimeout(async()=>{
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@pytest.mark.usefixtures("node_engine")
 def test_count_capture_uses_real_frame_scheduling_and_handles_browser_exit(tmp_path: Path) -> None:
     import os
     import subprocess
@@ -2120,8 +2112,6 @@ def test_count_capture_uses_real_frame_scheduling_and_handles_browser_exit(tmp_p
     assert "requestAnimationFrame(()=>requestAnimationFrame(resolve))" in tests
     assert "now===paint&&now===previous&&window.__barPaint.length" in tests
     node = shutil.which("node")
-    if not node:
-        pytest.skip("Node unavailable")
     browser = tmp_path / "exits-immediately"
     browser.write_text("#!/bin/sh\nexit 1\n")
     browser.chmod(0o755)
@@ -2140,7 +2130,7 @@ def test_count_capture_uses_real_frame_scheduling_and_handles_browser_exit(tmp_p
 @pytest.mark.spec("PIPE-PAGES-R042")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 @pytest.mark.parametrize(
     "viewport,theme",
     [
@@ -2473,7 +2463,7 @@ def test_the_node_panel_renders_own_cards_and_links_each_document() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R051.5")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_doc_deep_links_parse_and_round_trip() -> None:
     import subprocess
 
@@ -2518,7 +2508,7 @@ def test_outline_anchors_every_plan_heading() -> None:
 @pytest.mark.spec("PIPE-PAGES-R051.7")
 @_NEEDS_LAYOUT
 @pytest.mark.browser
-@pytest.mark.skipif(_chrome() is None, reason="no headless Chromium available")
+@pytest.mark.usefixtures("headless_chromium")
 def test_the_reader_opens_a_plan_section_and_links_row_ids_in_a_browser(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
@@ -2585,7 +2575,7 @@ def test_a_failing_principle_in_the_constitution_check_warns() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R051.8")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_search_extras_hold_task_lines_and_plan_headings_and_rank_last(monkeypatch, tmp_path: Path) -> None:
     import subprocess
 
@@ -2682,7 +2672,7 @@ def _template_function(name: str, end: str) -> str:
 
 
 @pytest.mark.spec("PIPE-PAGES-R044")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_verified_and_delivered_counts_are_separate(tmp_path: Path) -> None:
     import subprocess
 
@@ -2743,16 +2733,15 @@ def test_verified_and_delivered_counts_are_separate(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R046")
+@pytest.mark.usefixtures("layout_engine", "headless_chromium")
 def test_section_panel_counts_own_rows_and_shares_fade(monkeypatch, tmp_path: Path) -> None:
     """The progress panel counts a part's own rows only, and fades with the same timing as the canvas."""
-    from canopy_browser import NEEDS_BROWSER, PREFIX, build_site, drive, node_of, serve
+    from canopy_browser import PREFIX, build_site, drive, node_of, serve
 
     html = (PKG / "template.html").read_text()
     assert ".pstack{" in html and ".canvas canvas{" in html
     fade = "transition:opacity .18s ease"
     assert fade in html[html.index(".pstack{") :][:200] and fade in html[html.index(".canvas canvas{") :][:200]
-    if NEEDS_BROWSER.args[0]:
-        pytest.skip("the layout engine or a headless Chromium is not installed")
     site = build_site(monkeypatch, tmp_path)
     node = node_of(site, f"{PREFIX}-R030")
     with serve(site) as url:
@@ -2910,6 +2899,8 @@ def test_fixed_layout_keeps_the_front_end_column_aligned() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R096")
+@_NEEDS_LAYOUT
+@pytest.mark.usefixtures("headless_chromium")
 def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path: Path) -> None:
     """The README front door links ``/architecture/#repo=<name>``: three connectors and one core repository."""
     import functools
@@ -2918,8 +2909,6 @@ def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path:
     import threading
 
     chrome = _chrome()
-    if chrome is None:
-        pytest.skip("a headless Chromium is not installed")
     wanted = ["pipelines", "adb-manager", "agfields-mcp", "air-quality-connector"]
     names = {e["name"] for e in json.loads((PKG / "registry.json").read_text())["repositories"]}
     assert set(wanted) <= names

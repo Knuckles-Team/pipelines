@@ -247,7 +247,7 @@ def _meta_px(meta: str) -> float:
 
 
 # spec: PIPE-PAGES-R072.6
-@pytest.mark.skipif(_CHROME is None, reason="no headless Chrome available")
+@pytest.mark.usefixtures("headless_chromium")
 @_NEEDS_LAYOUT
 def test_canopy_renders_within_every_viewport(tmp_path, monkeypatch):
     canopy = _canopy_page(tmp_path / "canopy", monkeypatch)

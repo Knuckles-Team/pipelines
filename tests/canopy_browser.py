@@ -4,24 +4,22 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from test_architecture_explorer import PKG, _chrome, explorer
+from test_architecture_explorer import _chrome, explorer
 from scripts.architecture_explorer.sources import Snapshot
 
 FAMILY = "scion-connector-control"
 PREFIX = "SCION-CONNECTOR-CONTROL"
 DRIVER = Path(__file__).parent / "canopy_drive.cjs"
 NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
-NEEDS_BROWSER = pytest.mark.skipif(
-    shutil.which("node") is None or not (PKG / "node_modules/elkjs").exists() or _chrome() is None,
-    reason="the layout engine or a headless Chromium is not installed",
-)
+#: The browser-driven tests: the layout engine builds the page, a headless Chromium opens it.
+#: A missing dependency fails with its setup command, never skips (PIPE-GATES-R133).
+NEEDS_BROWSER = pytest.mark.usefixtures("layout_engine", "headless_chromium")
 
 CONN = "connector-identity"
 ADGUARD = "CONN-ADGUARD-HOME-AGENT"

@@ -191,14 +191,13 @@ def test_motion_capture_rejects_pending_calls_and_cleans_profile_after_exit() ->
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@pytest.mark.usefixtures("node_engine")
 def test_motion_capture_browser_early_exit_is_bounded_and_cleans_profile(tmp_path: Path) -> None:
     import os
     import shutil
     import subprocess
 
     node = shutil.which("node")
-    if not node:
-        pytest.skip("Node unavailable")
     browser = tmp_path / "exits-immediately"
     browser.write_text("#!/bin/sh\nexit 1\n")
     browser.chmod(0o755)
