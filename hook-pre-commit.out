@@ -1,0 +1,16 @@
+trim trailing whitespace........................................................................Passed
+fix end of files................................................................................Passed
+check for merge conflicts.......................................................................Passed
+check for added large files.....................................................................Passed
+check yaml..................................................................(no files to check)Skipped
+check toml..................................................................(no files to check)Skipped
+check json..................................................................(no files to check)Skipped
+ruff check......................................................................................Passed
+ruff format.....................................................................................Passed
+Design tokens - surface artifacts match the canonical source................(no files to check)Skipped
+Constitution - generated sections match the gate configuration..............(no files to check)Skipped
+Secrets and identity - credentials, host/identity data, commit identities.......................Passed
+Source path portability - tracked package paths are cross-platform legal........................Passed
+Prompt JSON/Pydantic stable disk format and semantic roundtrip..................................Passed
+Deterministic skill quality grading with snapshot-bound evidence................................Passed
+README and documentation home open with the shared project header...............................Passed
