@@ -1,0 +1,4 @@
+PIPE-CONNSPEC-R196: VERIFIED ['tests/hooks/test_spec_decomposition.py:25', 'tests/hooks/test_spec_decomposition.py:34']
+PIPE-CONNSPEC-R197: VERIFIED ['tests/test_ecosystem_boundaries_reference.py:12', 'tests/test_ecosystem_boundaries_reference.py:13']
+PIPE-CONNSPEC-R198: VERIFIED ['tests/test_connector_standard_reference.py:36', 'tests/test_connector_standard_reference.py:37']
+ALL VERIFIED
