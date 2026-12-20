@@ -1,0 +1,4 @@
+ok   PIPE-CONNSPEC-R196 test_duplicate_id_in_requirements_fires
+ok   PIPE-CONNSPEC-R198 test_the_standard_names_the_merge_procedure
+ok   PIPE-CONNSPEC-R197 test_the_boundaries_name_the_consolidation_rule
+bindings: 3 checked, 0 failed

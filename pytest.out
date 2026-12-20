@@ -1,0 +1,27 @@
+bringing up nodes...
+bringing up nodes...
+
+..........                                                               [100%]
+=============================== warnings summary ===============================
+tests/test_connector_standard_reference.py:13
+tests/test_connector_standard_reference.py:13
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-ref/pipelines/tests/test_connector_standard_reference.py:13: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R194")
+
+tests/test_connector_standard_reference.py:27
+tests/test_connector_standard_reference.py:27
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-ref/pipelines/tests/test_connector_standard_reference.py:27: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R195")
+
+tests/test_connector_standard_reference.py:37
+tests/test_connector_standard_reference.py:37
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-ref/pipelines/tests/test_connector_standard_reference.py:37: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R198")
+
+tests/test_ecosystem_boundaries_reference.py:13
+tests/test_ecosystem_boundaries_reference.py:13
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-ref/pipelines/tests/test_ecosystem_boundaries_reference.py:13: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R197")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+10 passed, 8 warnings in 1.61s

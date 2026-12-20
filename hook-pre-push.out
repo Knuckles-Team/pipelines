@@ -1,0 +1,15 @@
+trim trailing whitespace........................................................................................................Passed
+fix end of files................................................................................................................Passed
+check for added large files.....................................................................................................Passed
+Secrets and identity - credentials, host/identity data, commit identities.......................................................Passed
+Source path portability - tracked package paths are cross-platform legal........................................................Passed
+Prompt JSON/Pydantic stable disk format and semantic roundtrip..................................................................Passed
+Deterministic skill quality grading with snapshot-bound evidence................................................................Passed
+Test layout independence - isolated order and fixture inventory.............................................(no files to check)Skipped
+Types (mypy)....................................................................................................................Passed
+Fast tests - only the tests the pushed diff affects (120 s cap).................................................................Passed
+Spec templates - .specify/templates equals the vended pipelines templates.......................................................Passed
+Spec - standard, decomposition, generated status freshness, spec-graph laws and Spec trailers...................................Passed
+Formal proofs - the touched-proof gate re-checks the spec-status models under the pinned prover toolchain.......................Passed
+ontology-iri (custom ontology IRIs sit under the one https base, no product names, no versions).................................Passed
+README and documentation home open with the shared project header...............................................................Passed
