@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.hygiene.gitignore import REQUIRED
 from pipelines_hooks.validation import cli, policy, runner

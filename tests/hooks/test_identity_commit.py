@@ -7,8 +7,12 @@ real contributor.
 from __future__ import annotations
 
 import pytest
-
-from tests.hooks.conftest import Repo, set_local_identity, stage_file, write_identity_allowlist
+from tests.hooks.conftest import (
+    Repo,
+    set_local_identity,
+    stage_file,
+    write_identity_allowlist,
+)
 
 ALLOWED = {"name": "Example Author", "email": "author@example.invalid"}
 OTHER = {"name": "Example Reviewer", "email": "reviewer@example.invalid"}

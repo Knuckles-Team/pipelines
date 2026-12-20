@@ -5,15 +5,47 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from pipelines_hooks.clones.contract import DUPEHOUND_MIN_TOKENS, DUPEHOUND_THRESHOLD, EXCLUSIONS, is_excluded
+from pipelines_hooks.clones.contract import (
+    DUPEHOUND_MIN_TOKENS,
+    DUPEHOUND_THRESHOLD,
+    EXCLUSIONS,
+    is_excluded,
+)
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text, nul_split, sanitized_env
 from pipelines_hooks.core.paths import relative_to_root
 
 #: dupehound 0.1.2's Lang::from_path map; nothing else may make the gate run.
 SUPPORTED_SUFFIXES = frozenset(
-    ".c .c++ .cc .cjs .cpp .cts .cs .cxx .go .h .hh .h++ .hpp .hxx .java .js .jsx .mjs "
-    ".mts .php .py .pyi .rb .rs .swift .ts .tsx".split()
+    [
+        ".c",
+        ".c++",
+        ".cc",
+        ".cjs",
+        ".cpp",
+        ".cts",
+        ".cs",
+        ".cxx",
+        ".go",
+        ".h",
+        ".hh",
+        ".h++",
+        ".hpp",
+        ".hxx",
+        ".java",
+        ".js",
+        ".jsx",
+        ".mjs",
+        ".mts",
+        ".php",
+        ".py",
+        ".pyi",
+        ".rb",
+        ".rs",
+        ".swift",
+        ".ts",
+        ".tsx",
+    ]
 )
 _TEST_DIRECTORIES = frozenset({"tests", "test", "__tests__", "testdata", "spec"})
 _TEST_SUFFIXES = (

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import re
 
-from pipelines_hooks.supply_chain.finding import NETWORK_TO_SHELL_RE, Finding, Source, pinned_digest
+from pipelines_hooks.supply_chain.finding import (
+    NETWORK_TO_SHELL_RE,
+    Finding,
+    Source,
+    pinned_digest,
+)
 
 DOCKER_FROM_RE = re.compile(r"^\s*FROM(?:\s+--platform=\S+)?\s+(\S+)(?:\s+AS\s+(\S+))?", re.IGNORECASE | re.MULTILINE)
 DOCKER_COPY_FROM_RE = re.compile(r"\bCOPY\s+--from=([^\s]+)", re.IGNORECASE)

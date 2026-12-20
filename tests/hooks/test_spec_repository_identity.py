@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from tests.hooks.conftest import Repo
 
 _ROWS = "| ID | Requirement |\n|---|---|\n| TEST-R001 | Legacy landing. |\n"

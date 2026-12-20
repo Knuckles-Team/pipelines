@@ -1,10 +1,9 @@
 import sys
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from scripts.skill_graph.render_pages import render_concepts_md  # noqa: E402
-from scripts.spec_dashboard_concepts import (  # noqa: E402
+from scripts.skill_graph.render_pages import render_concepts_md
+from scripts.spec_dashboard_concepts import (
     check_concept_links,
     concept_links,
     concepts_for_row,

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import os
 import importlib
+import os
+import shutil
 import signal
 import subprocess
-import shutil
 import sys
 import time
 from contextlib import contextmanager

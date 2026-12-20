@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from pipelines_hooks.cli import GATES, run_gate
 from pipelines_hooks.connector import cli as connector_cli
 from pipelines_hooks.connector import codespell, container, files, generate, version

@@ -5,11 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from release_fixtures import candidates_abc, checks, raw_candidates_abc, success_plan
-
 from scripts.release.candidate import parse_candidate_set
 from scripts.release.models import StageOutcome
-from scripts.release.ordering import topological_order
 from scripts.release.orchestrator import RecordedPublisher, orchestrate
+from scripts.release.ordering import topological_order
 from scripts.release.receipts import FileReceiptStore
 
 

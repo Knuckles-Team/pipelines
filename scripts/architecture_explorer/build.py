@@ -25,9 +25,15 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     __package__ = "scripts.architecture_explorer"
 
-from .geometry import count_crossings  # noqa: E402
-from .place import Placer, Tree, add_dynamic_groups, unmapped_violations, validate_code  # noqa: E402
-from .sources import load_all, scan_set  # noqa: E402
+from .geometry import count_crossings
+from .place import (
+    Placer,
+    Tree,
+    add_dynamic_groups,
+    unmapped_violations,
+    validate_code,
+)
+from .sources import load_all, scan_set
 
 HERE = Path(__file__).resolve().parent
 STATUSES = ("VERIFIED", "LANDED", "SPECIFIED", "RETIRED")

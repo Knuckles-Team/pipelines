@@ -84,7 +84,10 @@ def evidence_links(snapshot, item):
         target = receipt_target(test)
         if target:
             tests.append(
-                safe_link(f"https://github.com/{snapshot['repository']}/blob/{snapshot['revision']}/" + target, test)
+                safe_link(
+                    f"https://github.com/{snapshot['repository']}/blob/{snapshot['revision']}/" + target,
+                    test,
+                )
             )
         else:
             tests.append(html.escape(test))
@@ -116,7 +119,10 @@ def definition_details(snapshot, item):
 
 def receipt_target(receipt):
     """Resolve repo-relative receipts; keep malformed citations as plain text."""
-    match = re.fullmatch(r"([^:\\#?\x00-\x1f]+?)(?::([1-9]\d*)(?:-([1-9]\d*))?)?", receipt.split("::", 1)[0])
+    match = re.fullmatch(
+        r"([^:\\#?\x00-\x1f]+?)(?::([1-9]\d*)(?:-([1-9]\d*))?)?",
+        receipt.split("::", 1)[0],
+    )
     if not match:
         return ""
     path, first, last = match.groups()

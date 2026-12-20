@@ -14,13 +14,14 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import tomllib
 import warnings
 import zipfile
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+import tomllib
 
 # The checker venv uses pip's vendored parser; project tests use the locked
 # packaging dependency. Isolated execution (-I) prevents caller import overrides.

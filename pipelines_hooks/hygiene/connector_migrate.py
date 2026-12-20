@@ -26,10 +26,10 @@ import shutil
 import subprocess
 import sys
 import tokenize
-import tomllib
 from pathlib import Path
 from typing import Any
 
+import tomllib
 import yaml
 
 SDK_FLOOR = "0.4.1"
@@ -476,32 +476,32 @@ def refresh_lock(root: Path, review: Review, changed: list[str]) -> None:
 _LOAD_CALL = re.compile(r"load_ingest_sources\((?:[^()]|\([^()]*\))*\)")
 _MANIFEST_READ = re.compile(
     r"^(?P<i>[ \t]*)manifest = yaml\.safe_load\((?:[^\n]*\n)*?(?P=i)\)\n|^[ \t]*manifest = yaml\.safe_load\([^\n]*\)\n",
-    re.M,
+    re.MULTILINE,
 )
 _NAME_READ = re.compile(
     r"^( *)(?:manifest_path = [^\n]*\n\1if not manifest_path\.is_file\(\):\n\1 +manifest_path = [^\n]*\n\1)?"
     r'manifest = (?:\(\w+ / "connector_manifest\.yml"\)|manifest_path)\.read_text\([^)]*\)\n'
     r"\1match = re\.search\([^\n]*manifest[^\n]*\)\n"
     r"\1assert match is not None and match\.group\(1\) == (\w+)\n",
-    re.M,
+    re.MULTILINE,
 )
 _FINGERPRINT_BLOCK = re.compile(
     r'^( *)fingerprints = [^\n]*tool_schema_fingerprints\.json"\n\1if fingerprints\.is_file\(\):\n(?:\1 +[^\n]*\n)+',
-    re.M,
+    re.MULTILINE,
 )
 # R016.30: the declaration's mappings are models: ``schema_mappings[name]["fields"]`` reads as attributes
 _MAPPING_SUBSCRIPT = re.compile(r'(declared_sources\(\)\.schema_mappings\[[^\]\n]+\])\["(ontology_class|fields)"\]')
-_DELETE_NAME = re.compile(r"test_.*(manifest|fingerprint|preset)", re.I)
+_DELETE_NAME = re.compile(r"test_.*(manifest|fingerprint|preset)", re.IGNORECASE)
 
 
 _PARENT_IMPORT = re.compile(
     r'^( *)imports = \{o for s, p, o in triples if p == OWL \+ "imports"\}\n'
     r'\1assert any\(i == PARENT_IRI or i\.startswith\(PARENT_IRI \+ "/"\) for i in imports\)\n',
-    re.M,
+    re.MULTILINE,
 )
 
 
-_HUB_IMPORT_ASSERT = re.compile(r"^[ \t]*assert (?:HUB|PARENT|KG)_IRI in imports[ \t]*\n", re.M)
+_HUB_IMPORT_ASSERT = re.compile(r"^[ \t]*assert (?:HUB|PARENT|KG)_IRI in imports[ \t]*\n", re.MULTILINE)
 
 
 _PROMPT_KEY_ASSERT = re.compile(
@@ -596,7 +596,7 @@ def rewrite_references(text: str) -> str:
 # R016.20: a bare string-literal list item naming a cut file is an assertion about a cut file
 _CUT_ITEM = re.compile(
     r'^[ \t]*[rf]?["\'](?:[\w./-]*/)?(?:' + "|".join(re.escape(n) for n in CUT_NAMES) + r')["\'],?[ \t]*\n',
-    re.M,
+    re.MULTILINE,
 )
 
 
@@ -688,7 +688,7 @@ def rewrite_connectors_init(text: str, pkg: str) -> str | None:
     return _FACTORY_DOC.format(pkg=pkg)
 
 
-_MANIFEST_PATH_KW = re.compile(r'^[ \t]*manifest_path=[^\n]*connector_manifest\.yml"\)?,[ \t]*\n', re.M)
+_MANIFEST_PATH_KW = re.compile(r'^[ \t]*manifest_path=[^\n]*connector_manifest\.yml"\)?,[ \t]*\n', re.MULTILINE)
 
 
 def drop_manifest_path_kw(text: str) -> str:
@@ -698,9 +698,9 @@ def drop_manifest_path_kw(text: str) -> str:
 
 _PROVIDER_TABLE = re.compile(
     r'(?:^#[^\n]*\n)*^\[project\.entry-points\."(?:agent_connector_sdk|agent_utilities)\.source_connector_providers"\]\n(?:^(?!\[)[^\n]*\S[^\n]*\n)*\n?',
-    re.M,
+    re.MULTILINE,
 )
-_COMMENT_BLOCK = re.compile(r"(?:^[ \t]*#[^\n]*\n)+", re.M)
+_COMMENT_BLOCK = re.compile(r"(?:^[ \t]*#[^\n]*\n)+", re.MULTILINE)
 
 
 def strip_pyproject_cut_refs(text: str) -> str:
@@ -741,7 +741,7 @@ def drop_bumpversion_hook(text: str) -> str:
     return "".join(kept)
 
 
-_TTL_COMMENT = re.compile(r"^#.*$", re.M)
+_TTL_COMMENT = re.compile(r"^#.*$", re.MULTILINE)
 
 
 def rewrite_ttl_prose(text: str, pkg: str) -> str:

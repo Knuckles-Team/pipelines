@@ -9,11 +9,12 @@ narrow what a gate measures.
 
 from __future__ import annotations
 
-import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import tomllib
 
 from pipelines_hooks.core.errors import CannotRun
 

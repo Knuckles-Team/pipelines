@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.hygiene import connector_surface as audit
 
 pytestmark = pytest.mark.spec("PIPE-GATES-R014")

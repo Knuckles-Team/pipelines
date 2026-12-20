@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.hygiene import connector_migrate as cm
 
 PYPROJECT = """[project]
@@ -727,7 +726,7 @@ def test_driver_sync_falls_back_to_the_pr_gate_extras_and_each_repo_gets_its_own
     assert batch.workflow_sync_args(wt) == ["--all-groups", "--extra", "mcp", "--extra", "test"]
     calls: list[list[str]] = []
 
-    def fake_sh(step, cmd, cwd=None, env=None, ok=(0,)):  # noqa: ANN001
+    def fake_sh(step, cmd, cwd=None, env=None, ok=(0,)):
         calls.append(cmd)
         if "--all-extras" in cmd:
             raise batch.StepFailed(step, "flash-attn build failed")

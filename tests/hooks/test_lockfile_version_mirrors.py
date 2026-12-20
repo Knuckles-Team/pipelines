@@ -1,7 +1,6 @@
 """PIPE-GATES-R008: preserve the retired checker metadata contract."""
 
 import pytest
-
 from pipelines_hooks.cli import main
 
 PROJECT = """[project]

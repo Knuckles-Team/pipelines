@@ -10,7 +10,13 @@ from __future__ import annotations
 
 import pytest
 from pipelines_hooks.core.errors import CannotRun
-from pipelines_hooks.gate_runner import Executor, evidence_digest, main, run_gate_on, run_set
+from pipelines_hooks.gate_runner import (
+    Executor,
+    evidence_digest,
+    main,
+    run_gate_on,
+    run_set,
+)
 from pipelines_hooks.gate_sets import published_sets
 
 

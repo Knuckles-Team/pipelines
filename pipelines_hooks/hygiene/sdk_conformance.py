@@ -32,10 +32,11 @@ from __future__ import annotations
 
 import argparse
 import re
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+import tomllib
 
 SDK = "agent-connector-sdk"
 ROW = "SDK-CENTRALIZED-CAPABILITIES-"

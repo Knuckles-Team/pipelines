@@ -14,7 +14,12 @@ import argparse
 import ast
 from pathlib import Path
 
-from pipelines_hooks.code.stub_rules import declared_seams, is_abstract, is_not_implemented, seam_constant
+from pipelines_hooks.code.stub_rules import (
+    declared_seams,
+    is_abstract,
+    is_not_implemented,
+    seam_constant,
+)
 from pipelines_hooks.core.config import load_config
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.tracked import tracked_or_walked

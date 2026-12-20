@@ -1,14 +1,12 @@
 """Source semantics, escaping, and complete GitHub snapshot contracts."""
 
-from tests.git_fixture_environment import fixture_git_environment
-
 import io
 import json
 from pathlib import Path
 
 import pytest
-
 from scripts.spec_dashboard import github_snapshot, read_records, record, render
+from tests.git_fixture_environment import fixture_git_environment
 
 
 def test_canonical_nested_status_and_template(tmp_path):

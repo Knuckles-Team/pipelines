@@ -14,7 +14,12 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pipelines_hooks.ci_replica.import_scan import imports_of, module_name, package_name, scan_tree
+from pipelines_hooks.ci_replica.import_scan import (
+    imports_of,
+    module_name,
+    package_name,
+    scan_tree,
+)
 
 #: Direct importers only. Transitive reach through package re-exports selects most of a
 #: large suite (AU: 997 files for one module), which defeats a fast PR subset; main CI

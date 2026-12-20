@@ -14,7 +14,10 @@ from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun, Unavailable
 from pipelines_hooks.supply_chain import containers, precommit, workflows
-from pipelines_hooks.supply_chain.dependencies import dependency_findings, installer_findings
+from pipelines_hooks.supply_chain.dependencies import (
+    dependency_findings,
+    installer_findings,
+)
 from pipelines_hooks.supply_chain.finding import Finding, Source
 from pipelines_hooks.supply_chain.inventory import (
     asset_kinds,
@@ -23,7 +26,11 @@ from pipelines_hooks.supply_chain.inventory import (
     repository_label,
     source_files,
 )
-from pipelines_hooks.supply_chain.secrets import content_finding, secret_findings, sensitive_file_findings
+from pipelines_hooks.supply_chain.secrets import (
+    content_finding,
+    secret_findings,
+    sensitive_file_findings,
+)
 from pipelines_hooks.supply_chain.snapshot import (
     SnapshotBudget,
     read_snapshot_bytes,

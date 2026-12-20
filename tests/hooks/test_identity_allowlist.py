@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import importlib.resources
 import json
-import tomllib
 from pathlib import Path
 
 import pytest
-
+import tomllib
 from pipelines_hooks.identity.allowlist import (
     FLEET_DEFAULT_PATH,
     MAX_ALLOWLIST_BYTES,

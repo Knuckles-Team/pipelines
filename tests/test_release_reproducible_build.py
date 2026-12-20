@@ -12,7 +12,6 @@ from pathlib import Path
 
 import pytest
 from release_fixtures import write_reproducible_fixture
-
 from scripts.release.errors import ReproducibilityError
 from scripts.release.reproducibility import build_wheel_twice, compare_wheels
 

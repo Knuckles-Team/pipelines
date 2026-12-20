@@ -9,7 +9,11 @@ from typing import Any
 from skill_graph import au, eg
 from skill_graph.model import REPOS, SCHEMA, VOCAB, Graph
 from skill_graph.nav import extract_nav
-from skill_graph.render_pages import render_components_md, render_concepts_md, render_index_md
+from skill_graph.render_pages import (
+    render_components_md,
+    render_concepts_md,
+    render_index_md,
+)
 
 _CONTEXT = {
     "@vocab": VOCAB,

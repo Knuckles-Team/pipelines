@@ -274,7 +274,7 @@ def migrate_repo(repo: str, a: argparse.Namespace, led: Ledger) -> None:
             wt,
             {**env, "UV_PROJECT_ENVIRONMENT": str(a.pipelines_venv)},
         ).strip()
-        scope = re.sub(r"\s*warning: .*", "", scope, flags=re.S).strip()  # uv's environment warning shares stderr
+        scope = re.sub(r"\s*warning: .*", "", scope, flags=re.DOTALL).strip()  # uv's environment warning shares stderr
         led.record(
             repo,
             test_scope="FULL"

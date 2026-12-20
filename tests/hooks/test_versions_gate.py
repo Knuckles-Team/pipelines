@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from pipelines_hooks.core import versions_gate
 from pipelines_hooks.core.tools import PINNED_VERSIONS
 

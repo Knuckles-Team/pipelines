@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.specs.standard import main
 from pipelines_hooks.specs.third_party_names import CONFIG, check_repository, load_terms
 from tests.git_fixture_environment import fixture_git_environment

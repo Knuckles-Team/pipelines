@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import pytest
-
-from pipelines_hooks.hygiene.agent_contract import ORG_AGENTS, START, END
+from pipelines_hooks.hygiene.agent_contract import END, ORG_AGENTS, START
 from tests.hooks import conftest
 from tests.hooks.conftest import Repo
 

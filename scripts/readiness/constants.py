@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 
-
 SCHEMA_ID = "https://agent-utilities.invalid/schemas/agent-readiness-v1.json"
 SCHEMA_VERSION = "agent-readiness/v1"
 MIRROR_CONTRACT = "mkdocs-static/v2"

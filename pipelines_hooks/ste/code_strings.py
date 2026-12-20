@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from pipelines_hooks.ste.scan import Finding, _CLI_TIERS, line_findings
+from pipelines_hooks.ste.scan import _CLI_TIERS, Finding, line_findings
 from pipelines_hooks.ste.words import Wordlist
 
 _CLI_STRING = re.compile(
@@ -17,7 +17,7 @@ _CLI_STRING = re.compile(
     r"|'''(?P<ts>(?:(?!''').)*)'''"
     r"|\"(?P<dq>(?:\\.|[^\"\\])*)\""
     r"|'(?P<sq>(?:\\.|[^'\\])*)')",
-    re.S,
+    re.DOTALL,
 )
 
 

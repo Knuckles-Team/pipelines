@@ -7,7 +7,7 @@ if __package__:
 else:
     from spec_dashboard_drilldown import anchor_for, ecosystem_components
 
-__all__ = ["skip_link", "site_nav"]
+__all__ = ["site_nav", "skip_link"]
 
 
 def skip_link():

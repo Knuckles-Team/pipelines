@@ -1,7 +1,6 @@
 """Drill-down URL forms and parity check."""
 
 import pytest
-
 from scripts.spec_dashboard_drilldown import (
     REPOS,
     anchor_for,

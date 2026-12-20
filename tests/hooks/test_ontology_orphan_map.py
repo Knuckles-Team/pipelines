@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.hygiene import ontology_orphan_map as omap
 
 pytestmark = pytest.mark.spec("PIPE-GATES-R015")

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -15,7 +15,6 @@ from scripts.sync_mkdocs_theme import (
     ThemeSyncError,
     sync_theme,
 )
-
 
 ROOT = Path(__file__).parents[1]
 

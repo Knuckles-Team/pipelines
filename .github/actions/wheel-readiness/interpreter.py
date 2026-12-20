@@ -8,8 +8,9 @@ blocks 3.14 declares ``[tool.pipelines] readiness-python = "3.12"`` (or
 from __future__ import annotations
 
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 DEFAULT = "3.14"
 SUPPORTED = ("3.12", "3.13", "3.14")

@@ -12,11 +12,23 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.architecture_explorer import build as explorer  # noqa: E402
-from scripts.architecture_explorer import sources  # noqa: E402
-from scripts.architecture_explorer.geometry import count_crossings, crossings_in  # noqa: E402
-from scripts.architecture_explorer.place import Placer, Tree, unmapped_violations, validate_code  # noqa: E402
-from scripts.architecture_explorer.sources import Snapshot, requirement_text, spec_dirs  # noqa: E402
+from scripts.architecture_explorer import build as explorer
+from scripts.architecture_explorer import sources
+from scripts.architecture_explorer.geometry import (
+    count_crossings,
+    crossings_in,
+)
+from scripts.architecture_explorer.place import (
+    Placer,
+    Tree,
+    unmapped_violations,
+    validate_code,
+)
+from scripts.architecture_explorer.sources import (
+    Snapshot,
+    requirement_text,
+    spec_dirs,
+)
 
 PKG = ROOT / "scripts/architecture_explorer"
 

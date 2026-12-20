@@ -9,7 +9,6 @@ import tarfile
 from pathlib import Path
 
 import pytest
-
 from tests.test_wheel_readiness import guard, report, wheel
 
 bundle = guard.sibling("bundle")

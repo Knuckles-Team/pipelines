@@ -5,9 +5,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
-import zipfile
 
 import pytest
 import yaml
@@ -175,7 +175,7 @@ def test_failed_resolution_removes_stale_success(tmp_path, monkeypatch):
     wheel(dist)
     receipt = tmp_path / "proof.json"
     receipt.write_text('{"schema": 1}')
-    monkeypatch.setattr(guard, "identity", lambda: {})
+    monkeypatch.setattr(guard, "identity", dict)
 
     def unavailable(*args):
         raise ValueError("index unavailable")
@@ -329,6 +329,7 @@ def test_windows_root_file_url_uses_pinned_decoder(monkeypatch):
     import nturl2path
     from pathlib import PureWindowsPath
     from types import SimpleNamespace
+
     from pip._internal.utils import urls
 
     resolver = guard.sibling("resolve")
@@ -601,7 +602,7 @@ def test_published_package_cannot_be_its_own_source_build(tmp_path, monkeypatch)
     dist = tmp_path / "dist"
     dist.mkdir()
     wheel(dist)
-    monkeypatch.setattr(guard, "identity", lambda: {})
+    monkeypatch.setattr(guard, "identity", dict)
     monkeypatch.setattr(guard, "source_build_allowance", lambda: ["fixture"])
     with pytest.raises(ValueError, match="cannot be a source build"):
         guard.check(dist, tmp_path / "proof.json", '["base"]')

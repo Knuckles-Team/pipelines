@@ -13,8 +13,13 @@ from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import sanitized_env
+
 from scripts.pages_fleet_declaration import ParityError, identity, object_git
-from scripts.readiness.filesystem import _safe_existing_dir, _safe_existing_path, _safe_root
+from scripts.readiness.filesystem import (
+    _safe_existing_dir,
+    _safe_existing_path,
+    _safe_root,
+)
 
 
 @dataclass(frozen=True)

@@ -1,7 +1,6 @@
 """Real Git cases for evidence withdrawal, including feature-change abuse."""
 
 import pytest
-
 from tests.hooks.conftest import Repo
 from tests.hooks.test_spec_trailers import _requirements_md
 

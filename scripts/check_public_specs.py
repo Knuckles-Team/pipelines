@@ -15,7 +15,7 @@ status_errors = import_module("scripts.public_spec_status").status_errors
 requirement_errors = import_module("scripts.public_spec_requirements").requirement_errors
 
 FILES = ("spec.md", "plan.md", "test-spec.md", "tasks.md", "status.json")
-PRIVATE = re.compile(r"plans/|gitlab|homelab|(?:file://|/(?:home|Users|tmp|workspace)/)|\.arpa\b", re.I)
+PRIVATE = re.compile(r"plans/|gitlab|homelab|(?:file://|/(?:home|Users|tmp|workspace)/)|\.arpa\b", re.IGNORECASE)
 LINK = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 
 

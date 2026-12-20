@@ -1,9 +1,8 @@
 """Tagged authority nodes cannot turn an invalid workflow into a passing receipt."""
 
 import pytest
-
-from pages_fleet_fixtures import fleet_fixture, revise
 from pages_fleet_assertions import assert_unverified_receipt, replace_workflow
+from pages_fleet_fixtures import fleet_fixture, revise
 from scripts.pages_fleet_parity import verify
 
 

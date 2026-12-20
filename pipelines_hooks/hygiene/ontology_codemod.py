@@ -100,11 +100,13 @@ def _lead(chunk: str) -> tuple[str, str]:
 def drop_triples(text: str, drop: Any) -> tuple[str, int]:
     """Remove every triple of a top-level subject for which ``drop(s, p, o)`` is true; count removed triples."""
     chunks = split_statements(text)
-    header = "\n".join(c.strip() for c in chunks if re.match(r"\s*(@prefix|@base|PREFIX|BASE)", _lead(c)[1], re.I))
+    header = "\n".join(
+        c.strip() for c in chunks if re.match(r"\s*(@prefix|@base|PREFIX|BASE)", _lead(c)[1], re.IGNORECASE)
+    )
     out, removed = [], 0
     for chunk in chunks:
         lead, body = _lead(chunk)
-        if re.match(r"\s*(@prefix|@base|PREFIX|BASE)", body, re.I):
+        if re.match(r"\s*(@prefix|@base|PREFIX|BASE)", body, re.IGNORECASE):
             out.append(chunk)
             continue
         g = Graph(bind_namespaces="none")  # only the file's own prefixes, no rdflib defaults (schema1:)
@@ -573,12 +575,12 @@ def fix_pack(
 
 
 __all__ = [
-    "UnparseableOutput",
-    "fix_pack",
-    "run_fix",
-    "patch_sources",
-    "write_outputs",
-    "dir_sources",
-    "apply_to_dir",
     "BNode",
+    "UnparseableOutput",
+    "apply_to_dir",
+    "dir_sources",
+    "fix_pack",
+    "patch_sources",
+    "run_fix",
+    "write_outputs",
 ]

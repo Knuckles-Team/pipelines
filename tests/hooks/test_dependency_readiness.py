@@ -7,7 +7,6 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-
 from pipelines_hooks.cli import run_gate
 from pipelines_hooks.release import dependency_readiness as gate
 from tests.hooks.test_catalogue import _catalogue

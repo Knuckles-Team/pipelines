@@ -14,7 +14,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from pipelines_hooks.core.gitenv import sanitized_env
 from tests.hooks.conftest import HOOK_REPOSITORY
 from tests.hooks.test_validation import _process_exited, declaration

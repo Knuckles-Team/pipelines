@@ -35,11 +35,12 @@ import json
 import re
 import subprocess
 import tempfile
-import tomllib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import tomllib
 
 PARENT_IRI = "http://knuckles.team/kg"
 SDK_GROUP = "agent_connector_sdk."

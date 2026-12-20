@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from pipelines_hooks.core.gitenv import sanitized_env
 from tests.workflow_fixtures import runtime_checkout
 

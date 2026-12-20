@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.cli import main
 from pipelines_hooks.code.no_legacy_concepts import scan
 from pipelines_hooks.core.gitenv import sanitized_env

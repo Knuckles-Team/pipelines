@@ -16,7 +16,6 @@ from pathlib import Path
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import nul_split, run_git
 from pipelines_hooks.security.marker import is_exempt
-from pipelines_hooks.source_provider import DiskProvider, FileProvider
 from pipelines_hooks.security.sanitizer_rules import (
     ALLOWED_TXT_NAMES,
     EXCLUDED_DIRS,
@@ -27,6 +26,7 @@ from pipelines_hooks.security.sanitizer_rules import (
     TRANSIENT_PY_PATTERNS,
     is_placeholder,
 )
+from pipelines_hooks.source_provider import DiskProvider, FileProvider
 
 
 def _walked_files(root: Path) -> list[Path]:

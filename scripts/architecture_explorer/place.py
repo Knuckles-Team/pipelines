@@ -39,7 +39,7 @@ class Tree:
         self.nodes[node["id"]] = node
         self.parent[node["id"]] = parent
         self.order.append(node["id"])
-        node["_kw"] = re.compile(node["kw"], re.I) if node.get("kw") else None
+        node["_kw"] = re.compile(node["kw"], re.IGNORECASE) if node.get("kw") else None
         node["_ids"] = [re.compile(i if "(" in i else re.escape(i) + r"$") for i in node.get("ids", [])]
         for child in node["children"]:
             self._walk(child, node["id"], depth + 1, node["repo"], node["layer"])
@@ -80,7 +80,7 @@ def _group_key(kind: str, title: str) -> str | None:
         match = re.match(r"^([a-z0-9][a-z0-9\-]*) competency rollup", title)
         if match:
             return match.group(1)
-        return "Vocabulary additions" if re.search(r"additions rollup|vocabulary", title, re.I) else None
+        return "Vocabulary additions" if re.search(r"additions rollup|vocabulary", title, re.IGNORECASE) else None
     match = re.search(r"`([a-z0-9][a-z0-9\-]+)`", title)
     return match.group(1) if match else None
 

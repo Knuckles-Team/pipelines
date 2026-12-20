@@ -2,34 +2,40 @@
 """Dependency-free, source-backed spec delivery snapshot (contract v1)."""
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 if __package__:
+    from .spec_dashboard_architecture import mermaid
+    from .spec_dashboard_concepts import check_concept_links
+    from .spec_dashboard_metadata import enrich_records
     from .spec_dashboard_render import render
     from .spec_dashboard_sources import read_records
     from .spec_dashboard_sources import record as record
-    from .spec_dashboard_concepts import check_concept_links
-    from .spec_dashboard_metadata import enrich_records
-    from .spec_dashboard_architecture import mermaid
 else:
+    from spec_dashboard_architecture import mermaid
+    from spec_dashboard_concepts import check_concept_links
+    from spec_dashboard_metadata import enrich_records
     from spec_dashboard_render import render
     from spec_dashboard_sources import read_records
     from spec_dashboard_sources import record as record
-    from spec_dashboard_concepts import check_concept_links
-    from spec_dashboard_metadata import enrich_records
-    from spec_dashboard_architecture import mermaid
 
 
 def git(root, *args):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=True, timeout=30, env=env).stdout
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        check=True,
+        timeout=30,
+        env=env,
+    ).stdout
 
 
 def github_snapshot(repository, token, opener=urlopen):
@@ -37,7 +43,10 @@ def github_snapshot(repository, token, opener=urlopen):
     result = {}
     for label, endpoint in [("issues", "issues"), ("pull_requests", "pulls")]:
         try:
-            result[label] = {"available": True, "items": fetch_pages(repository, endpoint, token, opener=opener)}
+            result[label] = {
+                "available": True,
+                "items": fetch_pages(repository, endpoint, token, opener=opener),
+            }
         except Exception as error:
             result[label] = {
                 "available": False,
@@ -51,7 +60,10 @@ def fetch_pages(repository, endpoint, token, *, opener):
     items = []
     for page in range(1, 10001):
         url = f"https://api.github.com/repos/{repository}/{endpoint}?state=open&per_page=100&page={page}"
-        headers = {"Accept": "application/vnd.github+json", "User-Agent": "spec-delivery-dashboard"}
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "spec-delivery-dashboard",
+        }
         if token:
             headers["Authorization"] = "Bearer " + token
         with opener(Request(url, headers=headers), timeout=30) as response:

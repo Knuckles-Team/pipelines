@@ -9,7 +9,6 @@ from .constants import BEARER_PATTERN, SECRET_PATTERN, URL_PATTERN
 from .errors import _fail
 from .ip_addresses import _private_address
 
-
 _INVALID_PERCENT_PATTERN = re.compile(r"%(?![0-9A-Fa-f]{2})")
 _VALID_PERCENT_PATTERN = re.compile(r"%[0-9A-Fa-f]{2}")
 _CREDENTIAL_PATTERN = re.compile(r"(?i)(?:token|secret|password|api[_-]?key|credential|auth)\s*=")

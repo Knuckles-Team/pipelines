@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.specs.generator import generate
 from tests.hooks.conftest import Repo

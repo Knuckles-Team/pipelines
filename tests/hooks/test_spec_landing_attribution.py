@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from tests.hooks.conftest import Repo
 
 

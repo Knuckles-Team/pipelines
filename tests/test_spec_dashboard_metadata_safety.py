@@ -1,7 +1,6 @@
 """Adversarial labels, ambiguous ownership, and source-path boundaries."""
 
 import pytest
-
 from scripts.spec_dashboard_architecture import architecture_panel, mermaid
 from scripts.spec_dashboard_metadata import enrich_records
 from tests.test_spec_dashboard_metadata import fixture

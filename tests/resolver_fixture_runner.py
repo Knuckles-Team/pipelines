@@ -10,8 +10,8 @@ import base64
 import importlib.util
 import io
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from pip._internal.network.session import PipSession
 from pip._vendor.requests import Response

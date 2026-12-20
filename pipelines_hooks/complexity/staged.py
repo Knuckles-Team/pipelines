@@ -14,7 +14,14 @@ import tempfile
 from pathlib import Path
 
 from pipelines_hooks.complexity import MAX_COGNITIVE, MAX_CYCLOMATIC, cccc
-from pipelines_hooks.complexity.judge import Finding, Graded, file_summary, grade, judge, rust_source
+from pipelines_hooks.complexity.judge import (
+    Finding,
+    Graded,
+    file_summary,
+    grade,
+    judge,
+    rust_source,
+)
 from pipelines_hooks.core.gitenv import blob_text, repo_root, staged_paths
 from pipelines_hooks.core.tools import verified
 

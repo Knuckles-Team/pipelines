@@ -18,10 +18,10 @@ import pytest
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.landing_policy import (
     DEFAULT_WINDOW_SECONDS,
+    THRESHOLDS,
     FailedVerdict,
     FixForwardTask,
     SecondRun,
-    THRESHOLDS,
     decide,
     from_dict,
     replay,

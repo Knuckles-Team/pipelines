@@ -18,8 +18,8 @@ import ast
 import json
 import re
 from collections import defaultdict
-from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 from typing import ClassVar
 
 from pipelines_hooks.core.gitenv import git_text, repo_root
@@ -29,15 +29,58 @@ from pipelines_hooks.specs.ids import ROW_RE, TOKEN_RE
 from pipelines_hooks.specs.requirements_doc import parse_rows
 
 _TEST_FILE_RE = re.compile(r"(^|/)(test_[^/]*\.py|[^/]*_test\.py|[^/]*\.(test|spec)\.(ts|tsx|js|jsx)|[^/]*tests?\.rs)$")
-_JS_TEST_RE = re.compile(r"^\s*(?:it|test)(?:\.\w+)?\(\s*([\"'`])(.+?)\1", re.M)
+_JS_TEST_RE = re.compile(r"^\s*(?:it|test)(?:\.\w+)?\(\s*([\"'`])(.+?)\1", re.MULTILINE)
 _RUST_TEST_RE = re.compile(r"#\[(?:\w+::)?test[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:async\s+)?fn\s+(\w+)")
 _REF_RE = re.compile(r"([\w./\-]+\.(?:py|ts|tsx|js|jsx|rs))::(\w+)")
 _NAME_RE = re.compile(r"\b(test_\w+)\b")
 _BINDING_LINE_RE = re.compile(r"(?://|#)\s*spec:|mark\.spec\(")
 _STOPWORDS = frozenset(
-    "with that this from into when each only must should shall will have been their there which while about "
-    "after before every using used uses over under than then also both same such other more most less test tests "
-    "requirement requirements row rows spec".split()
+    [
+        "with",
+        "that",
+        "this",
+        "from",
+        "into",
+        "when",
+        "each",
+        "only",
+        "must",
+        "should",
+        "shall",
+        "will",
+        "have",
+        "been",
+        "their",
+        "there",
+        "which",
+        "while",
+        "about",
+        "after",
+        "before",
+        "every",
+        "using",
+        "used",
+        "uses",
+        "over",
+        "under",
+        "than",
+        "then",
+        "also",
+        "both",
+        "same",
+        "such",
+        "other",
+        "more",
+        "most",
+        "less",
+        "test",
+        "tests",
+        "requirement",
+        "requirements",
+        "row",
+        "rows",
+        "spec",
+    ]
 )
 MAX_PER_ROW = 3
 MIN_TERMS = 2

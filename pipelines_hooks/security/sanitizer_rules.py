@@ -59,8 +59,39 @@ EXCLUDED_DIRS = frozenset(
     }
 )
 EXCLUDED_EXTENSIONS = frozenset(
-    ".png .jpg .jpeg .gif .webp .ico .pyc .db .kuzu .sqlite .sqlite3 .zip .tar.gz .tgz .bz2 .xz "
-    ".pdf .bin .exe .dll .so .dylib .woff .woff2 .eot .ttf .mp4 .mp3 .wav .lock .svg".split()
+    [
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".ico",
+        ".pyc",
+        ".db",
+        ".kuzu",
+        ".sqlite",
+        ".sqlite3",
+        ".zip",
+        ".tar.gz",
+        ".tgz",
+        ".bz2",
+        ".xz",
+        ".pdf",
+        ".bin",
+        ".exe",
+        ".dll",
+        ".so",
+        ".dylib",
+        ".woff",
+        ".woff2",
+        ".eot",
+        ".ttf",
+        ".mp4",
+        ".mp3",
+        ".wav",
+        ".lock",
+        ".svg",
+    ]
 )
 PLACEHOLDER_VALUES = frozenset(
     {

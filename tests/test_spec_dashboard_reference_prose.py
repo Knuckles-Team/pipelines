@@ -1,7 +1,6 @@
 """Real SDK reference prose must not manufacture relationship targets."""
 
 import pytest
-
 from scripts.spec_dashboard_architecture import mermaid, relationships_panel
 from scripts.spec_dashboard_metadata import enrich_records
 from tests.test_spec_dashboard_metadata import fixture

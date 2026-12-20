@@ -36,8 +36,8 @@ from pipelines_hooks.core.gitenv import repo_root, run_git
 SHAPE_PROPERTIES = ("sourceRecordRef", "tenantReference", "accessPolicyReference", "provenanceReference")
 COMPATIBILITY = {"agent_utilities": ">=2.5.0,<3", "bundle_schema": "2", "epistemic_graph": ">=2.27.0,<3"}
 CHECKS = ("declared_tool_schema", "manifest_integrity", "privacy_contract", "shacl_parse", "synthetic_fixture_contract")
-CLASS_RE = re.compile(r"^:([A-Za-z0-9_]+)\s+a\s+owl:Class\b", re.M)
-SOURCE_RE = re.compile(r"^ontology_source:\s*['\"]?([A-Za-z0-9_.-]+)", re.M)
+CLASS_RE = re.compile(r"^:([A-Za-z0-9_]+)\s+a\s+owl:Class\b", re.MULTILINE)
+SOURCE_RE = re.compile(r"^ontology_source:\s*['\"]?([A-Za-z0-9_.-]+)", re.MULTILINE)
 ARTIFACTS = (
     "connector_manifest.yml",
     "{pkg}/connectors/mcp_source_presets.json",

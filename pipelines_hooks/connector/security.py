@@ -17,10 +17,11 @@ import argparse
 import json
 import re
 import tempfile
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+
+import tomllib
 
 from pipelines_hooks.connector import project
 from pipelines_hooks.core.errors import CannotRun

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import pytest
 from release_fixtures import raw_candidates_abc
-
 from scripts.release.candidate import candidate_set_errors, parse_candidate_set
 from scripts.release.errors import CandidateSetError
 

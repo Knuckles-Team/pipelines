@@ -36,10 +36,15 @@ diff is :class:`CannotRun` (exit 2), matching every other differential gate.
 from __future__ import annotations
 
 import argparse
-import tomllib
 from pathlib import Path
 
-from pipelines_hooks.ci_replica.import_graph import clear_import_graph_cache, module_for_path, test_files_importing
+import tomllib
+
+from pipelines_hooks.ci_replica.import_graph import (
+    clear_import_graph_cache,
+    module_for_path,
+    test_files_importing,
+)
 from pipelines_hooks.clones.dupehound import changed_paths
 from pipelines_hooks.core.gitenv import git_text, repo_root, run_git
 from pipelines_hooks.core.settings import setting

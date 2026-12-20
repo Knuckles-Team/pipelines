@@ -1,7 +1,6 @@
 """PIPE-GATES-R009: target-local static import boundaries."""
 
 import pytest
-
 from pipelines_hooks.cli import main
 from pipelines_hooks.core.errors import CannotRun
 from tests.hooks.conftest import Repo

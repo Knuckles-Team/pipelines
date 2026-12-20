@@ -30,9 +30,10 @@ when one does not. A missing file means no aliases.
 from __future__ import annotations
 
 import re
-import tomllib
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+
+import tomllib
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.specs.requirements_doc import parse_rows

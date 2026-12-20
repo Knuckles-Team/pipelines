@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-
 LINK = re.compile(r"\[([^\]]+)\]\(([^\s)]+)\)")
 
 
@@ -21,7 +20,11 @@ def source_link(root, document, target, *, repository, revision):
             and parts.netloc == "github.com"
             and re.fullmatch(r"/[\w.-]+/[\w.-]+/blob/.+", parts.path)
         ):
-            return target, "/".join(parts.path.split("/")[1:3]), "external declaration; not verified"
+            return (
+                target,
+                "/".join(parts.path.split("/")[1:3]),
+                "external declaration; not verified",
+            )
         return "", "", "unresolved"
     return local_source(root, document, parts, repository=repository, revision=revision)
 

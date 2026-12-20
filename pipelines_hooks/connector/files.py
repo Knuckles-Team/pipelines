@@ -58,7 +58,7 @@ def findings(root: Path) -> list[str]:
         central[".security/security-contract.json"] = "provided by pipelines-connector security contract"
     out = [f"{name} is committed: {why}" for name, why in central.items() if name in files]
     version = str(pyproject.get("project", {}).get("version", ""))
-    literal = re.compile(r"""^\s*__version__\s*=\s*['"]""" + re.escape(version) + r"""['"]""", re.M)
+    literal = re.compile(r"""^\s*__version__\s*=\s*['"]""" + re.escape(version) + r"""['"]""", re.MULTILINE)
     if version:
         for name in files:
             if (

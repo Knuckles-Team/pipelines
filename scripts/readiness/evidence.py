@@ -16,7 +16,6 @@ from .filesystem import (
 )
 from .privacy import _scan_safe_text
 
-
 _ARTIFACT_METADATA_KEYS = {
     "applicable",
     "surface",

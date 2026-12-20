@@ -1,10 +1,9 @@
 """Malformed MkDocs input must never turn an exact-ref receipt into a pass."""
 
 import pytest
-
-from scripts.pages_fleet_parity import verify
-from pages_fleet_fixtures import fleet_fixture, revise
 from pages_fleet_assertions import assert_unverified_receipt, replace_workflow
+from pages_fleet_fixtures import fleet_fixture, revise
+from scripts.pages_fleet_parity import verify
 
 
 @pytest.mark.parametrize(

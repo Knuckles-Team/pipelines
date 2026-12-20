@@ -10,8 +10,9 @@ import asyncio
 import json
 import re
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 
 def server_command(root: Path) -> list[str]:
@@ -24,7 +25,7 @@ def server_command(root: Path) -> list[str]:
 def declared_source_ids(root: Path) -> list[str]:
     pkgs = [p for p in root.iterdir() if (p / "connector_sources.py").is_file()]
     text = pkgs[0].joinpath("connector_sources.py").read_text(encoding="utf-8")
-    return sorted(set(re.findall(r'^        source_id="([^"]+)"', text, re.M)))
+    return sorted(set(re.findall(r'^        source_id="([^"]+)"', text, re.MULTILINE)))
 
 
 async def check(root: Path) -> dict:

@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from scripts.spec_dashboard_records import inventory_panel
 from scripts.spec_dashboard_sources import read_records
 

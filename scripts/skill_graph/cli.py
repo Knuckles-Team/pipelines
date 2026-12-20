@@ -50,7 +50,14 @@ def _build_parser(default_workspace: Path, default_root: Path) -> argparse.Argum
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "mode",
-        choices=("build", "check", "emit-repo", "check-repo", "emit-components", "check-components"),
+        choices=(
+            "build",
+            "check",
+            "emit-repo",
+            "check-repo",
+            "emit-components",
+            "check-components",
+        ),
     )
     parser.add_argument(
         "--workspace",

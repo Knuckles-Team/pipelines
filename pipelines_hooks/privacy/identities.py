@@ -11,8 +11,8 @@ from __future__ import annotations
 import getpass
 import re
 import socket
-from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 
 from pipelines_hooks.core.gitenv import run_git
 from pipelines_hooks.core.settings import setting

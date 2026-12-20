@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-
 from tests.workflow_fixtures import freeze_runtime, run_runtime_helper, runtime_case
 
 ROOT = Path(__file__).parents[1]

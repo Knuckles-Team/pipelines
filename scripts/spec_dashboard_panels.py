@@ -12,8 +12,16 @@ else:
 
 ORDER = ["specified", "landed", "verified", "invalid"]
 DEFINITIONS = [
-    ("SPECIFIED", "specified", "The requirement is written. No code for it is on the default branch."),
-    ("LANDED", "landed", "A commit that carries its ID in a Spec trailer is on the default branch."),
+    (
+        "SPECIFIED",
+        "specified",
+        "The requirement is written. No code for it is on the default branch.",
+    ),
+    (
+        "LANDED",
+        "landed",
+        "A commit that carries its ID in a Spec trailer is on the default branch.",
+    ),
     ("VERIFIED", "verified", "It is LANDED and a test bound to its ID exists."),
 ]
 LANDED = {"LANDED", "VERIFIED"}
@@ -55,8 +63,16 @@ def state_bars(records, kind, noun):
         return heading + "<p>No documented records.</p>"
     total = sum(counts.values())
     rows = [
-        limit_bar(f"{DELIVERY.get(state, state.upper())} ({state})", detail=noun, count=counts[state], total=total)
-        for state in sorted(counts, key=lambda state: ORDER.index(state) if state in ORDER else len(ORDER))
+        limit_bar(
+            f"{DELIVERY.get(state, state.upper())} ({state})",
+            detail=noun,
+            count=counts[state],
+            total=total,
+        )
+        for state in sorted(
+            counts,
+            key=lambda state: ORDER.index(state) if state in ORDER else len(ORDER),
+        )
     ]
     return heading + "".join(rows)
 
@@ -98,7 +114,12 @@ def spec_rows(snapshot, link):
         if item["kind"] == "requirement":
             children.setdefault(item["parent"], []).append(item)
     return [
-        spec_row(spec, children.get(spec["id"], []), link, repo=snapshot["repository"].split("/")[-1])
+        spec_row(
+            spec,
+            children.get(spec["id"], []),
+            link,
+            repo=snapshot["repository"].split("/")[-1],
+        )
         for spec in snapshot["records"]
         if spec["kind"] == "spec"
     ]

@@ -3,7 +3,6 @@
 import html
 
 import pytest
-
 from scripts.spec_dashboard_records import evidence_links
 
 

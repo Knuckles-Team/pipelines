@@ -7,7 +7,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.cli import GATES, run_gate
 from pipelines_hooks.connector import api_parity, files, security
 from pipelines_hooks.connector import cli as connector_cli

@@ -22,9 +22,10 @@ from __future__ import annotations
 import argparse
 import ast
 import re
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
+
+import tomllib
 
 SDK = "agent-connector-sdk"
 MODULES = frozenset({"gql", "graphql"})

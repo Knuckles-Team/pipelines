@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.specs.aliases import canonical_id, load_aliases
 from tests.hooks.conftest import Repo

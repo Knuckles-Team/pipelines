@@ -4,8 +4,11 @@ import json
 from copy import deepcopy
 
 import pytest
-
-from scripts.spec_dashboard_architecture import architecture_panel, mermaid, relationships_panel
+from scripts.spec_dashboard_architecture import (
+    architecture_panel,
+    mermaid,
+    relationships_panel,
+)
 from scripts.spec_dashboard_metadata import enrich_records
 from scripts.spec_dashboard_sources import read_records
 
@@ -170,9 +173,10 @@ def test_generator_entry_point_writes_architecture(tmp_path, monkeypatch):
 
 
 def test_commit_and_bound_test_evidence_survive_normalization(tmp_path):
+    from pathlib import Path
+
     from scripts.spec_dashboard_records import inventory_panel
     from scripts.spec_dashboard_sources import record
-    from pathlib import Path
 
     row = record(
         {"id": "R1", "landed_in": ["a" * 12, "<bad>"], "verified_by": ["tests/test_run.py::test_run"]},

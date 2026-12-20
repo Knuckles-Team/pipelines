@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from tests.git_fixture_environment import fixture_git_environment
-
 import json
 import shutil
 import subprocess
 
 import pytest
-
+from tests.git_fixture_environment import fixture_git_environment
 from tests.hooks.conftest import Repo
 
 CLEAN = "# Fixture\n\nThe tool runs the hook.\n"

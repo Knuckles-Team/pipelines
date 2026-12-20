@@ -23,7 +23,6 @@ from .privacy import _scan_safe_text
 from .surfaces import _validate_surface_reachability
 from .urls import _public_url
 
-
 _SCHEMA_FIELDS = {
     "schema_version",
     "project",

@@ -99,4 +99,11 @@ def _stage(
 
 
 def _skip(candidate: Candidate, reason: str, *, status: str = "skipped") -> StageOutcome:
-    return StageOutcome(candidate.component_id, candidate.source_commit, candidate.artifact_digest, "", status, reason)
+    return StageOutcome(
+        candidate.component_id,
+        candidate.source_commit,
+        candidate.artifact_digest,
+        "",
+        status,
+        reason,
+    )

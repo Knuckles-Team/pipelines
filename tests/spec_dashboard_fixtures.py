@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+
 from pipelines_hooks.core.gitenv import sanitized_env
 
 

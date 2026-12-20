@@ -40,8 +40,8 @@ from pipelines_hooks.specs.aliases import (
     Aliases,
     canonical_id,
     canonical_ids,
-    load_aliases,
     canonical_trailer_ids,
+    load_aliases,
 )
 from pipelines_hooks.specs.git_log import reverted_shas
 from pipelines_hooks.specs.trailer_ids import TRAILER_JOIN

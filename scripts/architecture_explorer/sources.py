@@ -6,12 +6,13 @@ import json
 import os
 import re
 import subprocess
-import tomllib
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import tomllib
 
 ROW_RE = re.compile(r"^\|\s*`([A-Za-z0-9][A-Za-z0-9.\-]*)`\s*\|(.*)$")
 OWNER = "Knuckles-Team"
@@ -76,7 +77,7 @@ class GitHubReader:
         req = urllib.request.Request(url, headers={"User-Agent": "architecture-explorer"})
         if self.token and url.startswith("https://api.github.com/"):
             req.add_header("Authorization", f"Bearer {self.token}")
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - fixed https hosts
+        with urllib.request.urlopen(req, timeout=60) as resp:
             return resp.read()
 
     def _json(self, url: str) -> dict:
@@ -200,7 +201,7 @@ def _graphql(token: str, cursor: str | None) -> dict:
         data=body,
         headers={"Authorization": f"Bearer {token}", "User-Agent": "architecture-explorer"},
     )
-    with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310 - fixed https host
+    with urllib.request.urlopen(req, timeout=120) as resp:
         out = json.loads(resp.read())
     if out.get("errors"):
         raise ValueError(f"discovery failed: {out['errors'][0].get('message')}")

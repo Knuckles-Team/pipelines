@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from tests.hooks.conftest import Repo, branchy
 
 pytestmark = pytest.mark.scanner("cccc")

@@ -18,8 +18,8 @@ from .candidate import candidate_set_errors, parse_candidate_set
 from .digest_handoff import verify_consumer_manifest
 from .errors import ReleaseError
 from .models import CheckResult, ReleaseRun, StageOutcome
-from .ordering import topological_order
 from .orchestrator import RecordedPublisher, orchestrate
+from .ordering import topological_order
 from .qualification import RecordedChecksClient, qualify
 from .receipts import FileReceiptStore
 from .reproducibility import build_wheel_twice, compare_wheels
@@ -92,7 +92,10 @@ def _main_verify_consumers(args: argparse.Namespace) -> int:
 def _main_check_reproducible_build(args: argparse.Namespace) -> int:
     with tempfile.TemporaryDirectory() as workdir:
         wheel_a, wheel_b = build_wheel_twice(
-            Path(args.source), Path(workdir) / "build-a", Path(workdir) / "build-b", source_date_epoch=args.epoch
+            Path(args.source),
+            Path(workdir) / "build-a",
+            Path(workdir) / "build-b",
+            source_date_epoch=args.epoch,
         )
         result = compare_wheels(wheel_a, wheel_b)
     if not result.identical:

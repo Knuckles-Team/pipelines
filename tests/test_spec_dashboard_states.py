@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from scripts.spec_dashboard import record, render
 from scripts.spec_dashboard_panels import definitions_panel
 
@@ -35,7 +34,7 @@ def test_legend_has_three_states():
 @pytest.mark.spec("PIPE-PAGES-R017.2")
 def test_row_has_one_state_cell():
     page = render(snapshot("LANDED"))
-    row = re.search(r'<tr id="spec-S-1">.*?</tr>', page, re.S).group(0)
+    row = re.search(r'<tr id="spec-S-1">.*?</tr>', page, re.DOTALL).group(0)
     assert row.count('class="mono"') == 2 and "NOT_AUDITED" not in page
     assert "Acceptance" not in page and "Release" not in page
 

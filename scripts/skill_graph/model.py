@@ -39,7 +39,11 @@ REPOS: dict[str, tuple[str, str, str]] = {
         "https://knuckles-team.github.io/agent-terminal-ui/",
         "Agent Terminal UI",
     ),
-    "geniusbot": ("geniusbot", "https://knuckles-team.github.io/geniusbot/", "Geniusbot"),
+    "geniusbot": (
+        "geniusbot",
+        "https://knuckles-team.github.io/geniusbot/",
+        "Geniusbot",
+    ),
 }
 
 

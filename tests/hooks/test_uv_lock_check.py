@@ -6,7 +6,6 @@ import shutil
 import subprocess
 
 import pytest
-
 from tests.hooks.conftest import Repo
 
 PYPROJECT = '[project]\nname = "fixture"\nversion = "{version}"\nrequires-python = ">=3.10"\ndependencies = []\n'

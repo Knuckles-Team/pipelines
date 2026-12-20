@@ -7,7 +7,6 @@ import subprocess
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.clones.jscpd_snapshot import materialize
 
 pytestmark = pytest.mark.spec("PIPE-GATES-R011")

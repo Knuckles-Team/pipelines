@@ -5,9 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from pipelines_hooks.specs.bind_suggest import suggest
 import pytest
-
+from pipelines_hooks.specs.bind_suggest import suggest
 from tests.hooks.conftest import Repo
 
 _ROWS = (

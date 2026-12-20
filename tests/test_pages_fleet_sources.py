@@ -3,10 +3,9 @@
 import json
 
 import pytest
-
+from pages_fleet_fixtures import consumer_root, fleet_fixture, git, pin, revise
 from scripts.pages_fleet_declaration import validate
 from scripts.pages_fleet_parity import verify
-from pages_fleet_fixtures import consumer_root, fleet_fixture, git, pin, revise
 
 
 @pytest.fixture

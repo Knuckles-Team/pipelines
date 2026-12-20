@@ -6,15 +6,23 @@ from urllib.parse import quote
 
 if __package__:
     from .spec_dashboard_definitions import outside_fences
-    from .spec_dashboard_relations import normalized_edges
     from .spec_dashboard_links import LINK, code_role, source_link, targets
+    from .spec_dashboard_relations import normalized_edges
 else:
     from spec_dashboard_definitions import outside_fences
-    from spec_dashboard_relations import normalized_edges
     from spec_dashboard_links import LINK, code_role, source_link, targets
+    from spec_dashboard_relations import normalized_edges
 
-DECLARATION = re.compile(r"^(Depends-on|Depends on|Extends|References|Code|Component):\s*(.*)$", re.I)
-KINDS = {"depends-on": "depends on", "depends on": "depends on", "extends": "extends", "references": "references"}
+DECLARATION = re.compile(
+    r"^(Depends-on|Depends on|Extends|References|Code|Component):\s*(.*)$",
+    re.IGNORECASE,
+)
+KINDS = {
+    "depends-on": "depends on",
+    "depends on": "depends on",
+    "extends": "extends",
+    "references": "references",
+}
 
 
 def declarations(text):
@@ -40,9 +48,18 @@ def read_metadata(root, item, *, repository, revision, known):
         if document.is_file() and document.resolve().is_relative_to(root.resolve()):
             if name == "plan.md":
                 result["plan_diagrams"] = re.findall(
-                    r"```mermaid\s*\n(.*?)```", document.read_text(encoding="utf-8"), re.S
+                    r"```mermaid\s*\n(.*?)```",
+                    document.read_text(encoding="utf-8"),
+                    re.DOTALL,
                 )
-            collect_metadata(result, document, root=root, repository=repository, revision=revision, known=known)
+            collect_metadata(
+                result,
+                document,
+                root=root,
+                repository=repository,
+                revision=revision,
+                known=known,
+            )
     for field in ("code_refs", "relations", "unparsed_references"):
         result[field] = sorted({tuple(sorted(row.items())) for row in result[field]})
         result[field] = [dict(row) for row in result[field]]
@@ -56,7 +73,13 @@ def collect_metadata(result, document, *, root, repository, revision, known):
             result["component"] = value.strip() or "Unassigned"
             continue
         collect_declaration(
-            result, (kind, value), document, root=root, repository=repository, revision=revision, known=known
+            result,
+            (kind, value),
+            document,
+            root=root,
+            repository=repository,
+            revision=revision,
+            known=known,
         )
     collect_references(result, text, document, root=root, repository=repository, revision=revision)
 

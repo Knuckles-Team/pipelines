@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.hygiene import ontology_codemod as oc
 from pipelines_hooks.hygiene import ontology_graph_check as ogc
 from pipelines_hooks.hygiene import ontology_orphan_map as omap

@@ -48,9 +48,22 @@ def _build_once(source_dir: Path, out_dir: Path, source_date_epoch: str) -> Path
     _clean_build_artifacts(source_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "SOURCE_DATE_EPOCH": source_date_epoch}
-    command = [sys.executable, "-m", "build", "--no-isolation", "--wheel", "-o", str(out_dir)]
+    command = [
+        sys.executable,
+        "-m",
+        "build",
+        "--no-isolation",
+        "--wheel",
+        "-o",
+        str(out_dir),
+    ]
     result = subprocess.run(
-        command, cwd=source_dir, env=env, capture_output=True, text=True, timeout=_BUILD_TIMEOUT_SECONDS
+        command,
+        cwd=source_dir,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=_BUILD_TIMEOUT_SECONDS,
     )
     if result.returncode != 0:
         raise ReproducibilityError(f"wheel build failed in {out_dir}: {result.stderr.strip()}")

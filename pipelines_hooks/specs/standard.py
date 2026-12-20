@@ -34,7 +34,7 @@ SUFFIX_RE = re.compile(r"-\d+$")
 ROW_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-R[0-9]{3}(\.[0-9]+)*$")
 
 #: The ID in the first cell of a requirements.md table row, whatever its shape.
-FIRST_CELL_RE = re.compile(r"^\|\s*`([^`\s|]+)`\s*\|", re.M)
+FIRST_CELL_RE = re.compile(r"^\|\s*`([^`\s|]+)`\s*\|", re.MULTILINE)
 
 #: Advisory until every repository has deleted its tombstone rows; `--tombstones` enforces it.
 TOMBSTONE = "is a tombstone for a moved row"

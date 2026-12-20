@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.privacy import classify, identities
 from tests.hooks.conftest import Repo, set_local_identity
 

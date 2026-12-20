@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import yaml
-
 from pipelines_hooks.cli import ALIASES, GATES, GROUPS, main
 from tests.hooks.conftest import HOOK_REPOSITORY
 

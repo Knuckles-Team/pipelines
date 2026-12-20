@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
-
 from pathlib import Path
 
+import pytest
 from pipelines_hooks.clones.ledger import DistinctPair, partition
 from pipelines_hooks.clones.ledger_text import digest_of, normalized_function_text
 from tests.hooks.conftest import Repo

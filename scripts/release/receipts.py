@@ -36,7 +36,12 @@ class FileReceiptStore:
     def _load(self) -> dict[str, dict[str, str]]:
         if not self._path.is_file():
             return {}
-        payload = read_bounded_json(self._path, _MAX_RECEIPT_FILE_BYTES, what="release receipt file", error=ValueError)
+        payload = read_bounded_json(
+            self._path,
+            _MAX_RECEIPT_FILE_BYTES,
+            what="release receipt file",
+            error=ValueError,
+        )
         return dict(payload) if isinstance(payload, dict) else {}
 
     def load(self, key: str) -> StageOutcome | None:

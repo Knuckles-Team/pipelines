@@ -4,13 +4,18 @@ import copy
 import json
 
 import pytest
-
+from pages_fleet_fixtures import (
+    consumer_root,
+    declaration_file,
+    fleet_fixture,
+    git,
+    revise,
+)
 from scripts.check_five_repo_parity import main
 from scripts.pages_fleet_declaration import canonical, digest, validate
 from scripts.pages_fleet_parity import verify
 from scripts.pages_fleet_receipt import receipt, render_receipt
 from scripts.sync_mkdocs_theme import THEME_FILES
-from pages_fleet_fixtures import consumer_root, declaration_file, fleet_fixture, git, revise
 
 
 @pytest.fixture

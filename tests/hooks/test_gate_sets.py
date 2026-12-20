@@ -11,7 +11,12 @@ from __future__ import annotations
 import pytest
 from pipelines_hooks.cli import ALIASES, GATES, GROUPS
 from pipelines_hooks.core.errors import CannotRun
-from pipelines_hooks.gate_sets import BLOCKING_GATES, GateSets, load_gate_sets, published_sets
+from pipelines_hooks.gate_sets import (
+    BLOCKING_GATES,
+    GateSets,
+    load_gate_sets,
+    published_sets,
+)
 
 
 def test_the_fast_set_is_exactly_the_five_pre_land_gates() -> None:

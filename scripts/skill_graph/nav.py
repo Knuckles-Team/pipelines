@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from skill_graph.model import Graph, TolerantLoader, slugify
 
 
@@ -36,9 +35,21 @@ class _NavSink:
 
 def _extract_leaf(sink: _NavSink, label: str, target: str) -> None:
     man_id = f"manpage/{sink.slug}/nav/{slugify(target)}"
-    sink.graph.add(man_id, "ManPage", label=label, sourcePath=target, partOfRepo=f"repo/{sink.slug}")
+    sink.graph.add(
+        man_id,
+        "ManPage",
+        label=label,
+        sourcePath=target,
+        partOfRepo=f"repo/{sink.slug}",
+    )
     comp_id = f"component/{sink.slug}/nav/{slugify(label)}"
-    sink.graph.add(comp_id, "Component", label=label, partOfRepo=f"repo/{sink.slug}", documentedBy=man_id)
+    sink.graph.add(
+        comp_id,
+        "Component",
+        label=label,
+        partOfRepo=f"repo/{sink.slug}",
+        documentedBy=man_id,
+    )
     sink.graph.add(
         f"concept/{sink.slug}/nav/{slugify(label)}",
         "Concept",
@@ -55,9 +66,21 @@ def _extract_child(sink: _NavSink, parent_label: str, child: Any) -> str | None:
     if not isinstance(child_target, str):
         return None  # a third nav level exists nowhere in scope today
     man_id = f"manpage/{sink.slug}/nav/{slugify(child_target)}"
-    sink.graph.add(man_id, "ManPage", label=child_label, sourcePath=child_target, partOfRepo=f"repo/{sink.slug}")
+    sink.graph.add(
+        man_id,
+        "ManPage",
+        label=child_label,
+        sourcePath=child_target,
+        partOfRepo=f"repo/{sink.slug}",
+    )
     comp_id = f"component/{sink.slug}/nav/{slugify(parent_label)}-{slugify(child_label)}"
-    sink.graph.add(comp_id, "Component", label=child_label, partOfRepo=f"repo/{sink.slug}", documentedBy=man_id)
+    sink.graph.add(
+        comp_id,
+        "Component",
+        label=child_label,
+        partOfRepo=f"repo/{sink.slug}",
+        documentedBy=man_id,
+    )
     return comp_id
 
 

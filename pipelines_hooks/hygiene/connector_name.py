@@ -20,9 +20,10 @@ from __future__ import annotations
 import argparse
 import ast
 import re
-import tomllib
 from collections.abc import Iterator
 from pathlib import Path
+
+import tomllib
 
 GROUP = "agent_connector_sdk.connector"
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "build", "dist", ".pipeline-theme", "tests"}

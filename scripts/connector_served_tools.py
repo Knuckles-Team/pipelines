@@ -8,8 +8,9 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 
 def server_command(root: Path) -> list[str]:

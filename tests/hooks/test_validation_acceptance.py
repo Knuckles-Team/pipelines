@@ -1,7 +1,6 @@
 """The AU copy's acceptance survives deletion and shared-gate adoption."""
 
 import pytest
-
 from pipelines_hooks.hygiene.gitignore import REQUIRED
 
 AU_REQUIRED = {

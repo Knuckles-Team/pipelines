@@ -4,17 +4,37 @@ import html
 from pathlib import PurePosixPath
 
 if __package__:
-    from .spec_dashboard_records import blob_link, github_sections, inventory_panel, safe_link
-    from .spec_dashboard_panels import definitions_panel, distribution, specs_panel, states_panel
     from .spec_dashboard_architecture import architecture_panel, relationships_panel
     from .spec_dashboard_nav import site_nav, skip_link
+    from .spec_dashboard_panels import (
+        definitions_panel,
+        distribution,
+        specs_panel,
+        states_panel,
+    )
+    from .spec_dashboard_records import (
+        blob_link,
+        github_sections,
+        inventory_panel,
+        safe_link,
+    )
     from .spec_dashboard_structure import structure_panel
     from .spec_dashboard_style import STYLE, panel, zones
 else:
-    from spec_dashboard_records import blob_link, github_sections, inventory_panel, safe_link
-    from spec_dashboard_panels import definitions_panel, distribution, specs_panel, states_panel
     from spec_dashboard_architecture import architecture_panel, relationships_panel
     from spec_dashboard_nav import site_nav, skip_link
+    from spec_dashboard_panels import (
+        definitions_panel,
+        distribution,
+        specs_panel,
+        states_panel,
+    )
+    from spec_dashboard_records import (
+        blob_link,
+        github_sections,
+        inventory_panel,
+        safe_link,
+    )
     from spec_dashboard_structure import structure_panel
     from spec_dashboard_style import STYLE, panel, zones
 

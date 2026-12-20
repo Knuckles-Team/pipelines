@@ -22,7 +22,23 @@ EDGE_LABEL_PATTERN = re.compile(r"\|[^|\n]*\|")
 SEQUENCE_ARROW_PATTERN = re.compile(r"(-->>|->>|-->|->|--x|-x|--\)|-\))")
 SEQUENCE_OPENERS = frozenset(("alt", "loop", "rect", "opt", "par", "critical", "break"))
 SEQUENCE_DIRECTIVES = frozenset(
-    "participant actor note autonumber activate deactivate alt else end loop rect opt par critical break".split()
+    [
+        "participant",
+        "actor",
+        "note",
+        "autonumber",
+        "activate",
+        "deactivate",
+        "alt",
+        "else",
+        "end",
+        "loop",
+        "rect",
+        "opt",
+        "par",
+        "critical",
+        "break",
+    ]
 )
 SEQUENCE_ARROWS = frozenset(("->", "-->", "->>", "-->>", "-x", "--x", "-)", "--)"))
 

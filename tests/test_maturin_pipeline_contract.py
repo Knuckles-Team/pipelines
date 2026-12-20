@@ -6,10 +6,8 @@ import subprocess
 from pathlib import Path
 
 import yaml
-
 from pipelines_hooks.core.gitenv import sanitized_env
 from tests.workflow_fixtures import external_caller
-
 
 ROOT = Path(__file__).parents[1]
 WORKFLOW = ROOT / ".github/workflows/maturin_pipeline.yml"

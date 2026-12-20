@@ -9,9 +9,9 @@ not switched off by a literal ``if: false``). ``--strict`` makes the findings bl
 from __future__ import annotations
 
 import argparse
-import tomllib
 from pathlib import Path
 
+import tomllib
 import yaml
 
 from pipelines_hooks.core.gitenv import repo_root

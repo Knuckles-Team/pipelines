@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from tests.git_fixture_environment import fixture_git_environment
-
 import subprocess
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.specs.standard import main
+from tests.git_fixture_environment import fixture_git_environment
 
 FILES = (
     "spec.md",

@@ -6,7 +6,6 @@ import subprocess
 from pathlib import Path
 
 import yaml
-
 from pipelines_hooks.cli import GATES
 from tests.hooks.conftest import HOOK_REPOSITORY
 

@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from scripts.check_public_specs import status_errors as command_status_errors
 from scripts.public_spec_requirements import requirement_errors
 from scripts.public_spec_status import status_errors

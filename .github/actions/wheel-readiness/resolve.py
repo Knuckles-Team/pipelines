@@ -7,8 +7,8 @@ are fatal. Never use this module as a general-purpose package installer.
 
 from __future__ import annotations
 
-import os
 import json
+import os
 import re
 from importlib.metadata import version
 from pathlib import Path

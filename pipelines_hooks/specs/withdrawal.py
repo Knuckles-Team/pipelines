@@ -9,6 +9,8 @@ from pipelines_hooks.core.gitenv import git_text
 from pipelines_hooks.specs.withdrawal_git import (
     blob,
     changes,
+)
+from pipelines_hooks.specs.withdrawal_git import (
     declarations as read_declarations,
 )
 from pipelines_hooks.specs.withdrawal_source import source_withdrawal_only

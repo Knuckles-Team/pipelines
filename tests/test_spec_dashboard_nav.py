@@ -3,7 +3,6 @@
 import re
 
 import pytest
-
 from scripts.spec_dashboard import render
 from scripts.spec_dashboard_drilldown import anchor_for, ecosystem_components
 
@@ -21,7 +20,7 @@ def _page():
 
 
 def _nav(page):
-    return re.search(r'<nav aria-label="Site".*?</nav>', page, re.S).group(0)
+    return re.search(r'<nav aria-label="Site".*?</nav>', page, re.DOTALL).group(0)
 
 
 @pytest.mark.spec("PIPE-PAGES-R019.1")

@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-
 from skill_graph.model import Graph, slugify
 
 _REPO = "repo/agent-utilities"

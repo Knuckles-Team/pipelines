@@ -8,10 +8,11 @@ connector may name its own target system through the ``[allow]`` table.
 from __future__ import annotations
 
 import re
-import tomllib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+
+import tomllib
 
 from pipelines_hooks.specs.repository_identity import remote_owner
 

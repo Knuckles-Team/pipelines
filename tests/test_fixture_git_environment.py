@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.core.gitenv import git_text
 from tests.pages_fleet_fixtures import git as fleet_git
 from tests.test_maturin_pipeline_contract import _git as maturin_git

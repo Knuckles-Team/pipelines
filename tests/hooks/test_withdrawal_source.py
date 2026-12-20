@@ -1,7 +1,6 @@
 """Rust evidence withdrawals cannot change literals, code, or unrelated comments."""
 
 import pytest
-
 from pipelines_hooks.specs.withdrawal_source import source_withdrawal_only
 
 _IDS = {"DEMO-R001"}

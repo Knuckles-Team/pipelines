@@ -6,8 +6,11 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from pipelines_hooks.docs.public_surface_constants import IMAGE_RE, LINK_RE, WINDOWS_ABSOLUTE_RE
-
+from pipelines_hooks.docs.public_surface_constants import (
+    IMAGE_RE,
+    LINK_RE,
+    WINDOWS_ABSOLUTE_RE,
+)
 
 _FENCED_RE = re.compile(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$")
 
