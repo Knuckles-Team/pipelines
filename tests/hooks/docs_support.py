@@ -10,8 +10,6 @@ import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
-import pytest
-
 
 class _Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:  # noqa: A002
@@ -38,24 +36,10 @@ def fetch(url: str) -> str:
 
 
 def chrome() -> str:
-    """A headless Chromium binary (the harness browser first); a host without one skips the served-site proof."""
-    import glob
-    import shutil
+    """A headless Chromium binary (the harness browser first); a host without one fails naming the setup step."""
+    from tests import dependency_setup
 
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found = sorted(glob.glob(pattern))
-        if found:
-            return found[-1]
-    path = shutil.which("chromium") or shutil.which("google-chrome")
-    if not path:
-        pytest.skip("headless Chromium is not installed on this host")
-    return path
+    return dependency_setup.require_chromium()
 
 
 def browse(url: str, *, scheme: str = "light", budget: int = 6000) -> str:

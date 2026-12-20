@@ -11,7 +11,8 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.architecture_explorer import sdd  # noqa: E402
 from scripts.architecture_explorer.sdd import SddPhase  # noqa: E402
-from canopy_browser import ADGUARD, NEEDS_BROWSER, NEEDS_LAYOUT, PKG, PREFIX, build_site, drive, node_of, payload, serve  # noqa: E402
+from test_architecture_explorer import PKG
+from canopy_browser import ADGUARD, NEEDS_BROWSER, NEEDS_LAYOUT, PREFIX, build_site, drive, node_of, payload, serve  # noqa: E402
 
 SPEC = "# FAM - Fam\n\n## Purpose\n\nWhy.\n"
 TASKS_OPEN = "# Tasks\n\n- [ ] T001 FAM-R001 do it\n- [ ] T002 FAM-R002 do it\n"

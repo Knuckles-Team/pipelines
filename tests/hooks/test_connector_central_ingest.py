@@ -1,46 +1,21 @@
-"""Ingest rules i1-i9 of the central connector migration (PIPE-GATES-R016.82-.90)."""
+"""Ingest rules i1-i9 of the central connector migration (PIPE-GATES-R016.82-.90).
+
+The i6 rule compares a connector's local helper against the sibling SDK's mapping
+module. The SDK checkout is an operator-owned dependency that cannot exist
+everywhere, so those tests build a stand-in checkout with the ``sdk_checkout``
+fixture (PIPE-GATES-R133) and the comparison runs for real.
+"""
 
 from __future__ import annotations
 
 import ast
-import os
 from pathlib import Path
 
 import pytest
 
 from pipelines_hooks.hygiene.connector_central import ingest
 from pipelines_hooks.hygiene.connector_central.base import RULES, Ctx, make_ctx
-from pipelines_hooks.hygiene.connector_central.fleet import WORKSPACE_ROOT
 
-
-def _sdk_checkout() -> Path:
-    """Find the real SDK checkout used by a central migration dry run.
-
-    The migration driver accepts an explicit checkout path.  Tests may provide
-    the same path through ``PIPELINES_SDK_PATH``; locally, prefer the current
-    Scion rename worktree and then the workspace checkout.  The test remains
-    skipped when neither checkout is available, rather than comparing against
-    a fabricated helper implementation.
-    """
-    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
-    worktrees = state / "repository-worktrees" / "agent-connector-sdk"
-    configured = os.environ.get("PIPELINES_SDK_PATH")
-    candidates = tuple(
-        path
-        for path in (
-            *((Path(configured),) if configured else ()),
-            *sorted(worktrees.glob("codex/pypi-rename-scion-sdk-*"), reverse=True),
-            WORKSPACE_ROOT / "agent-packages" / "agent-connector-sdk",
-            worktrees / "wave2-dryrun",
-        )
-    )
-    for candidate in candidates:
-        if (candidate / "scion_sdk/ingest/mapping.py").is_file():
-            return candidate
-    return candidates[0]
-
-
-SDK = _sdk_checkout()
 
 PYPROJECT = """[project]
 name = "demo-mcp"
@@ -191,8 +166,9 @@ def _connector(
     return root
 
 
-def _ctx(root: Path) -> Ctx:
-    ctx = make_ctx(root, {"sdk_path": str(SDK)})
+def _ctx(root: Path, sdk: Path | None = None) -> Ctx:
+    options = {"sdk_path": str(sdk)} if sdk is not None else {}
+    ctx = make_ctx(root, options)
     assert ctx is not None
     return ctx
 
@@ -410,10 +386,9 @@ def node_id(rec):
 
 
 @pytest.mark.spec("PIPE-GATES-R016.87")
-@pytest.mark.skipif(not (SDK / "scion_sdk/ingest/mapping.py").is_file(), reason="SDK checkout absent")
-def test_i6_helper_equal_to_sdk_is_replaced(tmp_path: Path) -> None:
+def test_i6_helper_equal_to_sdk_is_replaced(tmp_path: Path, sdk_checkout: Path) -> None:
     root = _connector(tmp_path, extra=KG_MAPPER + EXT_ID)
-    ctx = _run(_ctx(root), *ingest.ORDER)
+    ctx = _run(_ctx(root, sdk_checkout), *ingest.ORDER)
     kg = (root / "demo_mcp/kg_ingest.py").read_text(encoding="utf-8")
     assert "def _ext_id" not in kg and "ext_id(rec, 'a', 'b')" in kg
     imp = next(n for n in ast.parse(kg).body if isinstance(n, ast.ImportFrom) and n.module == ingest.SDK_MOD)
@@ -422,9 +397,9 @@ def test_i6_helper_equal_to_sdk_is_replaced(tmp_path: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-GATES-R016.87")
-def test_i6_helper_that_differs_is_kept(tmp_path: Path) -> None:
+def test_i6_helper_that_differs_is_kept(tmp_path: Path, sdk_checkout: Path) -> None:
     root = _connector(tmp_path, extra=KG_MAPPER + EXT_ID.replace('v != ""', 'v != "" and v != 0'))
-    ctx = _run(_ctx(root), "ingest.i6")
+    ctx = _run(_ctx(root, sdk_checkout), "ingest.i6")
     assert "def _ext_id" in (root / "demo_mcp/kg_ingest.py").read_text(encoding="utf-8")
     assert _steps(ctx) == ["ingest.i6"] and not ctx.applied
 

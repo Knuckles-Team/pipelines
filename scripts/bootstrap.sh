@@ -53,6 +53,9 @@ uv sync --frozen
 echo "bootstrap: explorer node dependencies (layout engine for the render tests)"
 npm ci --prefix scripts/architecture_explorer --ignore-scripts
 
+echo "bootstrap: headless Chromium (the browser-driven suite tests)"
+bash scripts/ensure_browser.sh
+
 echo "bootstrap: git hooks (pre-commit and pre-push)"
 uvx pre-commit install --config .config/pre-commit.yaml --hook-type pre-commit --hook-type pre-push
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -75,7 +74,7 @@ def test_export_row_carries_every_present_artifact_path() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R057.2")
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.usefixtures("node_engine")
 def test_hash_round_trips_row_part_mode_filter_release() -> None:
     script = (
         "const A=require('./search.cjs');"

@@ -15,3 +15,13 @@ elif [ "${FORK_PULL_REQUEST:-false}" != "true" ]; then
 fi
 
 uv sync --frozen
+
+# The suite's node dependencies and a headless Chromium (PIPE-GATES-R133): the
+# explorer's JavaScript tests and the browser-driven tests need both, and they
+# fail naming their setup step when missing. Hosted runners provide a system
+# browser; a runner without one fails here, naming the step.
+npm ci --prefix scripts/architecture_explorer --ignore-scripts
+command -v google-chrome >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1 || {
+  echo "ci_setup: no Google Chrome or Chromium on this runner: the browser-driven suite tests need one" >&2
+  exit 2
+}

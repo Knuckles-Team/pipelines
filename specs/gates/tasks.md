@@ -349,3 +349,4 @@
 - [ ] T355 [US1] PIPE-GATES-R130 Gate results are recorded per repository and published as a weekly aggregate.: build it, bind the tests named on the row and run them.
 - [ ] T356 [US1] PIPE-GATES-R131 A test that changes outcome on rerun is recorded as a flake event.: build it, bind the tests named on the row and run them.
 - [ ] T357 [US1] PIPE-GATES-R132 The landing log reads file names without rename detection: build it, bind the tests named on the row and run them.
+- [ ] T358 [US1] PIPE-GATES-R133 The suite never skips a missing dependency: build it, bind the tests named on the row and run them.

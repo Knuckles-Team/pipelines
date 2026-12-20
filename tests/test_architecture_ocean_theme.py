@@ -357,13 +357,12 @@ def test_all_map_annotations_share_collision_aware_text_only_paint() -> None:
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@pytest.mark.usefixtures("node_engine")
 def test_annotation_intersections_handle_segments_cards_and_labels() -> None:
     import shutil
     import subprocess
 
     node = shutil.which("node")
-    if not node:
-        pytest.skip("node unavailable")
     source = TEMPLATE.read_text()
     functions = source.split("function intersects(", 1)[1].split("function caption(", 1)[0]
     script = (
@@ -406,13 +405,12 @@ def test_captions_are_native_progressive_and_full_text_stays_in_existing_details
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@pytest.mark.usefixtures("node_engine")
 def test_native_caption_scale_and_collision_deferral_preserve_original_copy() -> None:
     import shutil
     import subprocess
 
     node = shutil.which("node")
-    if not node:
-        pytest.skip("node unavailable")
     source = TEMPLATE.read_text()
     functions = "function intersects(" + source.split("function intersects(", 1)[1].split("// Overview bands", 1)[0]
     script = (
@@ -443,13 +441,12 @@ assert.deepEqual(ink,['Self-Evolution']);
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@pytest.mark.usefixtures("node_engine")
 def test_annotation_paint_restores_canvas_styles_between_repeated_frames() -> None:
     import shutil
     import subprocess
 
     node = shutil.which("node")
-    if not node:
-        pytest.skip("node unavailable")
     source = TEMPLATE.read_text()
     functions = "function intersects(" + source.split("function intersects(", 1)[1].split("// Overview bands", 1)[0]
     script = (

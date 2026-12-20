@@ -12,7 +12,8 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.architecture_explorer import build as explorer  # noqa: E402
 from scripts.architecture_explorer import sdd  # noqa: E402
-from canopy_browser import NEEDS_BROWSER, PKG, build_site, drive, node_of, serve  # noqa: E402
+from test_architecture_explorer import PKG
+from canopy_browser import NEEDS_BROWSER, build_site, drive, node_of, serve  # noqa: E402
 
 RESEARCH = (
     "# Research\n\n## Decisions\n\n- [ ] not a question FAM-R009\n\n## Open questions\n\n"

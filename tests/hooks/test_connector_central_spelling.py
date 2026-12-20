@@ -45,17 +45,8 @@ def _left(ctx: Ctx) -> list[str]:
 
 
 @pytest.fixture(autouse=True)
-def _needs_codespell() -> None:
-    """The rule drives the central codespell member; without the tool the run is skipped unless scanners are required."""
-    import subprocess as sp
-    import sys
-
-    from tests.hooks.conftest import REQUIRE_SCANNERS
-
-    if sp.run([sys.executable, "-m", "codespell_lib", "--version"], capture_output=True, check=False).returncode != 0:
-        if REQUIRE_SCANNERS:
-            pytest.fail("codespell is required in this run")
-        pytest.skip("codespell is not installed in this environment (a scanner-provisioned run requires it)")
+def _needs_codespell(codespell_tool: None) -> None:
+    """The rule drives the central codespell member; the locked environment carries it (PIPE-GATES-R133)."""
 
 
 @pytest.mark.spec("PIPE-GATES-R016.110")
