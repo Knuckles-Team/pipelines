@@ -21,7 +21,7 @@ Gates:
 <!-- generated:begin constitution hooks: coupling, sdk-conformance, connector-standard, spec-standard -->
 - `coupling`: coupling
 - `sdk-conformance`: Connector uses SDK capabilities instead of its own copies (warns)
-- `connector-standard`: Connector standard - no committed central files, shared codespell, security checks, API parity, skills, connector surface
+- `connector-standard`: Connector standard - no committed central files, shared codespell, security checks, API parity, skills, connector surface, tool effects and closed schemas
 - `spec-standard`: Spec standard - names, file set, title, index
 <!-- generated:end -->
 
@@ -214,7 +214,7 @@ Every transport of a connector or server, such as stdio and HTTP, uses one wirin
 Gates:
 
 <!-- generated:begin constitution hooks: connector-standard, connector-name, connector-graphql, sdk-conformance, connector-surface-audit, release-standard -->
-- `connector-standard`: Connector standard - no committed central files, shared codespell, security checks, API parity, skills, connector surface
+- `connector-standard`: Connector standard - no committed central files, shared codespell, security checks, API parity, skills, connector surface, tool effects and closed schemas
 - `connector-name`: Connector names agree with the declared fleet name
 - `connector-graphql`: Connector GraphQL is declared via the SDK graphql extra (warns)
 - `sdk-conformance`: Connector uses SDK capabilities instead of its own copies (warns)
