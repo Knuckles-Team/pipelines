@@ -133,7 +133,7 @@ def test_q_existing_lint_ignore_is_extended_only_by_missing_codes(repo: Path) ->
 
 # --- tidy -------------------------------------------------------------------------------------------------------
 @pytest.mark.spec("PIPE-GATES-R016.94")
-@pytest.mark.skipif(shutil.which("ruff") is None and shutil.which("uvx") is None, reason="needs ruff")
+@pytest.mark.usefixtures("ruff_tool")
 def test_tidy_fixes_safe_findings_and_reports_the_rest_with_rule_ids(repo: Path) -> None:
     (repo / "pyproject.toml").write_text(PYPROJECT + '\n[tool.ruff.lint]\nselect = ["E", "F", "I", "UP"]\n')
     (repo / "demo_mcp" / "a.py").write_text(
@@ -195,21 +195,13 @@ def _git_repo(root: Path) -> None:
 
 
 @pytest.mark.spec("PIPE-GATES-R016.95")
+@pytest.mark.usefixtures("codespell_tool")
 def test_codespell_hook_honours_the_repo_words_and_excludes(repo: Path) -> None:
-    from tests.hooks.conftest import REQUIRE_SCANNERS
-
     (repo / "demo_mcp" / "m.py").write_text("nd = 1\n# teh\n", encoding="utf-8")
     (repo / ".specify").mkdir()
     (repo / ".specify" / "r.md").write_text("updat the thing\n", encoding="utf-8")
     _git_repo(repo)
-    from pipelines_hooks.core.errors import Unavailable
-
-    try:
-        lines = codespell.findings(repo)
-    except Unavailable:
-        if REQUIRE_SCANNERS:
-            raise
-        pytest.skip("codespell is not installed in this environment (a scanner-provisioned run requires it)")
+    lines = codespell.findings(repo)
     assert any("nd ==>" in ln for ln in lines) and any("teh" in ln for ln in lines)
     assert any(".specify/r.md" in ln for ln in lines)
     (repo / "pyproject.toml").write_text(

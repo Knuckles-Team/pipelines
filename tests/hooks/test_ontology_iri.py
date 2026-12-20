@@ -129,11 +129,8 @@ def test_workspace_manifest_repository_names_are_read(tmp_path: Path) -> None:
 
 
 # spec: PIPE-GATES-R101
-def test_every_workspace_repository_name_is_rejected_as_a_segment() -> None:
-    manifest = Path(__file__).resolve().parents[3] / "workspace.yml"
-    if not manifest.is_file():
-        pytest.skip("no workspace manifest next to this checkout")
-    names = workspace_names(manifest)
+def test_every_workspace_repository_name_is_rejected_as_a_segment(workspace_manifest: Path) -> None:
+    names = workspace_names(workspace_manifest)
     assert names
     assert all(judge(f"{BASE}{name}#", names, example_ok=False) == "product-name-segment" for name in names)
 
