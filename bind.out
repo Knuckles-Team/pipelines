@@ -1,0 +1,3 @@
+ok   PIPE-CONNSPEC-R199 test_a_connector_spec_without_the_overlap_check_is_refused
+ok   PIPE-CONNSPEC-R199 test_a_completed_overlap_check_passes
+bindings: 2 checked, 0 failed

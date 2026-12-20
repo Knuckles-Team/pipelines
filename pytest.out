@@ -1,0 +1,42 @@
+bringing up nodes...
+bringing up nodes...
+
+.......                                                                  [100%]
+=============================== warnings summary ===============================
+tests/hooks/test_connector_use_cases.py:114
+tests/hooks/test_connector_use_cases.py:114
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_connector_use_cases.py:114: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R193")
+
+tests/hooks/test_connector_use_cases.py:124
+tests/hooks/test_connector_use_cases.py:124
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_connector_use_cases.py:124: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R193")
+
+tests/hooks/test_connector_use_cases.py:134
+tests/hooks/test_connector_use_cases.py:134
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_connector_use_cases.py:134: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R193")
+
+tests/hooks/test_connector_use_cases.py:145
+tests/hooks/test_connector_use_cases.py:145
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_connector_use_cases.py:145: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R193")
+
+tests/hooks/test_connector_use_cases.py:159
+tests/hooks/test_connector_use_cases.py:159
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_connector_use_cases.py:159: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R193")
+
+tests/hooks/test_overlap_check.py:106
+tests/hooks/test_overlap_check.py:106
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_overlap_check.py:106: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R199")
+
+tests/hooks/test_overlap_check.py:115
+tests/hooks/test_overlap_check.py:115
+  /var/tmp/r14-disk/oc/rca4/precheck/oc-P017-gate/pipelines/tests/hooks/test_overlap_check.py:115: PytestUnknownMarkWarning: Unknown pytest.mark.spec - is this a typo?  You can register custom marks to avoid this warning - for details, see https://docs.pytest.org/en/stable/how-to/mark.html
+    @pytest.mark.spec("PIPE-CONNSPEC-R199")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+7 passed, 14 warnings in 2.32s
