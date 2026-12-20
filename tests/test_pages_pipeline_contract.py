@@ -7,7 +7,6 @@ from pathlib import Path
 
 import yaml
 
-
 WORKFLOW = Path(__file__).parents[1] / ".github/workflows/pages_pipeline.yml"
 
 

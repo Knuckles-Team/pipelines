@@ -17,8 +17,14 @@ from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import nul_split, run_git
 from pipelines_hooks.security.marker import is_exempt
 from pipelines_hooks.security.sanitizer_rules import (
-    ALLOWED_TXT_NAMES, EXCLUDED_DIRS, EXCLUDED_EXTENSIONS, MAX_SCAN_BYTES, SECRET_PATTERNS,
-    TRANSIENT_NOTE_PATTERNS, TRANSIENT_PY_PATTERNS, is_placeholder,
+    ALLOWED_TXT_NAMES,
+    EXCLUDED_DIRS,
+    EXCLUDED_EXTENSIONS,
+    MAX_SCAN_BYTES,
+    SECRET_PATTERNS,
+    TRANSIENT_NOTE_PATTERNS,
+    TRANSIENT_PY_PATTERNS,
+    is_placeholder,
 )
 
 

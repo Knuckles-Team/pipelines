@@ -6,7 +6,6 @@ import datetime as dt
 from pathlib import Path
 
 import pytest
-
 from pipelines_hooks.audit import gate
 from pipelines_hooks.audit.acceptances import parse_line
 from pipelines_hooks.audit.lock import AuditError, parse_lock

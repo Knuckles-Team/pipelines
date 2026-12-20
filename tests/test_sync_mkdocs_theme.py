@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import sys
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.sync_mkdocs_theme import THEME_FILES, ThemeSyncError, sync_theme
-
 
 ROOT = Path(__file__).parents[1]
 SVG_NS = "{http://www.w3.org/2000/svg}"

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import yaml
 
-
 ACTION = Path(__file__).parents[1] / ".github/actions/publish-python-package/action.yml"
 RELEASE_ACTION = Path(__file__).parents[1] / ".github/actions/create-version-release/action.yml"
 WORKFLOW = Path(__file__).parents[1] / ".github/workflows/python_pipeline.yml"

@@ -6,11 +6,11 @@ import ipaddress
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.docs.public_surface_constants import (
     LINK_RE,
     WINDOWS_ABSOLUTE_RE,
 )
-from pipelines_hooks.core.errors import CannotRun
 
 
 def _public_host(host: str, label: str) -> None:
@@ -18,7 +18,7 @@ def _public_host(host: str, label: str) -> None:
         raise CannotRun(f"{label} must not target a local hostname")
     try:
         address = ipaddress.ip_address(host)
-    except ValueError:  # noqa: BLE001 - hostnames are valid when they are not IP literals
+    except ValueError:
         return
     if address.is_private or address.is_loopback or address.is_reserved:
         raise CannotRun(f"{label} must not target a private or reserved address")

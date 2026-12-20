@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import re
 
-from pipelines_hooks.supply_chain.finding import NETWORK_TO_SHELL_RE, Finding, Source, pinned_digest
+from pipelines_hooks.supply_chain.finding import (
+    NETWORK_TO_SHELL_RE,
+    Finding,
+    Source,
+    pinned_digest,
+)
 
 ACTION_SHA_RE = re.compile(r"^[^/@\s]+/[^@\s]+@[0-9a-fA-F]{40}$")
 EXTERNAL_USES_RE = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", re.MULTILINE)

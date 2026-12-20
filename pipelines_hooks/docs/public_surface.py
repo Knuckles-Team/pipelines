@@ -17,7 +17,17 @@ from pipelines_hooks.docs.public_surface_config import (
     load_public_surface_config,
 )
 from pipelines_hooks.docs.public_surface_constants import LINK_RE
-from pipelines_hooks.docs.public_surface_links import link_destination, local_link_findings
+from pipelines_hooks.docs.public_surface_links import (
+    link_destination,
+    local_link_findings,
+)
+from pipelines_hooks.docs.public_surface_quickstart import (
+    findings as quick_start_findings,
+)
+from pipelines_hooks.docs.public_surface_structure import (
+    flow_findings,
+    quick_start_body,
+)
 from pipelines_hooks.docs.public_surface_text import (
     badge_findings,
     forbidden_findings,
@@ -25,8 +35,6 @@ from pipelines_hooks.docs.public_surface_text import (
     line_findings,
     required_headings,
 )
-from pipelines_hooks.docs.public_surface_quickstart import findings as quick_start_findings
-from pipelines_hooks.docs.public_surface_structure import flow_findings, quick_start_body
 
 
 def _read(root: Path, name: str) -> str | None:

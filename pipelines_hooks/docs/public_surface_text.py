@@ -12,6 +12,7 @@ from pipelines_hooks.docs.public_surface_constants import (
     AGENTS_MAX_LINES,
     AGENTS_MIN_CHARS,
     GITHUB_BADGES,
+    HEADING_RE,
     HISTORY_PATTERNS,
     IMAGE_RE,
     MCP_BADGE,
@@ -20,7 +21,6 @@ from pipelines_hooks.docs.public_surface_constants import (
     README_MAX_CHARS,
     README_MAX_LINES,
     README_MIN_CHARS,
-    HEADING_RE,
 )
 
 

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import subprocess
 import tarfile
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text, has_head, sanitized_env

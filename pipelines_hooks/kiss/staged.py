@@ -15,7 +15,12 @@ from pathlib import Path
 from pipelines_hooks.core.gitenv import repo_root, staged_paths
 from pipelines_hooks.core.tools import verified
 from pipelines_hooks.kiss import runner
-from pipelines_hooks.kiss.report import Violation, attributable, format_violation, parse_report
+from pipelines_hooks.kiss.report import (
+    Violation,
+    attributable,
+    format_violation,
+    parse_report,
+)
 from pipelines_hooks.kiss.scope import in_scope, kiss_paths
 from pipelines_hooks.kiss.spans import spans_for
 

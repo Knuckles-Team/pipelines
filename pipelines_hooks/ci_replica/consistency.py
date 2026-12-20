@@ -7,7 +7,11 @@ import posixpath
 from pathlib import Path
 
 from pipelines_hooks.ci_replica.cargo import build_tool_problems
-from pipelines_hooks.ci_replica.plan import build_plan, discover_workflow_files, load_workflow
+from pipelines_hooks.ci_replica.plan import (
+    build_plan,
+    discover_workflow_files,
+    load_workflow,
+)
 from pipelines_hooks.ci_replica.registry import WorkflowSpec
 from pipelines_hooks.core.gitenv import git_text
 

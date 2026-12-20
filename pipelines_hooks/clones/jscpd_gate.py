@@ -15,9 +15,9 @@ from pathlib import Path
 
 from pipelines_hooks.clones import jscpd_keys, jscpd_run, jscpd_snapshot
 from pipelines_hooks.clones.contract import is_jscpd_path
+from pipelines_hooks.core.args import root_and_base_ref
 from pipelines_hooks.core.baseref import change_base
 from pipelines_hooks.core.errors import CannotRun
-from pipelines_hooks.core.args import root_and_base_ref
 from pipelines_hooks.core.gitenv import git_text, nul_split
 from pipelines_hooks.core.tools import verified
 

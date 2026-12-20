@@ -36,8 +36,7 @@ EXCLUDED_DIRS = frozenset(
      ".mypy_cache", ".pytest_cache", ".ruff_cache", ".cache", "target", "target-isolated"}
 )
 EXCLUDED_EXTENSIONS = frozenset(
-    ".png .jpg .jpeg .gif .webp .ico .pyc .db .kuzu .sqlite .sqlite3 .zip .tar.gz .tgz .bz2 .xz "
-    ".pdf .bin .exe .dll .so .dylib .woff .woff2 .eot .ttf .mp4 .mp3 .wav .lock .svg".split()
+    [".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pyc", ".db", ".kuzu", ".sqlite", ".sqlite3", ".zip", ".tar.gz", ".tgz", ".bz2", ".xz", ".pdf", ".bin", ".exe", ".dll", ".so", ".dylib", ".woff", ".woff2", ".eot", ".ttf", ".mp4", ".mp3", ".wav", ".lock", ".svg"]
 )
 PLACEHOLDER_VALUES = frozenset(
     {"1234567890", "abcdef12345", "abc123youandme", "askdfalskdvjas", "test_token", "test_secret",

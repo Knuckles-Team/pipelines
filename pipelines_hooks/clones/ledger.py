@@ -9,12 +9,18 @@ Nothing here updates itself. A repository without the file has no entries.
 
 from __future__ import annotations
 
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from pipelines_hooks.clones.ledger_text import delegates_to, digest_of, function_exists, normalized_function_text
+import tomllib
+
+from pipelines_hooks.clones.ledger_text import (
+    delegates_to,
+    digest_of,
+    function_exists,
+    normalized_function_text,
+)
 from pipelines_hooks.core.errors import CannotRun
 
 REGISTER = "dupehound-distinct.toml"

@@ -21,7 +21,7 @@ MAX_BINARY_BYTES = 1_000_000
 _MD_FENCE_RE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 _MD_INLINE_RE = re.compile(r"`[^`\n]*`")
 TEXT_SUFFIXES = frozenset(
-    ".py .rs .ts .tsx .js .jsx .md .txt .toml .yaml .yml .json .ttl .cfg .ini .sh .html .css .lock".split()
+    [".py", ".rs", ".ts", ".tsx", ".js", ".jsx", ".md", ".txt", ".toml", ".yaml", ".yml", ".json", ".ttl", ".cfg", ".ini", ".sh", ".html", ".css", ".lock"]
 )
 EXTRA_SKIPS = frozenset({"target", ".hypothesis", ".ruff_cache", ".mypy_cache", ".pytest_cache"})
 
