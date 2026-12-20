@@ -33,6 +33,7 @@ KEPT = {
     "ontology-iri",
     "connector-graphql",
     "connector-standard",
+    "connector-effects",
     "secret-fields",
     "sql-interpolation",
     "select-star",

@@ -1,4 +1,4 @@
-"""connector-standard: no standard file is committed; codespell, the shared security checks, API parity, the skill gates and the connector surface standard hold."""
+"""connector-standard: no standard file is committed; codespell, the shared security checks, API parity, the skill gates, the connector surface standard and the served effect + closed-schema rules hold."""
 
 from __future__ import annotations
 
@@ -8,7 +8,17 @@ from typing import Any
 
 from pipelines_hooks.core.errors import Unavailable
 from pipelines_hooks.core.settings import setting
-from pipelines_hooks.connector import api_parity, codespell, declaration, files, pages, security, skills, surface
+from pipelines_hooks.connector import (
+    api_parity,
+    codespell,
+    declaration,
+    effects,
+    files,
+    pages,
+    security,
+    skills,
+    surface,
+)
 
 
 def _pages_member(argv: list[str]) -> int:
@@ -27,6 +37,7 @@ MEMBERS = {
     "api-parity": api_parity,
     "skills": skills,
     "surface": surface,
+    "effects": effects,
     "pages": SimpleNamespace(main=_pages_member),
 }
 

@@ -350,3 +350,9 @@
 - [ ] T356 [US1] PIPE-GATES-R131 A test that changes outcome on rerun is recorded as a flake event.: build it, bind the tests named on the row and run them.
 - [ ] T357 [US1] PIPE-GATES-R132 The landing log reads file names without rename detection: build it, bind the tests named on the row and run them.
 - [ ] T358 [US1] PIPE-GATES-R133 The suite never skips a missing dependency: build it, bind the tests named on the row and run them.
+- [ ] T358 [US1] PIPE-GATES-R133.1 The gate builds the connector server offline, judges every served tool's effect against its Api declaration and reports each violation with its code.
+- [ ] T359 [US1] PIPE-GATES-R133.2 The gate refuses an open output schema on a credential-worded read and on every secrets-connector read.
+- [ ] T360 [US1] PIPE-GATES-R133.3 The gate refuses a hollow read model with HOLLOW_READ_MODEL and names both fixes.
+- [ ] T361 [US1] PIPE-GATES-R133.4 The gate classifies by the declared verb and admits a POST read only through an explicit read declaration, listing what it admits.
+- [ ] T362 [US1] PIPE-GATES-R133.5 The gate is registered, published and wired as the effects member of connector-standard, with the JSON report and the unbuildable-server refusal.
+- [ ] T363 [US1] PIPE-GATES-R133.6 The classifier tables are module data and every class carries positive and negative fixtures.
