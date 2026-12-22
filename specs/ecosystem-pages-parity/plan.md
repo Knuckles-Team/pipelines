@@ -720,6 +720,8 @@ exact-head hosted receipts and pixel review before production promotion.
 
 ### Benchmarks, case studies and first-agent time (PIPE-PAGES-R105, PIPE-PAGES-R126 and PIPE-PAGES-R127)
 
+Withdrawn evidence for PIPE-PAGES-R126 and PIPE-PAGES-R127: A pushed commit of this branch names both IDs for rows that keep other IDs; nothing of these two rows is built.
+
 Pre-untangled design, one line per answer.
 
 - Owner. This repository owns the generators, the gate and the weekly job; the receipts come from the engine's release (MEDULLA-DURABLE-KERNEL-R042.9), the coverage report from the SDK (SCION-CONNECTOR-CONTROL-R954) and the transcripts from the cold-start eval.
