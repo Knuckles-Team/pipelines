@@ -418,7 +418,8 @@ def _browse(browser: str, url: str, mode: str, shot: Path) -> dict:
         "--virtual-time-budget=6000",
     ]
     if mode == "dark":
-        flags.append("--force-dark-mode")
+        # The headless shell ignores --force-dark-mode; this setting works in it and in Chrome.
+        flags.append("--blink-settings=preferredColorScheme=0")
     try:
         done = subprocess.run(
             [browser, *flags, f"--screenshot={shot}", "--dump-dom", url],
