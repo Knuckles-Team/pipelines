@@ -162,16 +162,20 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const deferred=low.labels.filter(a=>['flow','zone','loop'].includes(a.kind)&&a.placement==='deferred'&&a.reason==='scale');
     if(!deferred.length)throw Error('No low-scale deferred caption coverage');
     navigation.low={...low,screenshot:await screenshot('low')};
-    // The zoom buttons sit in the closed Tools menu; a hidden button takes no focus.
+    // As a visitor: the mouse opens the Tools menu and clicks the button. A covered or clipped control fails here.
+    const click=async selector=>{
+      const p=await evaluate("(()=>{const e=document.querySelector("+JSON.stringify(selector)+"),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,h=document.elementFromPoint(x,y);return {x,y,hit:!!h&&(h===e||e.contains(h)),over:h?h.tagName+'#'+h.id:'nothing'};})()");
+      if(!p.hit)throw Error('A visitor cannot click '+selector+': '+p.over+' is in front of it');
+      for(const type of ['mousePressed','mouseReleased'])await command('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'left',clickCount:1});await delay(350);
+    };
     const toggleTools=async open=>{
-      await evaluate("document.querySelector('#tools > summary').focus();true");await key('Enter','Enter',13);await delay(100);
+      await click('#tools > summary');
       if(await evaluate("document.getElementById('tools').open")!==open)throw Error('Tools menu did not '+(open?'open':'close'));
     };
     await toggleTools(true);
-    if(!await evaluate("(()=>{const b=document.getElementById('zin');b.focus();return document.activeElement===b;})()"))throw Error('Zoom-in button took no focus');
-    await key('Enter','Enter',13);await delay(350);
+    await click('#zin');
     let current=await state();
-    const buttonStep={input:'existing zoom-in button via trusted Enter',after:current};navigation.steps.push(buttonStep);
+    const buttonStep={input:'existing zoom-in button via trusted mouse click',after:current};navigation.steps.push(buttonStep);
     buttonStep.expected=assertZoom(low,current,1.6,low.canvas.w/2,low.canvas.h/2);
     await toggleTools(false);
     await evaluate("document.getElementById('cv').focus();true");
@@ -201,7 +205,7 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     if(!appeared)throw Error('No initially deferred caption became genuinely painted through bounded native zoom');
     if(appeared.fs<9||appeared.fs<=deferred.find(d=>identity(d)===identity(appeared)).fs)throw Error('Caption appearance did not follow native scale increase');
     navigation.appearance={caption:appeared,before:deferred.find(d=>identity(d)===identity(appeared)),paint:current.paint.filter(p=>p.text===appeared.text),screenshot:await screenshot('revealed')};
-    if(!current.events.some(e=>e.type==='keydown'&&e.key==='Enter'&&e.trusted)||!current.events.some(e=>e.type==='keydown'&&e.key==='+'&&e.trusted))throw Error('Trusted native zoom input evidence missing');
+    if(!current.events.some(e=>e.type==='click'&&e.target==='zin'&&e.trusted)||!current.events.some(e=>e.type==='keydown'&&e.key==='+'&&e.trusted))throw Error('Trusted native zoom input evidence missing');
     // Existing F control still enters/exits real browser fullscreen, with no caption UI.
     await evaluate("document.getElementById('cv').focus();true");await key('f','KeyF',70);await delay(700);
     const fullscreen=await state();assertGeometry(fullscreen);

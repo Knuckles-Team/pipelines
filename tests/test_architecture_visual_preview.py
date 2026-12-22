@@ -218,7 +218,10 @@ def test_motion_capture_browser_early_exit_is_bounded_and_cleans_profile(tmp_pat
 def test_native_caption_zoom_uses_trusted_input_and_unchanged_world_geometry_after_motion() -> None:
     helper = (ROOT / "scripts/architecture_explorer/motion_capture.cjs").read_text()
     assert helper.index("const navigation=") > helper.index("`${theme}-continuous-motion.json`")
-    assert "Input.dispatchKeyEvent" in helper and "key('Enter','Enter',13)" in helper
+    # The mouse opens the menu and clicks the button, and a covered control stops the capture.
+    assert "Input.dispatchKeyEvent" in helper and "await click('#tools > summary')" in helper
+    assert "await click('#zin')" in helper and "A visitor cannot click" in helper
+    assert "e.type==='click'&&e.target==='zin'&&e.trusted" in helper
     assert "unmodifiedText:text" in helper and "Page.bringToFront" in helper
     assert helper.index("navigation.steps.push(buttonStep)") < helper.index("buttonStep.expected=assertZoom")
     assert "Input.dispatchMouseEvent" in helper and "type:'mouseWheel'" in helper
@@ -231,8 +234,8 @@ def test_native_caption_zoom_uses_trusted_input_and_unchanged_world_geometry_aft
     assert "navigation.passed=false" in helper and "throw error;" in helper
     assert "document.fullscreenElement=" not in helper
     # The zoom buttons are inside the closed Tools menu: open it with real input before the button is used.
-    assert helper.index("await toggleTools(true)") < helper.index("getElementById('zin')")
-    assert "document.activeElement===b" in helper and "await toggleTools(false)" in helper
+    assert helper.index("await toggleTools(true)") < helper.index("await click('#zin')")
+    assert "await toggleTools(false)" in helper
     template = (ROOT / "scripts/architecture_explorer/template.html").read_text()
     menu = template[template.index('<details class="tools" id="tools">') :]
     assert 'id="zin"' in menu[: menu.index("</details>")]

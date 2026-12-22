@@ -121,3 +121,25 @@ def test_the_phone_opens_on_the_outline_and_stays_under_six_screens(monkeypatch,
     assert got["label"] == "Show on the map"
     assert got["afterOutline"] is True and got["afterCanvas"] is False
     assert not got["overflow"]
+
+
+@NEEDS_BROWSER
+@pytest.mark.spec("PIPE-PAGES-R093")
+@pytest.mark.parametrize("viewport", ["1500x950", "390x844"])
+def test_nothing_covers_or_clips_an_open_menu_or_the_search_results(monkeypatch, tmp_path: Path, viewport: str) -> None:
+    script = """
+      const all=(s)=>[...document.querySelectorAll(s)];
+      const covered=(s)=>all(s).filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),
+        h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return {id:e.id||e.textContent.slice(0,20),free:!!h&&(h===e||e.contains(h)),inside:r.left>=0&&r.right<=innerWidth};});
+      const open=async(id)=>{const s=document.querySelector('#'+id+' > summary');s.scrollIntoView({block:'nearest',inline:'nearest'});s.click();await wait(400);};
+      const got={};
+      await open('tools'); got.tools=covered('#tools .tools-pop button, #tools .tools-pop select');
+      await open('more'); got.more=covered('#more .tools-pop button'); await open('more');
+      const q=document.querySelector('#q'); q.focus(); q.value='connector'; q.dispatchEvent(new Event('input',{bubbles:true}));
+      await wait(400); got.results=covered('#results .res').slice(0,3);
+      return got;"""
+    got = _run(monkeypatch, tmp_path, script, viewport=viewport)
+    assert len(got["tools"]) >= 6 and len(got["more"]) == 2 and got["results"], got
+    for name, controls in got.items():
+        assert all(c["free"] and c["inside"] for c in controls), (name, controls)
