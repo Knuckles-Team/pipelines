@@ -1138,8 +1138,7 @@ def test_release_builds_use_one_persistent_builder() -> None:
     assert "buildx rm --force" in text  # a wedged builder is replaced, never a healthy one removed per job
     steps = yaml.safe_load(text)["jobs"]["publish-docker"]["steps"]
     builder = next(step for step in steps if step.get("id") == "builder")
-    assert 'buildx create --name "$BUILDER_NAME"' in builder["run"]
-    assert 'buildx inspect "$BUILDER_NAME" > /dev/null' in builder["run"]
+    assert builder["env"]["BUILDER_NAME"] == "ci-shared"
     assert "timeout 300" in builder["run"]
     builds = [step for step in steps if "docker/build-push-action@" in step.get("uses", "")]
     assert len(builds) == 3
@@ -1151,3 +1150,47 @@ def test_release_builds_use_one_persistent_builder() -> None:
     assert "ignore-error=true" in cache["cache-to"]
     prune = next(step for step in steps if step["name"] == "Bound the builder cache")
     assert "--keep-storage" in prune["run"] and prune["if"].startswith("always()")
+
+
+@pytest.mark.spec("PIPE-RELEASE-R015")
+@pytest.mark.parametrize(
+    ("stuck", "code", "name"),
+    [(0, 0, "ci-shared"), (1, 0, "ci-shared-7-1-2"), (2, 0, "ci-shared-7-1-3"), (3, 1, None)],
+)
+def test_a_builder_that_does_not_boot_is_retried_under_a_new_name(
+    tmp_path: Path, stuck: int, code: int, name: str | None
+) -> None:
+    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["publish-docker"]["steps"]
+    builder = next(step for step in steps if step.get("id") == "builder")
+    log, output, tools = tmp_path / "log", tmp_path / "output", tmp_path / "bin"
+    log.touch()
+    tools.mkdir()
+    # The first ``stuck`` boots end at the limit; a plain inspect finds no builder.
+    (tools / "docker").write_text(
+        f"""#!/bin/sh
+echo "$*" >> {log}
+case "$*" in
+  *--bootstrap*) [ "$(grep -c -- --bootstrap {log})" -gt {stuck} ] || exit 124 ;;
+  "buildx inspect"*) exit 1 ;;
+esac
+""",
+        encoding="utf-8",
+    )
+    (tools / "docker").chmod(0o755)
+    environment = {
+        "PATH": f"{tools}:{os.environ['PATH']}",
+        "BUILDER_NAME": builder["env"]["BUILDER_NAME"],
+        "GITHUB_RUN_ID": "7",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "GITHUB_OUTPUT": str(output),
+    }
+    result = subprocess.run(
+        ["bash", "-c", builder["run"]], env=environment, capture_output=True, text=True, check=False
+    )
+    assert result.returncode == code
+    calls = log.read_text().splitlines()
+    booted = [call.split()[-1] for call in calls if "--bootstrap" in call]
+    assert len(booted) == len(set(booted)) == min(stuck + 1, 3)
+    # Every builder that did not boot is removed, and the one that did is handed on.
+    assert [call.split()[-1] for call in calls if " rm " in call] == booted[:stuck]
+    assert (output.read_text() if output.exists() else "") == (f"name={name}\n" if name else "")
