@@ -11,7 +11,7 @@ GitHub release, the start proofs of the native build jobs and the files that fol
 
 ``run`` contacts nothing until the evidence vouches for this exact set. It then reads the state of every part and
 prints each step as "already done" or "would do". With ``--execute`` it does the open steps in one fixed order: the
-package index, the image tags, the GitHub release. The index comes first because it never replaces a file. Every
+package index, the images and their tags, the GitHub release. The index comes first because it never replaces a file. Every
 step reads its result back, and a repeated run continues where the last one stopped.
 
 Credentials come from the environment (``PYPI_API_TOKEN``, ``DOCKER_USERNAME`` and ``DOCKER_PASSWORD``,
@@ -44,6 +44,7 @@ from packaging.utils import InvalidSdistFilename, InvalidWheelFilename, parse_sd
 from packaging.version import InvalidVersion, Version
 
 from pipelines_hooks.core.errors import CannotRun
+from pipelines_hooks.release.image_archive import ImageArchive, load_archive
 
 SUMS, CANDIDATE, SCHEMA = "SHA256SUMS", "candidate.json", "release-evidence/1"
 START_STEPS = ["start", "write", "kill", "start", "read"]
@@ -53,7 +54,9 @@ INDEX_TYPES = "application/vnd.oci.image.index.v1+json, application/vnd.docker.d
 
 
 #: The files that hold no program. A file of another kind refuses the set, so nothing slips past the start proof.
-KINDS = {".tar.gz": "source archive", ".json": "metadata"}
+#: The programs in the image archive are its platforms, and each of them needs a proof of its own.
+ARCHIVE = ".oci.tar"
+KINDS = {".tar.gz": "source archive", ".json": "metadata", ARCHIVE: "image archive"}
 
 
 class Refused(Exception):
@@ -92,6 +95,7 @@ class CandidateSet:
     github: Mapping[str, str] | None
     starts: Mapping[str, str]
     follows: Mapping[str, Mapping[str, str]]
+    archive: ImageArchive | None = None
 
     def packages(self) -> list[str]:
         """The files for the index: wheels first, so that an installer never meets the source archive alone."""
@@ -174,7 +178,7 @@ def load_set(directory: Path) -> CandidateSet:
     _require(isinstance(data["latest"], bool), code, f"{CANDIDATE}: latest")
     images, github = data.get("images"), data.get("github_release")
     if images is not None:
-        _require(_keys(images, {"image", "tag", "index", "platforms"}), code, f"{CANDIDATE}: images")
+        _require(_keys(images, {"image", "file", "index", "platforms"}), code, f"{CANDIDATE}: images")
         platforms = images["platforms"]
         _require(isinstance(platforms, dict) and platforms, code, f"{CANDIDATE}: image platforms")
         _require(
@@ -182,7 +186,9 @@ def load_set(directory: Path) -> CandidateSet:
             code,
             f"{CANDIDATE}: an image digest is invalid",
         )
-        _require(_text(images["image"]) and _text(images["tag"]), code, f"{CANDIDATE}: image name or tag")
+        _require(_text(images["image"]), code, f"{CANDIDATE}: image name")
+    archives = [name for name in listed if name.endswith(ARCHIVE)]
+    _require(archives == ([images["file"]] if images else []), code, f"{CANDIDATE} names another image archive")
     if github is not None:
         _require(_keys(github, {"repository", "tag"}), code, f"{CANDIDATE}: github_release")
         _require(re.fullmatch(r"[\w.-]+/[\w.-]+", str(github["repository"])), code, f"{CANDIDATE}: repository")
@@ -195,7 +201,16 @@ def load_set(directory: Path) -> CandidateSet:
         _project(name)
     for name in listed:
         _kind(name)
-    return replace(found, starts=_starts(data.get("starts", []), found), follows=_follows(data, found))
+    archive = _archive(directory / images["file"], images) if images else None
+    starts, follows = _starts(data.get("starts", []), found), _follows(data, found)
+    return replace(found, starts=starts, follows=follows, archive=archive)
+
+
+def _archive(path: Path, images: Mapping[str, Any]) -> ImageArchive:
+    try:
+        return load_archive(path, images["index"], images["platforms"])
+    except ValueError as error:
+        raise Refused("IMAGE_DIGEST_DIFFERS", f"{path.name}: {error}") from None
 
 
 def _starts(proofs: object, candidate: CandidateSet) -> dict[str, str]:
@@ -456,21 +471,21 @@ class Registry:
     """The container registry of one image."""
 
     def __init__(self, candidate: CandidateSet) -> None:
-        assert candidate.images is not None
-        self.candidate, self.images = candidate, candidate.images
+        assert candidate.images is not None and candidate.archive is not None
+        self.candidate, self.images, self.archive = candidate, candidate.images, candidate.archive
         host, _, rest = self.images["image"].partition("/")
         if not rest or not ("." in host or ":" in host or host == "localhost"):
             host, rest = "registry-1.docker.io", self.images["image"] if rest else f"library/{host}"
         elif host == "docker.io":
             host = "registry-1.docker.io"
         scheme = "http" if host.split(":")[0] in ("localhost", "127.0.0.1") else "https"
-        self.repository, self.base = rest, f"{scheme}://{host}/v2/{rest}/manifests/"
+        self.repository, self.base = rest, f"{scheme}://{host}/v2/{rest}/"
         self.authorization = ""
 
-    def request(self, method: str, reference: str, headers: Mapping[str, str], body: bytes | None = None) -> Any:
+    def request(self, method: str, path: str, headers: Mapping[str, str], body: bytes | None = None) -> Any:
         def send() -> tuple[int, Any, bytes]:
             known = {"Authorization": self.authorization} if self.authorization else {}
-            return _http(method, self.base + reference, {**headers, **known}, body)
+            return _http(method, urllib.parse.urljoin(self.base, path), {**headers, **known}, body)
 
         answer = send()
         if answer[0] == 401:
@@ -498,40 +513,54 @@ class Registry:
 
     def manifest(self, reference: str) -> tuple[str, str, bytes] | None:
         """Digest, media type and bytes of an image index; the digest is computed from the bytes."""
-        status, headers, body = self.request("GET", reference, {"Accept": INDEX_TYPES})
+        status, headers, body = self.request("GET", f"manifests/{reference}", {"Accept": INDEX_TYPES})
         _expect(status, (200, 404), f"the registry for {self.repository}:{reference}")
         return ("sha256:" + _sha256(body), headers.get("Content-Type", ""), body) if status == 200 else None
 
     def steps(self) -> list[Step]:
         index = self.images["index"]
-        candidate, found = self.manifest(self.images["tag"]), self.manifest(index)
-        if found is None or found[0] != index or (candidate and candidate[0] != index):
-            raise Refused(
-                "IMAGE_DIGEST_DIFFERS", f"the registry does not serve the image index of {self.images['tag']}"
-            )
-        served = {
-            f"{item['platform']['os']}/{item['platform']['architecture']}": item["digest"]
-            for item in json.loads(found[2])["manifests"]
-            if item.get("platform", {}).get("os") != "unknown"
-        }
-        if served != self.images["platforms"]:
-            raise Refused("IMAGE_DIGEST_DIFFERS", "the image index names other platform images than the set")
-        steps = []
+        # The index goes up last, so a registry that serves it has everything it names.
+        steps = [Step(f"upload the images {index}", self.manifest(index) is not None, self.upload)]
         for tag in (self.candidate.version, *(["latest"] if self.candidate.latest else [])):
             present = self.manifest(tag)
             if tag != "latest" and present and present[0] != index:
                 raise Refused("IMAGE_TAG_TAKEN", f"the tag {tag} already names another image")
             done = present is not None and present[0] == index
-            steps.append(Step(f"set the image tag {tag}", done, lambda tag=tag: self.tag(tag, found)))  # type: ignore[misc]
+            steps.append(Step(f"set the image tag {tag}", done, lambda tag=tag: self.put(tag)))  # type: ignore[misc]
         return steps
 
-    def tag(self, tag: str, index: tuple[str, str, bytes]) -> None:
-        """Give the same manifest bytes one more tag and read the digest back."""
-        status, _, _ = self.request("PUT", tag, {"Content-Type": index[1]}, index[2])
-        _expect(status, (200, 201), f"the registry for the tag {tag}")
-        present = self.manifest(tag)
-        if present is None or present[0] != index[0]:
-            raise Refused("IMAGE_DIGEST_DIFFERS", f"the tag {tag} does not name the image that was set")
+    def upload(self) -> None:
+        """Send the blobs that are missing, then the manifests by digest, then the index by digest."""
+        for digest in self.archive.blobs:
+            status, _, _ = self.request("HEAD", f"blobs/{digest}", {})
+            _expect(status, (200, 307, 404), f"the registry for the blob {digest}")
+            if status == 404:
+                self.send(digest)
+        for digest, media, content in self.archive.manifests:
+            status, _, _ = self.request("PUT", f"manifests/{digest}", {"Content-Type": media}, content)
+            _expect(status, (200, 201), f"the registry for the image {digest}")
+        self.put(self.images["index"])
+
+    def send(self, digest: str) -> None:
+        """One blob in one request; the registry compares the bytes with the digest."""
+        status, headers, _ = self.request("POST", "blobs/uploads/", {}, b"")
+        _expect(status, (202,), "the registry for a new upload")
+        place = urllib.parse.urljoin(self.base, headers.get("Location", ""))
+        if urllib.parse.urlsplit(place)[:2] != urllib.parse.urlsplit(self.base)[:2]:
+            raise CannotRun("release-publish: the registry sends the upload to another host")
+        place += ("&" if "?" in place else "?") + urllib.parse.urlencode({"digest": digest})
+        kind = {"Content-Type": "application/octet-stream"}
+        status, _, _ = self.request("PUT", place, kind, self.archive.blob(digest))
+        _expect(status, (201,), f"the registry for the blob {digest}")
+
+    def put(self, reference: str) -> None:
+        """Store the image index under a digest or a tag and read the digest back."""
+        digest, media, content = self.archive.index
+        status, _, _ = self.request("PUT", f"manifests/{reference}", {"Content-Type": media}, content)
+        _expect(status, (200, 201), f"the registry for {reference}")
+        present = self.manifest(reference)
+        if present is None or present[0] != digest:
+            raise Refused("IMAGE_DIGEST_DIFFERS", f"{reference} does not name the image that was set")
 
 
 class GitHub:

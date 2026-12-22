@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import io
+import tarfile
 import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,17 +34,40 @@ def sha(content: bytes) -> str:
     return "sha256:" + hashlib.sha256(content).hexdigest()
 
 
-AMD, ARM = sha(b"amd64"), sha(b"arm64")
+INDEX_TYPE = "application/vnd.oci.image.index.v1+json"
+MANIFEST_TYPE = "application/vnd.oci.image.manifest.v1+json"
+ARCHIVE = "server.oci.tar"
+LAYERS = [b"base", b"amd64 program", b"arm64 program", b"amd64 settings", b"arm64 settings"]
+
+
+def manifest(settings: bytes, *layers: bytes) -> bytes:
+    named = [{"digest": sha(layer)} for layer in layers]
+    return json.dumps({"mediaType": MANIFEST_TYPE, "config": {"digest": sha(settings)}, "layers": named}).encode()
+
+
+AMD_IMAGE, ARM_IMAGE = manifest(LAYERS[3], LAYERS[0], LAYERS[1]), manifest(LAYERS[4], LAYERS[0], LAYERS[2])
+AMD, ARM = sha(AMD_IMAGE), sha(ARM_IMAGE)
 PLATFORMS = {"linux/amd64": AMD, "linux/arm64": ARM}
 IMAGE_INDEX = json.dumps(
     {
+        "mediaType": INDEX_TYPE,
         "manifests": [
-            {"digest": AMD, "platform": {"os": "linux", "architecture": "amd64"}},
-            {"digest": ARM, "platform": {"os": "linux", "architecture": "arm64"}},
-            {"digest": sha(b"proof"), "platform": {"os": "unknown", "architecture": "unknown"}},
-        ]
+            {"mediaType": MANIFEST_TYPE, "digest": AMD, "platform": {"os": "linux", "architecture": "amd64"}},
+            {"mediaType": MANIFEST_TYPE, "digest": ARM, "platform": {"os": "linux", "architecture": "arm64"}},
+        ],
     }
 ).encode()
+
+
+def write_archive(path: Path, *more: bytes, leave_out: bytes = b"", index: bytes = IMAGE_INDEX) -> None:
+    contents = [item for item in (*LAYERS, AMD_IMAGE, ARM_IMAGE, index, *more) if item != leave_out]
+    files = {f"blobs/sha256/{sha(item)[7:]}": item for item in contents}
+    files["index.json"] = json.dumps({"manifests": [{"digest": sha(index)}]}).encode()
+    with tarfile.open(path, "w") as archive:
+        for name, content in files.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
 
 
 class Outside:
@@ -50,7 +75,9 @@ class Outside:
 
     def __init__(self) -> None:
         self.files: dict[str, str] = {}
-        self.tags = {"candidate-1.2.3": IMAGE_INDEX, "latest": b'{"manifests": []}'}
+        self.tags = {"latest": b'{"manifests": []}'}
+        self.blobs = {sha(LAYERS[0])}
+        self.upload_host = ""
         self.draft, self.commit, self.make_latest = True, COMMIT, ""
         self.requests: list[tuple[str, str]] = []
         self.broken: Callable[[str, str], bool] = lambda method, path: False
@@ -80,16 +107,36 @@ class Outside:
                 elif path == "/token":
                     self.answer(200, b'{"token": "short"}')
                 elif path.startswith("/v2/"):
-                    self.registry(path.rsplit("/", 1)[1], body)
+                    self.registry(path, body)
                 else:
                     self.github(path, body)
 
-            def registry(self, reference: str, body: bytes) -> None:
+            def registry(self, path: str, body: bytes) -> None:
+                reference = path.rsplit("/", 1)[1]
                 if self.headers.get("Authorization") != "Bearer short":
                     realm = f'Bearer realm="{outside.url}/token",service="registry"'
                     self.answer(401, WWW_Authenticate=realm)
                     return
+                if self.command == "HEAD":
+                    self.answer(200 if reference in outside.blobs else 404, b"")
+                    return
+                if self.command == "POST":
+                    self.answer(202, Location=f"{outside.upload_host}/v2/team/demo/blobs/uploads/one?state=x")
+                    return
+                if "/blobs/uploads/" in path:
+                    digest = self.path.partition("&digest=")[2].replace("%3A", ":")
+                    assert digest == sha(body)
+                    outside.blobs.add(digest)
+                    self.answer(201)
+                    return
                 if self.command == "PUT":
+                    # A registry refuses an index or an image whose parts it does not hold.
+                    held = json.loads(body)
+                    parts = [held["config"], *held["layers"]] if "config" in held else held["manifests"]
+                    known = outside.blobs | {sha(item) for item in outside.tags.values()}
+                    if not {part["digest"] for part in parts} <= known:
+                        self.answer(400)
+                        return
                     outside.tags[reference] = body
                     self.answer(201)
                     return
@@ -115,14 +162,14 @@ class Outside:
                     release = {"id": 7, "tag_name": "v1.2.3", "draft": outside.draft}
                     self.answer(200, json.dumps([release] if first else []).encode())
 
-            do_GET = do_PUT = do_PATCH = do_POST = handle_any  # noqa: N815 - the names http.server calls
+            do_GET = do_HEAD = do_PUT = do_PATCH = do_POST = handle_any  # noqa: N815 - the names http.server calls
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def changes(self) -> list[tuple[str, str]]:
-        return [(method, path) for method, path in self.requests if method != "GET"]
+        return [(method, path) for method, path in self.requests if method not in ("GET", "HEAD")]
 
 
 @pytest.fixture
@@ -157,8 +204,9 @@ def candidate(tmp_path: Path, outside: Outside) -> Path:
     folder.mkdir()
     (folder / WHEEL).write_bytes(b"wheel")
     (folder / SDIST).write_bytes(b"source")
+    write_archive(folder / ARCHIVE)
     host = outside.url.removeprefix("http://")
-    images = {"image": f"{host}/team/demo", "tag": "candidate-1.2.3", "index": sha(IMAGE_INDEX), "platforms": PLATFORMS}
+    images = {"image": f"{host}/team/demo", "file": ARCHIVE, "index": sha(IMAGE_INDEX), "platforms": PLATFORMS}
     data = {"commit": COMMIT, "version": "1.2.3", "latest": True, "images": images}
     data["github_release"] = {"repository": "team/demo", "tag": "v1.2.3"}
     data["starts"] = [{"name": "linux/arm64", "digest": ARM, "by": "native job", "steps": publish.START_STEPS}]
@@ -197,15 +245,20 @@ def test_the_default_changes_nothing_and_execute_publishes_in_order(
 ) -> None:
     assert run(candidate, evidence) == 0
     out = capsys.readouterr().out
-    assert out.count("would do") == 5 and "already done" not in out and not outside.changes()
+    assert out.count("would do") == 6 and "already done" not in out and not outside.changes()
     assert f"{SDIST}: source archive, no program" in out and f"{WHEEL}: started by the smoke" in out
     assert "linux/arm64: started by native job" in out
 
     assert run(candidate, evidence, "--execute") == 0
-    manifests = "/v2/team/demo/manifests/"
+    manifests, uploads = "/v2/team/demo/manifests/", "/v2/team/demo/blobs/uploads/"
     assert outside.changes() == [
         ("POST", WHEEL),
         ("POST", SDIST),
+        # The shared layer is already there; the index goes up after everything it names.
+        *[("POST", uploads), ("PUT", uploads + "one")] * 4,
+        ("PUT", manifests + AMD),
+        ("PUT", manifests + ARM),
+        ("PUT", manifests + sha(IMAGE_INDEX)),
         ("PUT", manifests + "1.2.3"),
         ("PUT", manifests + "latest"),
         ("PATCH", "/repos/team/demo/releases/7"),
@@ -214,10 +267,10 @@ def test_the_default_changes_nothing_and_execute_publishes_in_order(
     assert (outside.draft, outside.make_latest) == (False, "true")
     capsys.readouterr()
     assert run(candidate, evidence, "--execute") == 0
-    assert capsys.readouterr().out.count("already done") == 5 and len(outside.changes()) == 5
+    assert capsys.readouterr().out.count("already done") == 6 and len(outside.changes()) == 16
 
 
-@pytest.mark.parametrize("stop", range(5))
+@pytest.mark.parametrize("stop", range(16))
 def test_a_run_that_stopped_at_any_step_is_completed_by_a_repeat(
     stop: int, candidate: Path, evidence: Path, outside: Outside
 ) -> None:
@@ -230,8 +283,10 @@ def test_a_run_that_stopped_at_any_step_is_completed_by_a_repeat(
     assert len(outside.changes()) == stop + 1
     outside.broken = lambda method, path: False
     assert run(candidate, evidence, "--execute") == 0
-    # Only the step that failed was made twice.
-    assert len(outside.changes()) == 6
+    # The request that failed is made twice. A blob upload also starts again, and the images of one step are named
+    # again (requests 10 to 12: two manifests and the index). No finished package, blob or tag is sent twice.
+    blob = stop in (3, 5, 7, 9)
+    assert len(outside.changes()) == 17 + (1 if blob else {11: 1, 12: 2}.get(stop, 0))
     assert set(outside.files) == {WHEEL, SDIST} and outside.tags["latest"] == IMAGE_INDEX and not outside.draft
 
 
@@ -299,25 +354,43 @@ def test_other_bytes_anywhere_outside_stop_the_run_before_the_first_change(
     outside.tags["1.2.3"] = b'{"manifests": []}'
     refused("IMAGE_TAG_TAKEN")
     del outside.tags["1.2.3"]
-    outside.tags["candidate-1.2.3"] = b'{"manifests": [ ]}'
-    refused("IMAGE_DIGEST_DIFFERS")
-    outside.tags["candidate-1.2.3"] = IMAGE_INDEX
     outside.commit = "b" * 40
     refused("RELEASE_TAG_DIFFERS")
 
 
-def test_the_platform_images_must_be_those_of_the_set(
-    candidate: Path, tmp_path: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
+@pytest.mark.parametrize("change", ["platform", "missing", "more", "other index", "no archive", "second archive"])
+def test_the_image_archive_must_be_exactly_the_images_of_the_set(
+    change: str, candidate: Path, evidence: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
-    data["images"]["platforms"]["linux/arm64"] = sha(b"other")
-    data["starts"][0]["digest"] = sha(b"other")
-    (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
+    code = "IMAGE_DIGEST_DIFFERS"
+    if change == "platform":
+        data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
+        data["images"]["platforms"]["linux/arm64"] = sha(b"other")
+        (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
+    elif change == "missing":
+        write_archive(candidate / ARCHIVE, leave_out=LAYERS[1])
+    elif change == "more":
+        write_archive(candidate / ARCHIVE, b"a layer that no image names")
+    elif change == "other index":
+        write_archive(candidate / ARCHIVE, index=IMAGE_INDEX + b" ")
+    else:
+        code = "CANDIDATE_SET_INVALID"
+        if change == "no archive":
+            (candidate / ARCHIVE).unlink()
+        else:
+            write_archive(candidate / "second.oci.tar")
     seal(candidate)
-    _, out = record(candidate, tmp_path)
-    publish.main(["sign-off", "--set", str(candidate), "--evidence", str(out), "--by", "owner"])
-    assert run(candidate, out, "--execute") == 1
-    assert "IMAGE_DIGEST_DIFFERS" in capsys.readouterr().out and not outside.changes()
+    assert run(candidate, evidence, "--execute") == 1
+    assert f"release-publish: {code}: " in capsys.readouterr().out and not outside.requests
+
+
+def test_an_upload_that_leaves_the_registry_stops_without_the_credential(
+    candidate: Path, evidence: Path, outside: Outside
+) -> None:
+    outside.upload_host = "http://other.invalid"
+    with pytest.raises(CannotRun, match="another host"):
+        run(candidate, evidence, "--execute")
+    assert "1.2.3" not in outside.tags and outside.draft
 
 
 def change_starts(candidate: Path, change: Callable[[list], list]) -> None:
@@ -426,6 +499,7 @@ def test_images_and_the_github_release_are_optional(
     (candidate / "candidate.json").write_text(
         json.dumps({"commit": COMMIT, "version": "1.2.3", "latest": True}), encoding="utf-8"
     )
+    (candidate / ARCHIVE).unlink()
     seal(candidate)
     for name in ("GH_TOKEN", "DOCKER_USERNAME", "DOCKER_PASSWORD"):
         monkeypatch.delenv(name)
