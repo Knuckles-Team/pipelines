@@ -202,7 +202,7 @@ async def projected(client, connector):
     while True:
         status = await client._send("ConnectorPack", {"op": {"op": "status", "request": request}}, None)
         state = status["projection"]
-        if state["projection"] in ("applied", "failed"):
+        if state["projection"] in ("applied", "failed", "none"):  # none: a pack without a schema
             return state
         if time.monotonic() > deadline:
             raise TimeoutError("the projection is still " + state["projection"])
@@ -333,9 +333,9 @@ def connector_name(root: Path) -> str:
 
 def projection_refusals(surface: str, state: Mapping[str, Any] | None) -> tuple[Refusal, ...]:
     """The refusal of a failed projection; ``CannotRun`` when the engine reported no final state."""
-    if state is None or state.get("projection") not in ("applied", "failed"):
+    if state is None or state.get("projection") not in ("applied", "failed", "none"):
         raise CannotRun(f"{GATE}: the engine gave no final state of the projection")
-    if state["projection"] == "applied":
+    if state["projection"] != "failed":  # "none": the pack holds nothing to project
         return ()
     code, detail = str(state.get("code") or ""), str(state.get("detail") or "")
     reason = detail if detail.startswith(code) else f"{code}: {detail}"
