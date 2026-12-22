@@ -40,6 +40,12 @@ inputs:
       published by the same steps.
     required: false
     default: '.'
+  planned-tag:
+    description: >-
+      The tag this run creates once its files are checked (PIPE-RELEASE-R018.6). When it already stands and this run
+      holds no stored files, the build is refused. Empty: the triggering ref is the tag, or there is none.
+    required: false
+    default: ''
 outputs:
   digests:
     description: JSON of the stored files, path to SHA-256.
@@ -102,6 +108,24 @@ runs:
           2) echo "files=true" >> "$GITHUB_OUTPUT"; echo "::notice::using the files an earlier attempt checked: ${files[*]}" ;;
           *) echo "::error::the stored release files are incomplete: ${files[*]}"; exit 1 ;;
         esac
+
+    # The tag of this run is created only after its files are stored. A standing tag without stored files means that
+    # they expired or were deleted; other bytes must not go out under it.
+    - name: Refuse a new build under a standing tag
+      if: inputs.planned-tag != '' && steps.restored.outputs.files != 'true'
+      shell: bash
+      env:
+        PLANNED_TAG: ${{ inputs.planned-tag }}
+        REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+      run: |
+        if ! standing="$(git ls-remote --tags "$REPOSITORY_URL" "refs/tags/$PLANNED_TAG")"; then
+          echo "::error::cannot read whether tag $PLANNED_TAG already stands; nothing is built"
+          exit 1
+        fi
+        if [ -n "$standing" ]; then
+          echo "::error::tag $PLANNED_TAG already stands and this run stores no checked files for it (expired or deleted). Nothing is built again under this tag; release a new version."
+          exit 1
+        fi
 
     - name: Build package
       id: build_package
@@ -219,7 +243,9 @@ runs:
       working-directory: ${{ inputs.directory }}
       env:
         RELEASE_FILES: ${{ github.action_path }}/../verify-release-files/release_files.py
-      run: echo "digests=$(python3 -I "$RELEASE_FILES" record)" >> "$GITHUB_OUTPUT"
+      run: |
+        digests="$(python3 -I "$RELEASE_FILES" record)"
+        echo "digests=$digests" >> "$GITHUB_OUTPUT"
 
     - name: Upload Artifact
       id: upload_artifact

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -263,8 +264,24 @@ def test_release_plan_runs_only_after_every_check_of_the_commit_succeeded() -> N
 @pytest.mark.spec("PIPE-RELEASE-R018.4")
 def test_no_job_asks_for_a_permission_the_caller_does_not_grant() -> None:
     caller = yaml.safe_load((ROOT / "templates/workflows/connector.yml").read_text(encoding="utf-8"))
-    granted = caller["jobs"]["pipeline"]["permissions"]
     order = {"none": 0, "read": 1, "write": 2}
-    for name, job in _jobs().items():
-        for scope, level in job.get("permissions", {}).items():
-            assert order[level] <= order[granted.get(scope, "none")], f"{name} asks {scope}: {level}"
+    deepest = 0
+
+    def check(workflow: str, granted: dict[str, str], depth: int) -> None:
+        # GitHub refuses the whole run at its start when any nested job asks for more than its caller has,
+        # also a job whose condition is false.
+        nonlocal deepest
+        deepest = max(deepest, depth)
+        document = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8"))
+        for name, job in document["jobs"].items():
+            asked = job.get("permissions", document.get("permissions", granted))
+            for scope, level in asked.items():
+                assert order[level] <= order[granted.get(scope, "none")], f"{workflow} {name} asks {scope}: {level}"
+            nested = re.fullmatch(r"Knuckles-Team/pipelines/\.github/workflows/([\w-]+\.yml)@main", job.get("uses", ""))
+            assert nested or "uses" not in job, f"{workflow} {name} calls {job.get('uses')}"
+            if nested:
+                check(nested[1], asked, depth + 1)
+
+    check("connector_pipeline.yml", caller["jobs"]["pipeline"]["permissions"], 2)
+    # Caller, connector_pipeline, python_pipeline, package_release; GitHub allows ten levels.
+    assert deepest == 4

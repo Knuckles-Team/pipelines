@@ -125,6 +125,128 @@ def test_half_a_stored_release_is_refused(tmp_path: Path, files: tuple[str, ...]
     assert output.read_text(encoding="utf-8") == answer
 
 
+def _run(name: str, cwd: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    """The script of one step of the release, run as the runner runs it."""
+    script = ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", _step(name)["run"]]
+    return subprocess.run(
+        script, cwd=cwd, env={**os.environ, **env}, check=False, capture_output=True, text=True, timeout=60
+    )
+
+
+def _script(path: Path, body: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!/usr/bin/env bash\n{body}\n", encoding="utf-8")
+    path.chmod(0o755)
+    return path
+
+
+@pytest.fixture
+def newer_files(tmp_path: Path) -> Path:
+    """A checkout at 1.2.3 that holds checked files of 1.3.0, as a tag that carries the version leaves it."""
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "demo-1.0-mcp"\nversion = "1.2.3"\n', encoding="utf-8")
+    for name in ("dist/demo_1.0_mcp-1.3.0-py3-none-any.whl", "dist-sdist/demo_1.0_mcp-1.3.0.tar.gz"):
+        (tmp_path / name).parent.mkdir()
+        (tmp_path / name).write_bytes(b"x")
+    return tmp_path
+
+
+def test_every_publish_step_uses_the_version_of_the_checked_files_not_of_the_checkout(newer_files: Path) -> None:
+    root, log, environment = newer_files, newer_files / "log", newer_files / "env"
+    read = "Read the version of the checked files"
+    assert _run(read, root, RELEASE_TAG="v1.3.0", GITHUB_ENV=str(environment)).returncode == 0
+    assert environment.read_text(encoding="utf-8") == "BUILD_VERSION=1.3.0\n"
+    # A tag of another version than the files is refused before it exists.
+    assert "does not name the version 1.3.0" in _run(read, root, RELEASE_TAG="v1.2.3", GITHUB_ENV=os.devnull).stdout
+    names = [step.get("name") for step in _action_steps(ACTION)]
+    assert names.index(read) < names.index("Tag the checked commit")
+
+    contract = root / ".pipeline-contract/scripts/release_autotag.py"
+    record = f"import sys; open({str(log)!r}, 'a').write(' '.join(sys.argv[1:]) + chr(10))"
+    contract.parent.mkdir(parents=True)
+    contract.write_text(record, encoding="utf-8")
+    pending = root / "pending.py"
+    pending.write_text(f"{record}\nprint(*sys.argv[2:], sep=chr(10))", encoding="utf-8")
+    _script(root / ".venv/bin/twine", f'echo "$@" >> "{log}"')
+    served = (
+        '{"urls": [{"filename": "demo_1.0_mcp-1.3.0-py3-none-any.whl"}, {"filename": "demo_1.0_mcp-1.3.0.tar.gz"}]}'
+    )
+    _script(root / "bin/curl", f'echo "$@" >> "{log}"; echo \'{served}\'')
+    env = {"BUILD_VERSION": "1.3.0", "PATH": f"{root / 'bin'}:{os.environ['PATH']}"}
+    env |= {
+        "RELEASE_TAG": "v1.3.0",
+        "SOURCE_COMMIT": "a" * 40,
+        "GITHUB_REPOSITORY": "o/r",
+        "PENDING_FILES": str(pending),
+    }
+    for name in ("Tag the checked commit", "Publish package", "Verify the PyPI release"):
+        result = _run(name, root, **env)
+        assert result.returncode == 0, result.stderr
+    seen = log.read_text(encoding="utf-8")
+    assert "--create v1.3.0" in seen and "https://pypi.org/pypi/demo-1.0-mcp/1.3.0/json" in seen
+    assert "\n1.3.0 dist/demo_1.0_mcp-1.3.0-py3-none-any.whl" in seen
+    assert "1.2.3" not in seen
+    # The upload token is never part of a command line, which other processes of the host can read.
+    assert "pypi-token" not in _step("Publish package")["run"]
+    assert _step("Publish package")["env"]["TWINE_PASSWORD"] == "${{ inputs.pypi-token }}"
+
+
+def test_no_publish_step_reads_the_version_of_the_checkout() -> None:
+    for step in _action_steps(ACTION) + _action_steps(ACTIONS / "create-version-release"):
+        assert '["version"]' not in str(step.get("run")), step["name"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "code", "message"),
+    [
+        ("", 0, ""),
+        ("echo 'b\trefs/tags/v1.3.0'", 1, "release a new version"),
+        ("exit 128", 1, "cannot read whether tag v1.3.0 already stands"),
+    ],
+    ids=["no-tag-yet", "standing-tag-without-files", "unreadable"],
+)
+def test_nothing_is_built_again_under_a_standing_tag(tmp_path: Path, answer: str, code: int, message: str) -> None:
+    refuse = "Refuse a new build under a standing tag"
+    assert _step(refuse)["if"] == "inputs.planned-tag != '' && steps.restored.outputs.files != 'true'"
+    names = [step.get("name") for step in _action_steps(BUILD)]
+    assert names.index("Read which files were restored") < names.index(refuse) < names.index("Build package")
+    _script(tmp_path / "bin/git", answer)
+    env = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "PLANNED_TAG": "v1.3.0", "REPOSITORY_URL": "x"}
+    result = _run(refuse, tmp_path, **env)
+    assert result.returncode == code
+    assert message in result.stdout
+    build = next(step for step in _jobs()["build"]["steps"] if step.get("id") == "build")
+    assert build["with"]["planned-tag"] == "${{ fromJSON(inputs.package).root && inputs.release-tag || '' }}"
+
+
+def test_a_stop_between_the_tag_and_the_upload_publishes_the_stored_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The first attempt recorded these digests, stored the files, created the tag and stopped.
+    wheel, sdist = Path("dist/a-1.3.0-py3-none-any.whl"), Path("dist-sdist/a-1.3.0.tar.gz")
+    for path in (wheel, sdist):
+        (tmp_path / path).parent.mkdir()
+        (tmp_path / path).write_bytes(path.name.encode())
+    monkeypatch.chdir(tmp_path)
+    assert release_files.main(["record"]) == 0
+    monkeypatch.setenv("RELEASE_FILE_DIGESTS", capsys.readouterr().out)
+    # The next attempt restores them, so neither the refusal nor a build step runs, and uploads both.
+    output = tmp_path / "output"
+    assert _run("Read which files were restored", tmp_path, GITHUB_OUTPUT=str(output)).returncode == 0
+    assert output.read_text(encoding="utf-8") == "files=true\n"
+    assert release_files.main(["check"]) == 0
+    assert pending_files.pending([wheel, sdist], {}) == [wheel, sdist]
+    # Once the stored files are gone, a repeated publish job says so and uploads nothing.
+    wheel.unlink()
+    sdist.unlink()
+    capsys.readouterr()
+    assert release_files.main(["check"]) == 1
+    assert "expired or deleted" in capsys.readouterr().err
+    for steps in (_jobs()["import"]["steps"], _action_steps(ACTION)):
+        take = next(step for step in steps if step.get("name") == "Take the checked files")
+        # A pattern without a match goes on to the comparison, which names the reason.
+        assert take["with"]["pattern"].startswith("checked-release-") and "name" not in take["with"]
+
+
 def test_only_files_the_index_lacks_are_uploaded_and_other_bytes_stop_the_release(tmp_path: Path) -> None:
     wheel, sdist = tmp_path / "a-1.whl", tmp_path / "a-1.tar.gz"
     wheel.write_bytes(b"wheel")
@@ -245,8 +367,17 @@ def test_a_changed_a_missing_and_an_extra_file_are_refused(
     assert release_files.main(["check"]) == 1
     (tmp_path / "dist/a-1.whl").unlink()
     assert release_files.main(["check"]) == 1
+    (tmp_path / "dist/a-1.whl").write_bytes(b"a-1.whl")
+    for empty in ("", " ", "null", "{}", "[]"):
+        monkeypatch.setenv("RELEASE_FILE_DIGESTS", empty)
+        assert release_files.main(["check"]) == 1, empty
     monkeypatch.delenv("RELEASE_FILE_DIGESTS")
+    capsys.readouterr()
     assert release_files.main(["check"]) == 1
+    assert "recorded no digests" in capsys.readouterr().err
+    for action in (FILES, ACTION):
+        inputs = yaml.safe_load((action / "action.yml").read_text(encoding="utf-8"))["inputs"]
+        assert inputs["digests"]["required"] is True and "default" not in inputs["digests"]
 
 
 NOW = datetime(2026, 1, 10, 12, 0, tzinfo=UTC)

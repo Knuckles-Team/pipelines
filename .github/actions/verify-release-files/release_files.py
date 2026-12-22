@@ -31,8 +31,13 @@ def main(argv: list[str]) -> int:
         print("usage: release_files.py record | check", file=sys.stderr)
         return 2
     try:
+        expected = os.environ.get("RELEASE_FILE_DIGESTS", "")
+        if argv == ["check"] and not expected.strip():
+            raise ValueError("the build job recorded no digests")
+        if argv == ["check"] and not any(Path.cwd().glob("dist*/*")):
+            raise ValueError("no files are stored for this release (expired or deleted); release a new version")
         found = digests(Path.cwd())
-        if argv == ["check"] and json.loads(os.environ.get("RELEASE_FILE_DIGESTS", "")) != found:
+        if argv == ["check"] and json.loads(expected) != found:
             raise ValueError("the files differ from the digests of the build job")
     except (OSError, ValueError) as error:
         print(f"::error::release files refused: {error}", file=sys.stderr)

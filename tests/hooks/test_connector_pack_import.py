@@ -39,6 +39,8 @@ name = "medulla"
 version = "3.3.5"
 """
 
+IMPORTED = {"result": "imported", "violations": [], "projection": {"projection": "applied", "graph": "main"}}
+
 #: Answers like the two scripts: the version, the capture (which writes the pack files) or the import.
 STAND_IN = """#!{python}
 import json, os, sys
@@ -86,7 +88,7 @@ def run(root: Path, *options: str) -> int:
 
 # spec: PIPE-GATES-R137
 def test_an_accepted_pack_passes_and_names_the_engine(connector, capsys) -> None:
-    root = connector(capture={"entries": 12}, answer={"result": "imported", "violations": []})
+    root = connector(capture={"entries": 12}, answer=IMPORTED)
     assert run(root) == 0
     assert "12 entries accepted by engine 3.3.5 (pinned in uv.lock)" in capsys.readouterr().out
 
@@ -116,14 +118,14 @@ def test_a_pack_the_sdk_cannot_build_is_a_violation(connector, capsys) -> None:
 
 # spec: PIPE-GATES-R137
 def test_a_server_that_needs_settings_is_a_violation(connector, capsys) -> None:
-    assert run(connector(capture=None, answer={"result": "imported"})) == 1
+    assert run(connector(capture=None, answer=IMPORTED)) == 1
     out = capsys.readouterr().out
     assert "START_COMMAND_NOT_READABLE" in out and "DEMO_URL is not set" in out
 
 
 # spec: PIPE-GATES-R137.1
 def test_another_engine_than_the_pinned_one_gives_no_verdict(connector) -> None:
-    root = connector(engine="3.3.4", capture={"entries": 1}, answer={"result": "imported"})
+    root = connector(engine="3.3.4", capture={"entries": 1}, answer=IMPORTED)
     with pytest.raises(CannotRun, match=r"ENGINE_NOT_PINNED.*3\.3\.4.*3\.3\.5"):
         run(root)
     (root / "uv.lock").unlink()
@@ -143,9 +145,30 @@ def test_a_rejection_without_a_reason_gives_no_verdict(connector) -> None:
         run(connector(capture={"entries": 1}, answer={"result": "rejected", "violations": []}))
 
 
+# spec: PIPE-GATES-R137.3
+@pytest.mark.parametrize(
+    "detail", ["unsatisfiable classes: Space", "ONTOLOGY_INCONSISTENT: unsatisfiable classes: Space"]
+)
+def test_an_imported_pack_that_cannot_be_projected_is_a_violation(connector, capsys, detail) -> None:
+    failed = {"projection": "failed", "code": "ONTOLOGY_INCONSISTENT", "detail": detail}
+    root = connector(capture={"entries": 12}, answer=IMPORTED | {"projection": failed})
+    assert run(root) == 1
+    out = capsys.readouterr().out
+    assert "12 entries refused by engine 3.3.5" in out
+    assert "PROJECTION_FAILED: ONTOLOGY_INCONSISTENT: unsatisfiable classes: Space" in out
+
+
+# spec: PIPE-GATES-R137.3
+@pytest.mark.parametrize("state", [None, {"projection": "pending"}, {"projection": "none"}])
+def test_a_projection_without_a_final_state_gives_no_verdict(connector, state) -> None:
+    root = connector(capture={"entries": 12}, answer=IMPORTED | {"projection": state})
+    with pytest.raises(CannotRun, match="no final state of the projection"):
+        run(root)
+
+
 # spec: PIPE-GATES-R137
 def test_each_start_command_is_judged(connector, capsys, tmp_path) -> None:
-    root = connector(pyproject=TWO_COMMANDS, capture={"entries": 3}, answer={"result": "imported", "violations": []})
+    root = connector(pyproject=TWO_COMMANDS, capture={"entries": 3}, answer=IMPORTED)
     keep = tmp_path / "keep"
     assert run(root, "--keep", str(keep)) == 0
     out = capsys.readouterr().out
@@ -156,7 +179,7 @@ def test_each_start_command_is_judged(connector, capsys, tmp_path) -> None:
 # spec: PIPE-GATES-R137
 def test_the_children_get_no_setting_of_the_caller(connector, monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("DEMO_LIVE_ENDPOINT", "https://live.example.com")
-    run(connector(capture={"entries": 1}, answer={"result": "imported", "violations": []}))
+    run(connector(capture={"entries": 1}, answer=IMPORTED))
     calls = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
     steps = [call for call in calls if "sys.executable" not in call["argv"][0]]
     assert len(steps) == 3
