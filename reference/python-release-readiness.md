@@ -135,7 +135,28 @@ Run it locally before pushing a tag:
 A scheduled job (`release_drift.yml`, `scripts/release_drift.py`) lists each registered repository whose
 `[project].version` on the default branch is not on the package index and whose head commit is older than
 24 hours. It fails the run with the list and changes nothing. The fix is a `v*` tag on a green main commit.
-An exclude map in the script names each skipped repository and its reason.
+No list excludes a repository: one that publishes nothing is out of scope by detection.
+
+The same job reports the newest `v*` tag whose version the index does not serve (PIPE-RELEASE-R018.7): that release
+stopped after its tag. Repeat the failed jobs of its run while the run exists; they publish the files it checked.
+Otherwise fix main and release the next version.
+
+### Order of a hosted release
+
+A connector release builds the files, runs every check on them, installs and imports the wheel, stores the files, tags
+the commit and uploads the stored files (PIPE-RELEASE-R018.6). A refused file leaves no tag, so the fix keeps the same
+version. "Re-run failed jobs" publishes the stored files again without a new version.
+
+### First releases of new projects
+
+The index limits how many new projects one account may create, and answers `429 Too many new projects created` above
+it. Its documentation names no number. In October 2026 the limit in force was 4 new projects in 24 hours per account
+and per upload address, and 10 per day for an organization account
+([warehouse issue 20665](https://github.com/pypi/warehouse/issues/20665)). The publish action counts
+the new projects of the whole account before it tags, and at 4 it refuses with the time from which the failed jobs can
+be repeated (PIPE-RELEASE-R018.8). A new version of an existing project is not counted. Release new projects one after
+the other: two that check at the same moment can both pass, and the later one then gets a 429. Repeat its failed jobs
+after 24 hours; they publish the stored files under the same version.
 
 ### Release procedure
 

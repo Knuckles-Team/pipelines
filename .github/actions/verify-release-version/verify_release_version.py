@@ -2,7 +2,9 @@
 
 A version already on PyPI is refused, except on a tag whose commit is older than the version's first upload:
 a maintainer published that exact commit from an attested local build (PIPE-RELEASE-R029.3). The guard then
-writes ``published=true`` to ``$GITHUB_OUTPUT`` and the hosted build and upload steps skip.
+writes ``published=true`` to ``$GITHUB_OUTPUT`` and the hosted build and upload steps skip. When the index lacks
+the wheel or the source distribution of that version, an upload stopped halfway: the guard writes
+``published=false`` and the publish step completes it (PIPE-RELEASE-R018.6).
 """
 
 from __future__ import annotations
@@ -118,6 +120,17 @@ def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
         raise GuardError(f"PyPI lookup failed ({error}); refusing to release unverified") from error
 
 
+def pypi_lacks(name: str, version: str, base: str = PYPI) -> list[str]:
+    """The kinds of file (wheel, source distribution) the index does not serve for a version it knows."""
+    url = f"{base.rstrip('/')}/pypi/{quote(name.lower(), safe='')}/{quote(version, safe='')}/json"
+    try:
+        with build_opener(NoRedirect()).open(Request(url), timeout=20) as response:
+            kinds = {item.get("packagetype") for item in json.loads(response.read(4 * 1024 * 1024))["urls"]}
+    except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
+        raise GuardError(f"PyPI lookup failed ({error}); refusing to release unverified") from error
+    return sorted({"bdist_wheel", "sdist"} - kinds)
+
+
 def instant(text: str) -> datetime | None:
     try:
         return datetime.fromisoformat(text.replace("Z", "+00:00"))
@@ -181,9 +194,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         version = verify(root, arguments.ref, arguments.pypi, committed=committed)
     except AlreadyPublished as error:
-        print(f"::notice::Release already published: {error}")
-        write_output("published", "true")
-        return 0
+        return already_published(root, arguments.pypi, error)
     except AlreadyOnIndex as error:
         if not arguments.skip_published:
             print(f"::error::Release version blocked: {error}", file=sys.stderr)
@@ -196,6 +207,22 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"Release version verified: {version} (tag and package agree; not on PyPI)")
     write_output("published", "false")
+    return 0
+
+
+def already_published(root: Path, pypi_base: str, reason: AlreadyPublished) -> int:
+    """Skip a complete release; let the publish step finish one whose upload stopped halfway."""
+    name, version, _ = package_identity(root)
+    try:
+        lacking = pypi_lacks(name, version, pypi_base)
+    except GuardError as error:
+        print(f"::error::Release version blocked: {error}", file=sys.stderr)
+        return 1
+    if lacking:
+        print(f"::notice::{name} {version} is on PyPI without {' and '.join(lacking)}; this run completes the upload")
+    else:
+        print(f"::notice::Release already published: {reason}")
+    write_output("published", "false" if lacking else "true")
     return 0
 
 

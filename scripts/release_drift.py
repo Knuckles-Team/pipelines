@@ -7,8 +7,13 @@ A repository publishes when the index has its project or when one of its own wor
 publish (a call of a shared publishing workflow or a direct upload step). A repository that does
 neither, such as a tool repository consumers install from git, is out of scope. A repository
 drifts when its version is unpublished and the head commit of the default branch is older than
-the grace period. The report lists each drift; the exit code is 1. The script never tags,
-publishes or edits anything.
+the grace period. The report lists each drift; the exit code is 1.
+
+For the same repositories it reports the newest ``v<MAJOR.MINOR.PATCH>`` tag whose version the
+index does not serve (PIPE-RELEASE-R018.7): the release stopped after its tag. A tag younger than
+two hours is printed as ``PENDING`` and does not fail the run, because its release may still run.
+An older tag below a published one is not reported, because a newer version is out. The script
+never tags, publishes or edits anything.
 """
 
 from __future__ import annotations
@@ -27,6 +32,8 @@ from pathlib import Path
 
 REGISTRY = Path(__file__).resolve().parent / "architecture_explorer" / "registry.json"
 GRACE = timedelta(hours=24)
+TAG_GRACE = timedelta(hours=2)
+RELEASE_TAG = re.compile(r"refs/tags/v(\d+)\.(\d+)\.(\d+)")
 # A transient server error or timeout is retried with bounded exponential backoff.
 TRANSIENT = frozenset({500, 502, 503, 504})
 ATTEMPTS = 5
@@ -108,6 +115,52 @@ def is_archived(slug: str, owner: str, token: str | None, get=_get) -> bool:
     return meta is None or bool(json.loads(meta).get("archived"))
 
 
+def newest_tag(slug: str, owner: str, token: str | None, get=_get) -> tuple[str, dict] | None:
+    """(version, git object) of the highest release tag; None without one."""
+    refs = json.loads(get(f"https://api.github.com/repos/{owner}/{slug}/git/matching-refs/tags/v", token) or b"[]")
+    found = [
+        (tuple(map(int, match.groups())), ref["object"]) for ref in refs if (match := RELEASE_TAG.fullmatch(ref["ref"]))
+    ]
+    if not found:
+        return None
+    version, target = max(found, key=lambda item: item[0])
+    return ".".join(map(str, version)), target
+
+
+def tag_time(slug: str, owner: str, token: str | None, target: dict, get=_get) -> datetime:
+    """When a tag was set: the annotated tag's own time, or its commit's time for a plain ref."""
+    kind, field = ("tags", "tagger") if target["type"] == "tag" else ("commits", "committer")
+    document = json.loads(
+        get(f"https://api.github.com/repos/{owner}/{slug}/git/{kind}/{target['sha']}", token) or b"{}"
+    )
+    return datetime.fromisoformat(document[field]["date"].replace("Z", "+00:00"))
+
+
+def unpublished_tags(registry: dict, now: datetime, token: str | None = None, get=_get) -> tuple[list[str], list[str]]:
+    """(unpublished, pending): one line per repository whose newest release tag the index does not serve."""
+    owner = registry["owner"]
+    late: list[str] = []
+    pending: list[str] = []
+    for entry in registry["repositories"]:
+        slug = entry["slug"]
+        if is_archived(slug, owner, token, get):
+            continue
+        state = main_state(slug, owner, token, get)
+        tag = newest_tag(slug, owner, token, get) if state else None
+        if state is None or tag is None:
+            continue
+        name, (version, target) = state[0], tag
+        versions = published(name, get)
+        if versions is None and not has_publish_workflow(slug, owner, token, get):
+            continue
+        if version in (versions or ()):
+            continue
+        when = tag_time(slug, owner, token, target, get)
+        line = f"{slug}: v{version} was tagged {when:%Y-%m-%d %H:%M}Z, and the index does not serve {name} {version}"
+        (late if now - when > TAG_GRACE else pending).append(line)
+    return late, pending
+
+
 def audit(registry: dict, now: datetime, token: str | None = None, get=_get, grace: timedelta = GRACE) -> list[str]:
     """One line per drifting repository."""
     owner, findings = registry["owner"], []
@@ -136,11 +189,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path, default=REGISTRY)
     args = parser.parse_args(argv)
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    findings = audit(registry, datetime.now(UTC), os.environ.get("GITHUB_TOKEN"))
+    now, token = datetime.now(UTC), os.environ.get("GITHUB_TOKEN")
+    findings = audit(registry, now, token)
     for line in findings:
         print(f"DRIFT {line}")
+    late, pending = unpublished_tags(registry, now, token)
+    for line in late:
+        print(f"UNPUBLISHED {line}")
+    for line in pending:
+        print(f"PENDING {line}")
+    print(f"release tags: {len(late)} repositories with a tag the index does not serve, {len(pending)} pending")
     print(f"release drift: {len(findings)} repositories with an unpublished version on main")
-    return 1 if findings else 0
+    return 1 if findings or late else 0
 
 
 if __name__ == "__main__":

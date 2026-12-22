@@ -63,6 +63,7 @@ def test_python_workflow_bootstraps_contract_before_external_local_action() -> N
             "/pipelines_hooks/connector/targets.py\n"
             "/pipelines_hooks/core/__init__.py\n"
             "/pipelines_hooks/core/errors.py\n"
+            "/scripts/release_autotag.py\n"
             "/scripts/wait_for_pypi_version.py\n"
         ),
         "sparse-checkout-cone-mode": False,
@@ -96,7 +97,9 @@ def test_the_publish_checkout_holds_every_script_its_actions_run() -> None:
     steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish-pypi"]["steps"]
     checkout = next(step for step in steps if step.get("name") == "Checkout pipeline contract")
     sparse = checkout["with"]["sparse-checkout"].splitlines()
-    outside = re.compile(r"(?:GITHUB_ACTION_PATH/\.\./\.\./\.\./|\.pipeline-contract/)((?:scripts|pipelines_hooks)/[\w./-]+)")
+    outside = re.compile(
+        r"(?:GITHUB_ACTION_PATH/\.\./\.\./\.\./|\.pipeline-contract/)((?:scripts|pipelines_hooks)/[\w./-]+)"
+    )
     reached = _actions_reached(WORKFLOW, "publish-pypi")
     used = {
         path

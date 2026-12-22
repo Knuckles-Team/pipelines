@@ -188,9 +188,16 @@ def test_main_writes_published_for_a_local_release(guard, tmp_path, monkeypatch,
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     monkeypatch.setattr(guard, "commit_time", lambda root: "2026-11-07T12:00:00+00:00")
     monkeypatch.setattr(guard, "pypi_has_version", uploaded_at("2026-11-07T12:01:00Z"))
+    monkeypatch.setattr(guard, "pypi_lacks", lambda *_args: [])
     assert guard.main(["--root", str(tmp_path), "--ref", "refs/tags/v0.5.1"]) == 0
     assert output.read_text() == "published=true\n"
     assert "Release already published" in capsys.readouterr().out
+    # An upload that stopped between the two files is completed, not skipped (PIPE-RELEASE-R018.6).
+    monkeypatch.setattr(guard, "pypi_lacks", lambda *_args: ["sdist"])
+    output.unlink()
+    assert guard.main(["--root", str(tmp_path), "--ref", "refs/tags/v0.5.1"]) == 0
+    assert output.read_text() == "published=false\n"
+    assert "without sdist" in capsys.readouterr().out
     monkeypatch.setattr(guard, "pypi_has_version", absent)
     output.unlink()
     assert guard.main(["--root", str(tmp_path), "--ref", "refs/tags/v0.5.1"]) == 0

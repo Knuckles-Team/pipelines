@@ -55,3 +55,4 @@ runs:
         name: ${{ inputs.artifact-name }}
         path: ${{ inputs.working-directory }}/${{ inputs.receipt }}
         if-no-files-found: error
+        overwrite: true

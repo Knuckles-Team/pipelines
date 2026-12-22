@@ -56,6 +56,12 @@ inputs:
     description: Create the GitHub release of the tag. Only the repository's own package does.
     required: false
     default: 'true'
+  create-tag:
+    description: >-
+      The planned release tag (PIPE-RELEASE-R018.6). When set, it is created on the built commit after every
+      check of the built files and before the upload. Empty creates no tag: the triggering ref is the tag.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -87,10 +93,40 @@ runs:
       working-directory: ${{ inputs.directory }}
       run: echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
 
+    # PIPE-RELEASE-R018.6: the files a release run checked are stored under one name before its tag exists. A later
+    # attempt of the same run takes those files instead of building again, so it checks and publishes the same bytes.
+    - name: Clear the output directories
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: rm -rf dist dist-sdist
+
+    - name: Restore the checked files of an earlier attempt
+      if: github.run_attempt != '1'
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        pattern: checked-release-${{ steps.package_name.outputs.name }}
+        merge-multiple: true
+        path: ${{ inputs.directory }}
+
+    - name: Read which files were restored
+      id: restored
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        shopt -s nullglob
+        files=(dist/*.whl dist-sdist/*.tar.gz)
+        case "${#files[@]}" in
+          0) echo "files=false" >> "$GITHUB_OUTPUT" ;;
+          2) echo "files=true" >> "$GITHUB_OUTPUT"; echo "::notice::using the files an earlier attempt checked: ${files[*]}" ;;
+          *) echo "::error::the stored release files are incomplete: ${files[*]}"; exit 1 ;;
+        esac
+
     - name: Build package
       id: build_package
       shell: bash
       working-directory: ${{ inputs.directory }}
+      env:
+        RESTORED: ${{ steps.restored.outputs.files }}
       run: |
         echo "Creating virtual environment"
         # Release builds run on the environment version (reference/gate-standard.md
@@ -105,9 +141,10 @@ runs:
         # contains only runtime dependencies (or is intentionally absent for
         # the web-assets variant).
         uv pip install --require-hashes -r "${{ github.action_path }}/twine-requirements.txt"
-        echo "Building package"
-        rm -rf dist
-        uv build --wheel --no-create-gitignore
+        if [ "$RESTORED" != true ]; then
+          echo "Building package"
+          uv build --wheel --no-create-gitignore
+        fi
         BUILD_VERSION=$(ls dist | grep -o '[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' | head -n 1)
         LATEST_COMMIT="$SOURCE_COMMIT"
         echo "Last Commit: ${LATEST_COMMIT}"
@@ -132,6 +169,15 @@ runs:
         require-source-commit: ${{ inputs.require-source-commit }}
         working-directory: ${{ inputs.directory }}
         artifact-name: release-readiness-${{ steps.package_name.outputs.name }}
+
+    # PIPE-RELEASE-R018.6: the checked wheel is installed from the public index into an empty environment and
+    # each package it ships is imported, before the tag. The import gets no variable of this job.
+    - name: Import the built wheel
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        IMPORT_WHEEL: ${{ github.action_path }}/import_wheel.py
+      run: python3 -I "$IMPORT_WHEEL" dist/*.whl
 
     - name: Prove opt-in packaging role closure
       if: inputs.role-contract != ''
@@ -161,10 +207,10 @@ runs:
     # The sdist builds into its own directory so dist/ stays wheel-only for the
     # wheel guard, and the source phase proves it by an isolated wheel rebuild.
     - name: Build source distribution
+      if: steps.restored.outputs.files != 'true'
       shell: bash
       working-directory: ${{ inputs.directory }}
       run: |
-        rm -rf dist-sdist
         uv build --sdist --no-create-gitignore --out-dir dist-sdist
 
     - name: Prove source distribution rebuild
@@ -177,16 +223,6 @@ runs:
         receipt: sdist-readiness.json
         working-directory: ${{ inputs.directory }}
         artifact-name: release-readiness-sdist-${{ steps.package_name.outputs.name }}
-
-    - name: Upload Artifact
-      id: upload_artifact
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-      with:
-        name: ${{ github.event.repository.name }}-${{ steps.package_name.outputs.name }}-${{ env.BUILD_VERSION }}
-        path: |
-          ${{ inputs.directory }}/dist/*.whl
-          ${{ inputs.directory }}/dist-sdist/*.tar.gz
-        if-no-files-found: error
 
     - name: Verify the artifacts match the candidate digests
       if: inputs.candidate-digests != ''
@@ -218,6 +254,36 @@ runs:
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
 
+    - name: Upload Artifact
+      id: upload_artifact
+      if: steps.restored.outputs.files != 'true'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: checked-release-${{ steps.package_name.outputs.name }}
+        path: |
+          ${{ inputs.directory }}/dist/*.whl
+          ${{ inputs.directory }}/dist-sdist/*.tar.gz
+        if-no-files-found: error
+
+    # The index limits how many new projects an account creates in a day. The refusal comes before the tag.
+    - name: Check the pace of new projects
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        NEW_PROJECT_PACE: ${{ github.action_path }}/new_project_pace.py
+      run: python3 -I "$NEW_PROJECT_PACE"
+
+    # The commit is tagged only now: a check that refuses the files leaves no tag and the version stays free.
+    - name: Tag the checked commit
+      if: inputs.create-tag != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        RELEASE_TAG: ${{ inputs.create-tag }}
+      run: |
+        python3 -I .pipeline-contract/scripts/release_autotag.py --root . --repository "$GITHUB_REPOSITORY" \
+          --sha "$SOURCE_COMMIT" --create "$RELEASE_TAG"
+
     - name: Verify release tag before publication
       uses: ./.pipeline-contract/.github/actions/verify-release-source
       with:
@@ -227,13 +293,21 @@ runs:
       env:
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
         READINESS_REQUIRE_SOURCE_COMMIT: ${{ inputs.require-source-commit == 'true' && '1' || '' }}
+        PENDING_FILES: ${{ github.action_path }}/pending_files.py
       shell: bash
       working-directory: ${{ inputs.directory }}
       run: |
         "$READINESS_PYTHON" -I "$GITHUB_WORKSPACE"/.pipeline-contract/.github/actions/wheel-readiness/readiness.py verify --release-version "$BUILD_VERSION"
         sdists=(dist-sdist/*-"$BUILD_VERSION".tar.gz)
         [ "${#sdists[@]}" -eq 1 ] && [ -f "${sdists[0]}" ] || { echo "the source distribution does not carry release $BUILD_VERSION" >&2; exit 1; }
-        .venv/bin/twine upload --config-file /dev/null --repository-url https://upload.pypi.org/legacy/ dist/*.whl dist-sdist/*.tar.gz --verbose -u "__token__" -p "${{ inputs.pypi-token }}"
+        # An upload that stopped between the two files is completed: a file the index serves with these exact
+        # bytes is left out, and one it serves with other bytes stops the release.
+        python3 -I "$PENDING_FILES" "$BUILD_VERSION" dist/*.whl dist-sdist/*.tar.gz > pending-files.txt
+        mapfile -t pending < pending-files.txt
+        rm -f pending-files.txt
+        if [ "${#pending[@]}" -gt 0 ]; then
+          .venv/bin/twine upload --config-file /dev/null --repository-url https://upload.pypi.org/legacy/ "${pending[@]}" --verbose -u "__token__" -p "${{ inputs.pypi-token }}"
+        fi
 
     # PIPE-RELEASE-R012.2: the upload is proven, not assumed. The release fails unless
     # PyPI serves this exact version with the wheel and sdist this run built.

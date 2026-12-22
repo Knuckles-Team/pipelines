@@ -47,9 +47,9 @@ on:
         default: false
       release-tag:
         description: >-
-          A v* tag this run created on the triggering commit (PIPE-RELEASE-R018.3). It stands in
-          for github.ref, which a tag created with the run's own token never triggers. Empty uses
-          the triggering ref.
+          The v* tag planned for the triggering commit (PIPE-RELEASE-R018.6). It stands in for
+          github.ref, and this workflow creates it once the built files passed every check. Empty
+          uses the triggering ref and creates no tag.
         required: false
         type: string
         default: ''
@@ -326,6 +326,7 @@ jobs:
             /pipelines_hooks/connector/targets.py
             /pipelines_hooks/core/__init__.py
             /pipelines_hooks/core/errors.py
+            /scripts/release_autotag.py
             /scripts/wait_for_pypi_version.py
           path: .pipeline-contract
           persist-credentials: false
@@ -455,4 +456,5 @@ jobs:
           require-source-commit: ${{ inputs.connector && matrix.package.root }}
           directory: ${{ matrix.package.directory }}
           create-release: ${{ matrix.package.root }}
+          create-tag: ${{ matrix.package.root && inputs.release-tag || '' }}
           release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}

@@ -1,11 +1,14 @@
-"""Tag a green version bump on main so the same run publishes it (PIPE-RELEASE-R018.3).
+"""Plan and create the tag of a green version bump on main (PIPE-RELEASE-R018.3, R018.6).
 
 ``python3 -I release_autotag.py --root . --repository OWNER/NAME --sha SHA`` runs in the
 connector pipeline after the full main suite passed on ``SHA`` and refuses a ``SHA`` with a failed or cancelled check. It reads ``[project].version``
-and creates the annotated tag ``v<version>`` on ``SHA`` through the API, unless the version is
-not ``MAJOR.MINOR.PATCH``, the tag exists, the package index serves the version, or the version
-is not newer than every released tag and index version. It writes ``tag=<tag or empty>`` to
-``$GITHUB_OUTPUT``. Every skip is a notice and exit 0; an unreadable API or index exits 1.
+and plans the tag ``v<version>`` for ``SHA``, unless the version is not ``MAJOR.MINOR.PATCH``,
+the tag exists on another commit or the package index serves the version. A new version that is
+not higher than every released tag and index version is refused (PIPE-RELEASE-R018.5). It writes ``tag=<tag or empty>`` to
+``$GITHUB_OUTPUT`` and creates nothing. Every skip is a notice and exit 0; a refusal and an unreadable API or index exit 1.
+With ``--create TAG`` it creates that annotated tag on ``SHA`` through the API. The publish job calls
+it after every check of the built files. A tag that already stands on ``SHA`` is the tag of an earlier
+attempt and is accepted; anything else that prevents the tag exits 1, so nothing is published without it.
 A read or write refused for its rate limit is repeated after the wait the answer names, for at
 most ``RETRY_BUDGET`` seconds in one run.
 """
@@ -44,8 +47,12 @@ def newest_release(tags: set[str], published: set[str]) -> str | None:
     return max(keyed)[1] if keyed else None
 
 
+class Refused(Exception):
+    """The version is new but not higher than a release already out (PIPE-RELEASE-R018.5)."""
+
+
 def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | None, str]:
-    """(tag to create or None, reason)."""
+    """(tag to create or None, reason); raises ``Refused`` for a version below a release."""
     if _key(version) is None:
         return None, f"version {version!r} is not MAJOR.MINOR.PATCH; nothing to tag"
     tag = f"v{version}"
@@ -55,8 +62,8 @@ def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | Non
         return None, f"the package index already serves {version}"
     newest = newest_release(tags, published)
     if newest is not None and _key(version) <= _key(newest):
-        return None, f"main's version {version} is not newer than the released {newest}; bump main past it"
-    return tag, f"{version} is new and green; tagging {tag}"
+        raise Refused(f"refusing {version}: not higher than the released {newest}; bump main past it")
+    return tag, f"{version} is new and green"
 
 
 def _request(url: str, token: str | None = None, data: dict | None = None) -> bytes:
@@ -119,14 +126,22 @@ class PatientRequest:
             self.sleep(wait)
 
 
-def remote_tags(repository: str, token: str, request=_request) -> set[str]:
+def remote_tags(repository: str, token: str, request=_request) -> dict[str, dict]:
+    """Each ``v*`` tag with the git object its ref names."""
     try:
         refs = json.loads(request(f"{API}/repos/{repository}/git/matching-refs/tags/v", token))
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            return set()
+            return {}
         raise
-    return {ref["ref"].removeprefix("refs/tags/") for ref in refs}
+    return {ref["ref"].removeprefix("refs/tags/"): ref["object"] for ref in refs}
+
+
+def tag_commit(repository: str, target: dict, token: str, request=_request) -> str:
+    """The commit a tag ref names, through its annotated tag object when it has one."""
+    if target["type"] == "tag":
+        target = json.loads(request(f"{API}/repos/{repository}/git/tags/{target['sha']}", token))["object"]
+    return target["sha"]
 
 
 def index_versions(name: str, request=_request) -> set[str]:
@@ -185,22 +200,36 @@ def create_tag(repository: str, tag: str, sha: str, token: str, request=_request
         raise
 
 
-def run(root: Path, repository: str, sha: str, token: str, request=None) -> str:
-    """The created tag, or '' with the reason printed as a notice."""
+def run(root: Path, repository: str, sha: str, token: str, request=None, create: bool = False) -> str:
+    """The planned (or, with ``create``, existing) tag of ``sha``, or '' with the reason printed; ``Refused`` below a release."""
     request = request or PatientRequest()
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
     if "name" not in project or not isinstance(project.get("version"), str):
         print("::notice::no static [project] name and version; nothing to tag")
         return ""
     version = project["version"]
-    tag, reason = decide(version, remote_tags(repository, token, request), index_versions(project["name"], request))
+    tags = remote_tags(repository, token, request)
+    standing = tags.get(f"v{version}")
+    if standing is not None and tag_commit(repository, standing, token, request) == sha:
+        print(f"::notice::tag v{version} already stands on {sha}; this run continues its release")
+        return f"v{version}"
+    published = index_versions(project["name"], request)
+    tag, reason = decide(version, set(tags), published)
     if tag is None:
-        print(f"::notice::{reason}")
+        stranded = standing is not None and version not in published
+        print(
+            f"::warning::{reason} on another commit, and the index does not serve it"
+            if stranded
+            else f"::notice::{reason}"
+        )
         return ""
     bad = failed_checks(repository, sha, token, request)
     if bad:
         print(f"::notice::{sha} has a failed or cancelled check ({', '.join(bad)}); {tag} is not tagged")
         return ""
+    if not create:
+        print(f"::notice::{tag} is planned for {sha}; it is created once the built files pass every check")
+        return tag
     try:
         create_tag(repository, tag, sha, token, request)
     except AlreadyExists:
@@ -215,6 +244,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--repository", required=True)
     parser.add_argument("--sha", required=True)
+    parser.add_argument("--create", default="", metavar="TAG", help="create this planned tag; empty only plans")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[0-9a-f]{40}", args.sha):
         print("::error::--sha must be a full commit SHA")
@@ -223,12 +253,20 @@ def main(argv: list[str] | None = None) -> int:
     if not token:
         print("::error::GH_TOKEN is required to read and create tags")
         return 1
-    tag = run(args.root, args.repository, args.sha, token)
+    code = 0
+    try:
+        tag = run(args.root, args.repository, args.sha, token, create=bool(args.create))
+    except Refused as refusal:
+        print(f"::error::{refusal}")
+        tag, code = "", 1
+    if args.create and tag != args.create:
+        print(f"::error::{args.create} is not on {args.sha}; nothing is published")
+        code = 1
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
             handle.write(f"tag={tag}\n")
-    return 0
+    return code
 
 
 if __name__ == "__main__":

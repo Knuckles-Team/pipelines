@@ -114,7 +114,7 @@ def test_the_connector_pipeline_publishes_each_declared_target_after_the_primary
     jobs = yaml.safe_load((WORKFLOWS / "connector_pipeline.yml").read_text(encoding="utf-8"))["jobs"]
     listing, targets = jobs["image-target-list"], jobs["docker-targets"]
     assert "tool.pipelines" not in str(listing["steps"][0]) and "targets" in listing["outputs"]
-    assert {"publish-docker", "image-target-list", "auto-tag"} <= set(targets["needs"])
+    assert {"publish-docker", "image-target-list", "release-plan"} <= set(targets["needs"])
     assert "needs.publish-docker.result == 'success'" in targets["if"]
     assert targets["uses"].endswith("/container_pipeline.yml@main")
     with_ = targets["with"]

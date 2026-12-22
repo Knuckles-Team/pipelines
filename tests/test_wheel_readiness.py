@@ -200,7 +200,7 @@ def test_all_python_publication_paths_guard_before_upload_and_release():
     assert names.index("Prove wheel runtime readiness") < names.index("Publish package") < names.index("Create Release")
     upload = next(step for step in steps if step["name"] == "Publish package")
     assert upload["run"].index("readiness.py verify") < upload["run"].index("twine upload")
-    assert "dist/*.whl" in upload["run"]
+    assert upload["run"].index('"$PENDING_FILES" "$BUILD_VERSION" dist/*.whl') < upload["run"].index("twine upload")
     assert "|| true" not in str(steps) and "skip-existing" not in str(steps)
     native = yaml.safe_load((ROOT / ".github/workflows/maturin_pipeline.yml").read_text())
     steps = native["jobs"]["publish"]["steps"]
