@@ -41,6 +41,10 @@ on:
         required: false
         type: string
         default: docker-compose-check
+    secrets:
+      # The operator's private name list on one line (PIPE-GATES-R016.42).
+      PROHIBITED_IDENTITY_CATALOG:
+        required: false
 
 permissions:
   contents: read
@@ -51,6 +55,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       config: .pre-commit-config.yaml
       stages: pre-commit
@@ -64,7 +70,7 @@ jobs:
       # present), and bun (mermaid-validate) on PATH, as the release pipeline provides.
       setup-command: |
         # The prohibited-identity catalog is operator-owned and never committed: it comes from the caller's
-        # PROHIBITED_IDENTITY_CATALOG Actions variable, as in the core repos' CI. A caller without the variable
+        # PROHIBITED_IDENTITY_CATALOG secret, as in the core repos' CI. A caller without the secret
         # keeps the tracked-privacy hook failing closed (PIPE-GATES-R016.42).
         if [ -n "${PROHIBITED_IDENTITY_CATALOG:-}" ]; then
           mkdir -p "$HOME/.config/arbora/governance"

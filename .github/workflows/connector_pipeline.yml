@@ -128,6 +128,9 @@ on:
         required: false
       org_site_app_private_key:
         required: false
+      # The operator's private name list on one line (PIPE-GATES-R016.42).
+      PROHIBITED_IDENTITY_CATALOG:
+        required: false
 
 permissions:
   contents: read
@@ -139,6 +142,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/connector_pr_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       runner: ${{ inputs.runner }}
       test-scope: ${{ inputs.test-scope }}
@@ -161,6 +166,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/main_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       runner: ${{ inputs.runner }}
       test-scope: ${{ inputs.test-scope }}
@@ -222,6 +229,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/main_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       runner: ${{ inputs.runner }}
       test-scope: ${{ inputs.test-scope }}
