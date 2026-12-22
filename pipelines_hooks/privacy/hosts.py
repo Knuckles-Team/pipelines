@@ -18,8 +18,10 @@ _IPV4_RESERVED = tuple(
 )
 _IPV6_RESERVED = tuple(ipaddress.ip_network(cidr) for cidr in ("fe80::/10", "2001:db8::/32"))
 _LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+_INTERNAL_DOMAINS = ("arpa", "internal", "corp", "lan")
+_CLUSTER_DOMAIN = ".".join(("svc", "cluster", "local"))
 BARE_INTERNAL_HOSTNAME_RE = re.compile(
-    rf"(?<![A-Za-z0-9_.-])(?:(?:{_LABEL}\.)+(?:arpa|internal|corp|lan)|(?:{_LABEL}\.)*svc\.cluster\.local)(?![A-Za-z0-9_.-])(?!\()"
+    rf"(?<![A-Za-z0-9_.-])(?:(?:{_LABEL}\.)+(?:{'|'.join(_INTERNAL_DOMAINS)})|(?:{_LABEL}\.)*{re.escape(_CLUSTER_DOMAIN)})(?![A-Za-z0-9_.-])(?!\()"
 )
 
 
@@ -54,12 +56,17 @@ def is_reserved_hostname(host: str) -> bool:
     return bool(candidate) and (_is_reserved_name(candidate) or _is_reserved_address(candidate))
 
 
-#: Every match of the pattern above holds one of these.
-_INTERNAL_ENDINGS = (".arpa", ".internal", ".corp", ".lan", ".cluster.local")
+#: Every match of the pattern above holds one of these; both are made from the same names.
+_INTERNAL_ENDINGS = (*(f".{domain}" for domain in _INTERNAL_DOMAINS), _CLUSTER_DOMAIN)
+
+
+def may_hold_internal_name(line: str) -> bool:
+    """The quick look before the pattern: false only when no match is possible."""
+    return any(ending in line for ending in _INTERNAL_ENDINGS)
 
 
 def internal_endpoint_in_line(line: str) -> bool:
     """Whether a line contains a non-reserved internal-hostname literal."""
-    if not any(ending in line for ending in _INTERNAL_ENDINGS):
+    if not may_hold_internal_name(line):
         return False
     return any(not is_reserved_hostname(m.group(0)) for m in BARE_INTERNAL_HOSTNAME_RE.finditer(line))

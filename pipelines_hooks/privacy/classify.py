@@ -47,8 +47,10 @@ def _attributed_name(line: str, names: frozenset[str]) -> bool:
     """Recognize explicit attribution, account fields, and name-role labels."""
     line = line.casefold()
     # Each rule below needs the name itself. Only an ASCII name is ruled out by a plain search: case folding
-    # and the case rules of ``re`` differ for a few other letters.
-    names = frozenset(name for name in names if not name.isascii() or name.casefold() in line)
+    # and the case rules of ``re`` differ for a few other letters. In a folded line the dotless i is the one
+    # letter that ``re`` still takes for an ASCII one.
+    spelled = line.replace("\u0131", "i")
+    names = frozenset(name for name in names if not name.isascii() or name.casefold() in spelled)
     if not names:
         return False
     role = r"(?:author|owner|maintainer|committer|contributor|creator|operator|username|user(?:\.name)?|account)"

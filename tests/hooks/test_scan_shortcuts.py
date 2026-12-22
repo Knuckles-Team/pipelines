@@ -6,6 +6,7 @@ compared with the full reading: character by character, or line by line.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -99,6 +100,25 @@ def test_an_attributed_name_is_found_in_any_case(name: str) -> None:
     assert classify.classify_line(
         line, identifiers=frozenset(), deployment_doc=False, display_names=frozenset({"nobody", name})
     ) == {"local account or host identifier"}
+
+
+def test_a_name_in_letters_that_count_as_ascii_is_found() -> None:
+    """``re`` takes a few letters beyond ASCII for an ASCII one, such as the dotless i."""
+    names = frozenset(chr(code) for code in range(ord("a"), ord("z") + 1))
+    taken = [
+        (name, letter)
+        for letter in map(chr, range(0x80, 0x20000))
+        for name in ("i", "k", "s")
+        if re.fullmatch(name, letter.casefold(), re.IGNORECASE)
+    ]
+    assert {letter for _, letter in taken} >= {"\u0131", "\u017f", "\u212a"}
+    others = "".join(sorted(names - {"i", "k", "s"}))
+    assert not any(re.fullmatch(f"[{others}]", chr(code).casefold(), re.I) for code in range(0x80, 0x20000))
+    for name, letter in taken:
+        line = f"author: wren{letter}low"
+        assert classify.classify_line(
+            line, identifiers=frozenset(), deployment_doc=False, display_names=frozenset({f"wren{name}low"})
+        ) == {"local account or host identifier"}, ascii(letter)
 
 
 def test_every_identifier_is_looked_for() -> None:
