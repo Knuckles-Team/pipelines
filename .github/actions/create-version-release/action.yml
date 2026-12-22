@@ -51,14 +51,16 @@ runs:
       uses: ./.pipeline-contract/.github/actions/verify-release-source
       with:
         github-token: ${{ inputs.github-token }}
+        require-tag: 'true'
 
+    # The tag exists and points to the built commit (step above), so the release names the tag only. GitHub
+    # answers 403 to a job token that names a commit whose workflow files differ from the default branch.
     - name: Create Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
       with:
         tag_name: v${{ env.BUILD_VERSION }}
-        target_commitish: ${{ steps.release_source.outputs.commit }}
         name: Release v${{ env.BUILD_VERSION }}
         body: |
           PyPI: [`${{ steps.pypi.outputs.name }}` ${{ env.BUILD_VERSION }}](${{ steps.pypi.outputs.url }})

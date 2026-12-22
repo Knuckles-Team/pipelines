@@ -37,7 +37,7 @@ def test_every_publisher_checks_tag_before_external_upload():
     release = yaml.safe_load((ROOT / ".github/actions/create-version-release/action.yml").read_text())
     steps = release["runs"]["steps"]
     assert steps[-2]["uses"] == REFERENCE and steps[-2]["id"] == "release_source"
-    assert steps[-1]["with"]["target_commitish"] == "${{ steps.release_source.outputs.commit }}"
+    assert steps[-2]["with"]["require-tag"] == "true" and "target_commitish" not in steps[-1]["with"]
     assert "main" not in steps[-1]["with"].values()
     verifier = yaml.safe_load((ACTION / "action.yml").read_text())
     assert verifier["outputs"]["commit"]["value"] == "${{ steps.verify.outputs.commit }}"

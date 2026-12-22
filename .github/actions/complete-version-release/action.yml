@@ -1,0 +1,23 @@
+name: Complete the GitHub release of a published version
+description: >-
+  Create the GitHub release of a tag whose package is already on the index, when an
+  earlier run stopped after the upload. An existing release stays unchanged.
+inputs:
+  github-token:
+    description: Token used to read the tag and create the release.
+    required: true
+  tag:
+    description: The release tag, for example v1.2.3.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Create the release when it is missing
+      shell: bash
+      env:
+        RELEASE_TOKEN: ${{ inputs.github-token }}
+        RELEASE_API_URL: ${{ github.api_url }}
+        RELEASE_REPOSITORY: ${{ github.repository }}
+        RELEASE_TAG: ${{ inputs.tag }}
+        EXPECTED_COMMIT: ${{ github.sha }}
+      run: python3 -I "${{ github.action_path }}/complete_release.py"

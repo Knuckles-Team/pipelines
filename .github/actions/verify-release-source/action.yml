@@ -4,6 +4,10 @@ inputs:
   github-token:
     description: Token used only to read repository and tag metadata.
     required: true
+  require-tag:
+    description: Refuse when the release tag does not exist yet.
+    required: false
+    default: 'false'
 outputs:
   commit:
     description: Verified immutable source commit for release creation.
@@ -19,4 +23,5 @@ runs:
         RELEASE_API_URL: ${{ github.api_url }}
         RELEASE_REPOSITORY: ${{ github.repository }}
         EXPECTED_COMMIT: ${{ github.sha }}
+        REQUIRE_TAG: ${{ inputs.require-tag }}
       run: '"$READINESS_PYTHON" -I "${{ github.action_path }}/verify_release_source.py"'

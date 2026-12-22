@@ -12,7 +12,7 @@ WORKFLOWS = sorted(WORKFLOW_DIR.glob("*.yml"))
 #: Jobs that publish or deploy and are reached only from callers that grant the write scope in the same file.
 #: `npm` requests `id-token: write` for trusted publishing (PIPE-RELEASE-R033); its callers grant it beside the call.
 PUBLISHING_JOBS = {
-    "deploy", "npm", "publish", "publish-pages", "publish-pypi", "publish-release", "services",
+    "complete", "deploy", "npm", "publish", "publish-pages", "publish-pypi", "publish-release", "services",
 }  # fmt: skip
 CALLER_GRANT = {"contents": "read"}
 
