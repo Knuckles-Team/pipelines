@@ -285,3 +285,34 @@ def test_no_job_asks_for_a_permission_the_caller_does_not_grant() -> None:
     check("connector_pipeline.yml", caller["jobs"]["pipeline"]["permissions"], 2)
     # Caller, connector_pipeline, python_pipeline, package_release; GitHub allows ten levels.
     assert deepest == 4
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+def test_every_release_needs_the_full_gates_on_its_files() -> None:
+    jobs = _jobs()
+    judge, gates = jobs["release-judge"], jobs["release-gates"]
+    # Both ways to a release are judged: a pushed tag and the planned tag of a main push.
+    assert TAG in judge["if"] and "needs.release-plan.outputs.tag != ''" in judge["if"]
+    assert judge["outputs"]["gated"] == "${{ steps.judge.outputs.gated }}"
+    assert judge["steps"][0]["with"]["ref"] == "${{ job.workflow_sha }}"
+    assert "release_autotag.py --gated" in judge["steps"][1]["run"]
+    # The gates of a pull request, on every file, with the caller's own settings; the suite ran already.
+    assert gates["needs"] == ["release-judge"] and "outputs.gated == 'false'" in gates["if"]
+    assert gates["uses"] == jobs["pr"]["uses"] and gates["secrets"] == jobs["pr"]["secrets"]
+    assert gates["with"] == {**jobs["pr"]["with"], "test-scope": "", "all-files": True}
+    called = _load(ROOT / ".github/workflows/connector_pr_pipeline.yml")
+    assert _on(called)["workflow_call"]["inputs"]["all-files"]["default"] is False
+    assert called["jobs"]["gates"]["with"]["all-files"] == "${{ inputs.all-files }}"
+    # The script looks for the names these jobs give their check.
+    assert called["jobs"]["gates"]["name"] == "gates"
+    assert _load(ROOT / ".github/workflows/gates_pipeline.yml")["jobs"]["gates"]["name"] == "gates"
+    assert gates["name"] == "release-gates"
+    # Neither package nor pages go out without a green answer; the image follows the package.
+    passed = (
+        "needs.release-judge.result == 'success' && "
+        "(needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success')"
+    )
+    for name, routes in (("publish-pypi", 2), ("publish-pages", 1)):
+        assert {"release-judge", "release-gates"} <= set(jobs[name]["needs"]), name
+        assert jobs[name]["if"].count(passed) == routes, name
+    assert "needs.publish-pypi.result == 'success'" in jobs["publish-docker"]["if"]

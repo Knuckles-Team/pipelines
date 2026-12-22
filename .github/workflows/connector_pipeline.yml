@@ -11,6 +11,8 @@ name: Connector pipeline
 #                                        this run (PIPE-RELEASE-R018.3)
 #   push of a v* tag                  -> release-gate (main_pipeline.yml on the tagged commit), then
 #                                        publish-pypi, then publish-docker, and publish-pages
+#   both releases                     -> release-judge, then release-gates (the full pull request gates) when
+#                                        they did not pass on these files yet (PIPE-RELEASE-R018.4)
 #   schedule / repository_dispatch /
 #   workflow_dispatch                 -> sdk-rebuild (connector_sdk_rebuild_pipeline.yml)
 #
@@ -238,10 +240,59 @@ jobs:
       backward-python: ${{ inputs.backward-python }}
       setup-command: uv sync --frozen ${{ inputs.sync-args }}
 
+  # PIPE-RELEASE-R018.4: the main suite holds no gate of the pull request, and a push to main or a pushed tag meets
+  # none of them. This job asks whether they passed on these files; release-gates runs them when they did not.
+  release-judge:
+    name: release-judge
+    needs: [release-plan]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      gated: ${{ steps.judge.outputs.gated }}
+    steps:
+      - name: Checkout the tag script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /scripts/release_autotag.py
+          path: .pipeline-contract
+          persist-credentials: false
+
+      - name: Ask whether the full gates passed on these files
+        id: judge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: python3 -I .pipeline-contract/scripts/release_autotag.py --gated --repository "$REPO" --sha "$SHA"
+
+  # Every file, because a push has no pull request range. The full test suite is not repeated: job main
+  # or release-gate runs it on the same commit, and publish-pypi needs that result as well.
+  release-gates:
+    name: release-gates
+    needs: [release-judge]
+    if: ${{ !cancelled() && needs.release-judge.result == 'success' && needs.release-judge.outputs.gated == 'false' }}
+    permissions:
+      contents: read
+    uses: Knuckles-Team/pipelines/.github/workflows/connector_pr_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
+    with:
+      runner: ${{ inputs.runner }}
+      test-scope: ''
+      all-files: true
+      sync-args: ${{ inputs.sync-args }}
+      skip-hooks: ${{ inputs.skip-hooks }}
+
   publish-pypi:
     name: publish-pypi
-    needs: [release-gate, release-plan, image-required]
-    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.image-required.result != 'failure') || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.image-required.result != 'failure')
+    needs: [release-gate, release-plan, release-judge, release-gates, image-required]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure') || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure')
     permissions:
       contents: write
     uses: Knuckles-Team/pipelines/.github/workflows/python_pipeline.yml@main
@@ -355,8 +406,8 @@ jobs:
 
   publish-pages:
     name: publish-pages
-    needs: [release-gate, release-plan, publish-pypi]
-    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && inputs.pages-enabled) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.publish-pypi.result == 'success' && inputs.pages-enabled) || (!cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pages-enabled)
+    needs: [release-gate, release-plan, release-judge, release-gates, publish-pypi]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && inputs.pages-enabled) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.publish-pypi.result == 'success' && inputs.pages-enabled) || (!cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pages-enabled)
     permissions:
       contents: read
       pages: write
@@ -389,7 +440,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [pr, org-site, main, scanner-cache, release-plan, release-gate, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
+    needs: [pr, org-site, main, scanner-cache, release-plan, release-gate, release-judge, release-gates, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

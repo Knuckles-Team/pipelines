@@ -329,3 +329,85 @@ def test_the_waits_of_one_run_stay_inside_the_budget() -> None:
     assert server.waits == [40, 40]
     # The whole budget and the job's other steps fit in the job's 10 minutes.
     assert release_autotag.RETRY_BUDGET <= 5 * 60
+
+
+HEAD = "d" * 40
+OWN = "pipeline / release-gates / gates / gates"
+GREEN = {"pipeline / pr / gates / gates": "success", "pipeline / CI required": "success"}
+
+
+class GateApi:
+    """A pushed commit, the pull requests that brought it, their files, trees and check runs."""
+
+    def __init__(self, own: dict[str, str], pull: dict[str, str], **facts) -> None:
+        self.checks = {SHA: own, HEAD: pull}
+        self.trees = {SHA: "tree", HEAD: facts.get("tree", "tree")}
+        self.merged = facts.get("merged", "2026-12-21T10:00:00Z")
+        self.files = facts.get("files", ["pyproject.toml"])
+        self.pulls = facts.get("pulls", 1)
+
+    def __call__(self, url: str, token: str | None = None, data: dict | None = None) -> bytes:
+        assert token == "tok" and data is None
+        path, _, query = url.removeprefix(f"https://api.github.com/repos/{REPO}/").partition("?")
+        if path.endswith("/check-runs"):
+            checks = self.checks[path.split("/")[1]]
+            runs = [{"name": name, "status": "completed", "conclusion": end} for name, end in checks.items()]
+            return json.dumps({"total_count": len(runs), "check_runs": runs}).encode()
+        if path == f"commits/{SHA}/pulls":
+            pull = {"number": 7, "merged_at": self.merged, "head": {"sha": HEAD}}
+            return json.dumps([pull] * self.pulls).encode()
+        if path == "pulls/7/files":
+            start = (int(query.rpartition("page=")[2]) - 1) * 100
+            return json.dumps([{"filename": name} for name in self.files[start : start + 100]]).encode()
+        return json.dumps({"tree": {"sha": self.trees[path.removeprefix("git/commits/")]}}).encode()
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize(
+    ("own", "pull", "facts", "expected"),
+    [
+        ({"x": "success"}, GREEN, {}, True),
+        ({"x": "success"}, GREEN, {"files": [f"docs/{n}.md" for n in range(100)] + ["pyproject.toml"]}, True),
+        ({OWN: "success"}, {}, {"pulls": 0}, True),
+        # A push straight to main: its three checks of the main suite are not the gates.
+        ({"pipeline / main / tests": "success"}, {}, {"pulls": 0}, False),
+        ({OWN: "failure"}, {}, {"pulls": 0}, False),
+        ({"x": "success"}, {"pipeline / pr / gates / gates": "failure"}, {}, False),
+        ({"x": "success"}, {**GREEN, "other / gates / gates": "cancelled"}, {}, False),
+        ({"x": "success"}, {"pipeline / pr / some-gates / gates": "success"}, {}, False),
+        ({"x": "success"}, GREEN, {"tree": "other"}, False),
+        ({"x": "success"}, GREEN, {"merged": None}, False),
+        # The version was pushed past the gates before; this pull request only changed a page.
+        ({"x": "success"}, GREEN, {"files": ["README.md"]}, False),
+    ],
+)
+def test_the_full_gates_count_only_for_the_same_files_and_the_new_version(
+    own: dict, pull: dict, facts: dict, expected: bool
+) -> None:
+    assert release_autotag.gated(REPO, SHA, "tok", GateApi(own, pull, **facts)) is expected
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize("unread", ["/check-runs", "/pulls?", "/git/commits/", "/files?"])
+def test_an_unreadable_gate_answer_is_an_error_and_never_a_green_gate(unread: str) -> None:
+    api = GateApi({"x": "success"}, GREEN)
+
+    def request(url: str, token: str | None = None, data: dict | None = None) -> bytes:
+        if unread in url:
+            raise _http_error(url, 500)
+        return api(url, token, data)
+
+    with pytest.raises(urllib.error.HTTPError):
+        release_autotag.gated(REPO, SHA, "tok", request)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize(("own", "answer"), [({OWN: "success"}, "true"), ({"x": "success"}, "false")])
+def test_the_gate_answer_is_written_for_the_pipeline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, own: dict, answer: str
+) -> None:
+    monkeypatch.setenv("GH_TOKEN", "tok")
+    monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setattr(release_autotag, "PatientRequest", lambda: GateApi(own, {}, pulls=0))
+    assert release_autotag.main(["--gated", "--repository", REPO, "--sha", SHA]) == 0
+    assert (tmp_path / "out").read_text(encoding="utf-8") == f"gated={answer}\n"
