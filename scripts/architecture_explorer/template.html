@@ -437,7 +437,7 @@ place(T,[0,0,T.layout.w,T.layout.h],true);
 
 // ---------- canvas + camera ----------
 const cv=$("cv"), ctx=cv.getContext("2d");
-let W=0,H=0,DPR=1, cam={x:0,y:0,k:1}, anim=null, dirty=true, C={};
+let W=0,H=0,DPR=1, cam={x:0,y:0,k:1}, anim=null, dirty=true, painted=false, C={};
 function readColors(){ const cs=getComputedStyle(document.documentElement); const g=v=>cs.getPropertyValue(v).trim();
   C={bg:g("--sheet"),surface:g("--surface"),fg:g("--fg"),muted:g("--muted"),faint:g("--faint"),line:g("--line"),edge:g("--edge"),accent:g("--accent"),bandA:g("--band-a"),bandB:g("--band-b"),
      display:g("--font-display"),body:g("--font-body"),mono:g("--font-mono"),
@@ -702,7 +702,7 @@ function frame(now){
     // DOM chrome is also an obstacle; no caption may sit under the zoom controls or build/hint text.
     const origin=cv.getBoundingClientRect();
     for(const e of [$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
-    paintAnnotations(); paintStories(); }
+    paintAnnotations(); paintStories(); painted=true; }
   requestAnimationFrame(frame);
 }
 
@@ -1226,7 +1226,7 @@ document.addEventListener("pointerdown",e=>{ if(!res.hidden&&!e.target.closest("
 document.addEventListener("keydown",e=>{ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target, tag=t&&t.tagName; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return; e.preventDefault(); q.focus(); q.select(); } });
 
 // ---------- header, theme, boot ----------
-(function header(){ 
+(function header(){
   $("sub").textContent="Canopy shows the whole ecosystem, its specs and its delivery state: "+fmt(META.rows)+" spec rows in "+fmt(META.nodes)+" parts ("+fmt(META.mapped)+" mapped, "+fmt(META.unmapped)+" unmapped).";
   const heads=Object.keys(META.heads).sort(), built=META.built_at||"";
   $("freshsum").textContent="Built "+built.replace("T"," ").replace("Z"," UTC")+" from "+heads.length+" repository heads";
@@ -1304,6 +1304,7 @@ if(location.hash.length>1) applyHash(true);
 window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||(h.repo&&!h.doc&&!h.q?repoTop(h.repo):"")||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
 scheduleSettle(); requestAnimationFrame(frame);
 window.__storyQA=()=>storyEvidence;
-window.__arch={ get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
+// settled: the current view is laid out and painted, and no flight, pulse or redraw is pending.
+window.__arch={ get settled(){return painted&&!anim&&!pulse&&!dirty;}, get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
 })();
 </script>
