@@ -60,7 +60,9 @@ def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | Non
         return None, f"the package index already serves {version}"
     newest = newest_release(tags, published)
     if newest is not None and _key(version) <= _key(newest):
-        raise Refused(f"refusing {version}: not higher than the released {newest}; bump main past it")
+        raise Refused(
+            f"refusing {version}: not higher than the released {newest}; bump main past it (VERSION_BELOW_RELEASED)"
+        )
     return tag, f"{version} is new and green; tagging {tag}"
 
 
