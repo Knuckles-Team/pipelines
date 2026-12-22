@@ -69,4 +69,4 @@ The hook `alert-rules` runs `pipelines-hook alert-rules`; `main` in `pipelines_h
 ## Cross-repo seams
 
 - repository-manager exports the lifecycle signals that `signals.py` lists (`RM-RELEASE-R033.1` to `RM-RELEASE-R033.4`).
-- The lgtm connector serves the alert history that the storm window reads (`CONN-LGTM-MCP-TELEMETRY-R017`).
+- The lgtm connector serves the alert history that the storm window reads (`PIPE-ALERT-RULES-R002.2`; contract: `contracts/lgtm-alert-history.md`).
