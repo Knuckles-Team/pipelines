@@ -328,6 +328,8 @@ def test_persistent_runner_prunes_its_cache_root_and_keeps_scanners_under_it() -
     prune = by_name["Prune the runner's persistent caches"]
     assert prune["if"] == "always() && steps.persist.outputs.enabled == 'true'"
     assert 'prune_ci_cache.sh" "$CI_CACHE_ROOT"' in prune["run"]
+    # Tidying is no check, so a busy disk cannot turn a green run red.
+    assert prune["timeout-minutes"] == 2 and prune["continue-on-error"] is True
     assert steps[-2] is prune and steps[-1]["name"] == "Save the uv cache"
     # Each test shard finds the scanners the gates job built; compiling them again takes a shard's whole time cap.
     recipes = {}

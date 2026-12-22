@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import fcntl
 import os
 import subprocess
 import time
@@ -65,3 +66,51 @@ def test_default_bound_is_a_quarter_of_the_filesystem(tmp_path: Path) -> None:
 @pytest.mark.spec("PIPE-RELEASE-R007.19")
 def test_a_bound_that_is_not_a_whole_number_is_refused(tmp_path: Path) -> None:
     assert _prune(tmp_path, CI_CACHE_MAX_GB="a lot").returncode == 64
+
+
+def _slow_command(directory: Path, name: str) -> str:
+    """A PATH on which ``name`` never finishes, as on a disk that does not answer."""
+    directory.mkdir()
+    command = directory / name
+    command.write_text("#!/bin/sh\nexec sleep 600\n")
+    command.chmod(0o755)
+    return f"{directory}{os.pathsep}{os.environ['PATH']}"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R007.19")
+def test_it_skips_while_another_job_tidies(tmp_path: Path) -> None:
+    old = _entry(tmp_path, "uv/old", 3000)
+    with (tmp_path / ".prune.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        result = _prune(tmp_path, CI_CACHE_MAX_GB="0")
+    assert result.returncode == 0
+    assert "::notice::prune: another job is tidying" in result.stdout
+    assert old.exists()
+
+
+@pytest.mark.spec("PIPE-RELEASE-R007.19")
+def test_it_stops_at_its_time_limit_with_a_notice(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    old = _entry(root, "uv/old", 3000)
+    slow = _slow_command(tmp_path / "bin", "du")
+    result = _prune(root, CI_CACHE_MAX_GB="0", CI_CACHE_PRUNE_SECONDS="1", PATH=slow)
+    assert result.returncode == 0
+    assert "::notice::prune: stopped after 1 s" in result.stdout
+    assert old.exists()
+
+
+@pytest.mark.spec("PIPE-RELEASE-R007.19")
+def test_a_stop_during_a_removal_leaves_no_partial_entry(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    _entry(root, "uv/old/part", 3000)
+    os.utime(root / "uv/old", (0, 0))
+    # The first rm clears earlier remains and finds none; the second one hangs.
+    slow = _slow_command(tmp_path / "bin", "rm")
+    (tmp_path / "bin/rm").write_text('#!/bin/sh\n[ -e "$3" ] || exit 0\nexec sleep 600\n')
+    stopped = _prune(root, CI_CACHE_MAX_GB="0", CI_CACHE_PRUNE_SECONDS="2", PATH=slow)
+    assert stopped.returncode == 0
+    assert "::notice::prune: stopped" in stopped.stdout
+    assert not (root / "uv/old").exists()
+    assert (root / ".leaving/part").exists()
+    assert _prune(root, CI_CACHE_MAX_GB="1").returncode == 0
+    assert not (root / ".leaving").exists()
