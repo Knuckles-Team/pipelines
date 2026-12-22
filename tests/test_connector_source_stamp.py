@@ -362,7 +362,7 @@ def test_one_script_writes_the_stamp_and_the_hosted_release_calls_it_once() -> N
     ]
     assert writers == ["pipelines_hooks/connector/source_stamp.py"]
     workflows = [path.read_text(encoding="utf-8") for path in ROOT.glob(".github/**/*.yml")]
-    assert sum(text.count("pipelines-connector stamp-source") for text in workflows) == 1
+    assert sum(text.count("pipelines-connector stamp-source --root") for text in workflows) == 1
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.3")

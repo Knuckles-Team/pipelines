@@ -206,7 +206,7 @@ def test_foreign_code_runs_only_in_jobs_without_write_rights_and_secrets() -> No
             queue.append((ACTIONS / name / "action.yml").read_text(encoding="utf-8"))
     assert {"publish-python-package", "verify-release-files", "create-version-release"} <= reached
     # The one install is the reviewed uploader: pinned by hash, wheels only, without a cache.
-    [install] = [line for line in commands.splitlines() if "pip install" in line]
+    [install] = [line for line in commands.splitlines() if re.search(r"\bpip\b.* install ", line)]
     for option in ("--isolated", "--no-cache-dir", "--only-binary :all:", "--require-hashes", "twine-requirements.txt"):
         assert option in install, option
 

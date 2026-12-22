@@ -537,7 +537,7 @@ jobs:
         if: inputs.setup-command != '' && steps.scope.outputs.scope != 'spec'
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
-          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG || vars.PROHIBITED_IDENTITY_CATALOG }}
+          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
           FORK_PULL_REQUEST: ${{ github.event.pull_request.head.repo.fork || false }}
         run: bash -c "$SETUP_COMMAND"
 
@@ -966,7 +966,7 @@ jobs:
         if: inputs.setup-command != ''
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
-          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG || vars.PROHIBITED_IDENTITY_CATALOG }}
+          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
           FORK_PULL_REQUEST: ${{ github.event.pull_request.head.repo.fork || false }}
         run: bash -c "$SETUP_COMMAND"
 

@@ -15,7 +15,7 @@ Pipelines owns the reusable parts of the fleet CI standard; each repository call
 - `change_scope.yml` is the reusable classification job. A caller gates its own builds, journeys and container jobs on `needs.scope.outputs.scope != 'spec'`.
 - `templates/workflows/gates-skip.yml` and every `*-skip.yml` companion are retired: the change scope replaces them, and a repository deletes its companion when it adopts the templates below. `gates-skip.yml` stays only as a template for a repository that has not migrated.
 - `python_pipeline.yml` input `require-tag` (default `false`): when `true` the job fails before building unless the ref is a `v*` tag. A release workflow triggered by `push: tags: ['v*']` sets it.
-- Hook `fast-tests` (pre-push): affected tests only, 120 s cap, base from `PRE_COMMIT_FROM_REF`.
+- Hook `fast-tests` (pre-push): affected tests only, 120 s cap for the whole process group, workers by free cores, base from `PRE_COMMIT_FROM_REF`.
 - Local hooks follow the [pre-commit standard](precommit-standard.md): only fast checks at pre-commit and pre-push. The CI-only gates are in `.config/ci-gates.yaml`, and the `ci-config` input of `gates_pipeline.yml` runs them.
 
 ## Change classes and their gates
