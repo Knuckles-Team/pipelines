@@ -158,7 +158,7 @@ commit).
 - [ ] T115 PIPE-RELEASE-R018.3 A green version bump on main tags and publishes itself.
 - [ ] T136 PIPE-RELEASE-R018.4 Auto-tag runs only after every required check of the same commit succeeded.
 - [x] T174 PIPE-RELEASE-R018.5 A version below the highest released is refused, not skipped.
-- [x] T170 PIPE-RELEASE-R018.6 A release is built, checked, tagged and published in that order, from the same files.
+- [x] T176 PIPE-RELEASE-R018.6 A release is built, checked, tagged and published in that order, from the same files.
 - [x] T171 PIPE-RELEASE-R018.7 The nightly reports a release tag the index does not serve.
 - [x] T172 PIPE-RELEASE-R018.8 The first release of a new project waits for the account's limit.
 - [x] T173 PIPE-RELEASE-R018.9 Foreign code never runs beside the release credentials.
@@ -233,3 +233,4 @@ commit).
 - [x] T168 PIPE-RELEASE-R035.9 One build step makes a release reproducible and proves it by building twice.
 - [ ] T153 PIPE-RELEASE-R029.7 The release-candidate check refuses a staged file that no passing candidate run tested.
 - [ ] T169 [US1] PIPE-RELEASE-R007.20 End the whole test run with the hook in `pipelines_hooks/ci_replica/fast_tests.py`.
+- [ ] T170 [US1] PIPE-RELEASE-R007.21 Take the base of a push from `upstream_base` in `pipelines_hooks/ci_replica/fast_tests.py`.

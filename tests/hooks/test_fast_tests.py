@@ -45,6 +45,45 @@ def test_fast_tests_reports_full_suite_ownership(repo: Repo, capsys: pytest.Capt
     assert "main CI" in capsys.readouterr().out
 
 
+_UNRELATED = {
+    "pkg/other.py": "VALUE = 1\n",
+    "tests/test_other.py": "from pkg import other\n\n\ndef test_other() -> None:\n    assert other.VALUE == 0\n",
+}
+_OWN = "from pkg import own\n\n\ndef test_own() -> None:\n    assert own.VALUE == 2\n"
+
+
+@pytest.fixture
+def pushing(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    """The environment pre-commit gives a pre-push hook, without the values of a surrounding push."""
+    monkeypatch.delenv("PRE_COMMIT_FROM_REF", raising=False)
+    monkeypatch.setenv("PRE_COMMIT_REMOTE_NAME", "origin")
+    return monkeypatch
+
+
+# spec: PIPE-RELEASE-R007.21
+def test_a_rebased_push_runs_the_tests_of_its_own_commits(repo: Repo, pushing: pytest.MonkeyPatch) -> None:
+    """main brings a change whose test fails; the rebased branch did not make that change."""
+    start = repo.commit({"pkg/own.py": "VALUE = 1\n", "tests/test_own.py": _OWN}, "baseline")
+    pushed = repo.commit({"pkg/own.py": "VALUE = 2\n"}, "own change")
+    repo.git("checkout", "-q", "-B", "trunk", start)
+    repo.git("update-ref", "refs/remotes/origin/main", repo.commit(_UNRELATED, "landed on main"))
+    repo.git("cherry-pick", pushed)
+    pushing.setenv("PRE_COMMIT_FROM_REF", pushed)
+    assert repo.run("fast-tests", "--src-root", "pkg") == 0
+    repo.commit({"pkg/own.py": "VALUE = 3\n"}, "break the own change")
+    assert repo.run("fast-tests", "--src-root", "pkg") == 1
+
+
+# spec: PIPE-RELEASE-R007.21
+def test_a_push_without_a_base_runs_every_test(
+    repo: Repo, pushing: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo.commit(_UNRELATED, "a repository without origin/main")
+    repo.commit({"README.md": "x\n"}, "docs")
+    assert repo.run("fast-tests", "--src-root", "pkg") == 1
+    assert "every test runs" in capsys.readouterr().out
+
+
 # spec: PIPE-RELEASE-R007.4
 def test_fast_tests_rejects_a_non_positive_timeout(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     base = repo.commit({"README.md": "x\n"}, "baseline")
