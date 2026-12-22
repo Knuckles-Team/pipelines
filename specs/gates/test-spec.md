@@ -354,6 +354,7 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 - `PIPE-GATES-R137`: `tests/hooks/test_connector_pack_import.py::test_a_refused_pack_prints_the_engines_own_reason` gives the gate an engine answer with two refusals and observes both lines unchanged and exit 1; `::test_a_pack_the_sdk_cannot_build_is_a_violation`, `::test_a_server_that_needs_settings_is_a_violation` and `::test_an_accepted_pack_passes_and_names_the_engine` observe the other verdicts; `::test_each_start_command_is_judged` observes one verdict for each command; `::test_the_children_get_no_setting_of_the_caller` observes the empty environment.
 - `PIPE-GATES-R137.1`: `tests/hooks/test_connector_pack_import.py::test_another_engine_than_the_pinned_one_gives_no_verdict`, `::test_a_silent_engine_gives_no_verdict` and `::test_a_rejection_without_a_reason_gives_no_verdict` observe the exit without a verdict.
 - `PIPE-GATES-R137.2`: `tests/hooks/test_connector_pack_import.py::test_the_hook_is_published_and_not_yet_a_member_of_the_standard` observes the registry and the catalogue.
+- `PIPE-GATES-R137.3`: `tests/hooks/test_connector_pack_import.py::test_an_imported_pack_that_cannot_be_projected_is_a_violation` observes exit 1 and the engine's reason once; `::test_a_projection_without_a_final_state_gives_no_verdict` observes that a pending, missing or absent projection gives no verdict.
 
 ## Failure modes
 
