@@ -362,3 +362,4 @@
 - [x] T370 [US1] PIPE-GATES-R137 The pinned engine imports the connector's whole pack and its refusals are the violations.
 - [x] T371 [US1] PIPE-GATES-R137.1 Only the engine that the lock pins gives a verdict.
 - [x] T372 [US1] PIPE-GATES-R137.2 Publish the hook with its own id, outside the standard.
+- [x] T373 [US1] PIPE-GATES-R137.3 Wait for the projection of the imported pack and report its failure.

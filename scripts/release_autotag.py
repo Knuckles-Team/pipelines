@@ -62,7 +62,9 @@ def decide(version: str, tags: set[str], published: set[str]) -> tuple[str | Non
         return None, f"the package index already serves {version}"
     newest = newest_release(tags, published)
     if newest is not None and _key(version) <= _key(newest):
-        raise Refused(f"refusing {version}: not higher than the released {newest}; bump main past it")
+        raise Refused(
+            f"refusing {version}: not higher than the released {newest}; bump main past it (VERSION_BELOW_RELEASED)"
+        )
     return tag, f"{version} is new and green"
 
 
@@ -200,14 +202,15 @@ def create_tag(repository: str, tag: str, sha: str, token: str, request=_request
         raise
 
 
-def run(root: Path, repository: str, sha: str, token: str, request=None, create: bool = False) -> str:
-    """The planned (or, with ``create``, existing) tag of ``sha``, or '' with the reason printed; ``Refused`` below a release."""
+def run(root: Path, repository: str, sha: str, token: str, request=None, create: str = "") -> str:
+    """The planned (or, with ``create``, the now existing) tag of ``sha``, or '' with the reason printed; ``Refused`` below a release."""
     request = request or PatientRequest()
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
     if "name" not in project or not isinstance(project.get("version"), str):
         print("::notice::no static [project] name and version; nothing to tag")
         return ""
-    version = project["version"]
+    # The planned tag names the version of the checked files; the checkout may still hold another one.
+    version = create.removeprefix("v") if create else project["version"]
     tags = remote_tags(repository, token, request)
     standing = tags.get(f"v{version}")
     if standing is not None and tag_commit(repository, standing, token, request) == sha:
@@ -255,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     code = 0
     try:
-        tag = run(args.root, args.repository, args.sha, token, create=bool(args.create))
+        tag = run(args.root, args.repository, args.sha, token, create=args.create)
     except Refused as refusal:
         print(f"::error::{refusal}")
         tag, code = "", 1

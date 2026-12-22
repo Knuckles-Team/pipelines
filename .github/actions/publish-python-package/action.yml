@@ -64,7 +64,8 @@ runs:
     - name: Take the checked files
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
-        name: checked-release-${{ steps.package_name.outputs.name }}
+        pattern: checked-release-${{ steps.package_name.outputs.name }}
+        merge-multiple: true
         path: ${{ inputs.directory }}
 
     - name: Compare the files with the digests of the build
@@ -72,6 +73,23 @@ runs:
       with:
         digests: ${{ inputs.digests }}
         directory: ${{ inputs.directory }}
+
+    # The version comes from the checked wheel. The checkout may hold another one: a tag carries the version (R018).
+    - name: Read the version of the checked files
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        RELEASE_TAG: ${{ inputs.create-tag }}
+      run: |
+        wheels=(dist/*.whl)
+        name="${wheels[0]##*/}"
+        version="${name#*-}"
+        version="${version%%-*}"
+        if [ -n "$RELEASE_TAG" ] && [ "$RELEASE_TAG" != "v$version" ]; then
+          echo "::error::the planned tag $RELEASE_TAG does not name the version $version of the checked files"
+          exit 1
+        fi
+        echo "BUILD_VERSION=$version" >> "$GITHUB_ENV"
 
     # Only the hash-pinned uploader is installed, from wheels, without a cache.
     - name: Prepare the upload
@@ -81,7 +99,6 @@ runs:
         rm -rf .venv
         python3 -m venv .venv
         .venv/bin/python -I -m pip --isolated install --quiet --no-cache-dir --index-url https://pypi.org/simple --only-binary :all: --require-hashes -r "${{ github.action_path }}/twine-requirements.txt"
-        BUILD_VERSION=$(ls dist | grep -o '[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*' | head -n 1)
         LATEST_COMMIT="$SOURCE_COMMIT"
         echo "Last Commit: ${LATEST_COMMIT}"
         COMMIT_MESSAGE=$(git log -1 --format=%B "$LATEST_COMMIT" | tr '\n' ' ')
@@ -89,7 +106,6 @@ runs:
         {
           echo "COMMIT_DATETIME=$COMMIT_DATETIME"
           echo "COMMIT_MESSAGE=$COMMIT_MESSAGE"
-          echo "BUILD_VERSION=$BUILD_VERSION"
           echo "LATEST_COMMIT=$LATEST_COMMIT"
           echo "READINESS_PYTHON=$PWD/.venv/bin/python"
         } >> "$GITHUB_ENV"
@@ -121,6 +137,9 @@ runs:
     - name: Publish package
       env:
         PENDING_FILES: ${{ github.action_path }}/pending_files.py
+        # The token travels in the environment: a command line is readable by every process of the host.
+        TWINE_USERNAME: __token__
+        TWINE_PASSWORD: ${{ inputs.pypi-token }}
       shell: bash
       working-directory: ${{ inputs.directory }}
       run: |
@@ -134,7 +153,7 @@ runs:
         mapfile -t pending < pending-files.txt
         rm -f pending-files.txt
         if [ "${#pending[@]}" -gt 0 ]; then
-          .venv/bin/twine upload --config-file /dev/null --repository-url https://upload.pypi.org/legacy/ "${pending[@]}" --verbose -u "__token__" -p "${{ inputs.pypi-token }}"
+          .venv/bin/twine upload --config-file /dev/null --repository-url https://upload.pypi.org/legacy/ "${pending[@]}" --verbose
         fi
 
     # PIPE-RELEASE-R012.2: the upload is proven, not assumed. The release fails unless

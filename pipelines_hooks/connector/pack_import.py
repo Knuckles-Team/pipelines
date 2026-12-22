@@ -1,4 +1,4 @@
-"""connector-pack-import: the pinned knowledge engine accepts the connector's whole pack.
+"""connector-pack-import: the pinned knowledge engine accepts and projects the connector's whole pack.
 
 The knowledge engine imports what a connector serves as one pack: its tools,
 skills, prompts, ontologies and source mappings. It refuses the whole pack for one
@@ -9,19 +9,23 @@ without a second copy of any of its rules:
    the connector's own interpreter, and takes the pack the SDK builds from it.
 2. It starts the engine that the same environment holds, on a private socket with
    an empty store, and imports the pack.
-3. It prints each refusal of the engine unchanged, with the engine's version.
+3. It waits until the engine has projected the imported pack into its graph. An
+   import can succeed and the projection still fail, for example for a class whose
+   parents exclude each other, and then nothing of the pack is served.
+4. It prints each refusal of the engine unchanged, with the engine's version.
 
 The engine is the one the connector's ``uv.lock`` pins. An environment that holds
 another version is ``ENGINE_NOT_PINNED``: the verdict would be about an engine the
 connector does not use.
 
 A pack that the SDK cannot build is ``PACK_NOT_BUILT``, a start command that needs
-settings is ``START_COMMAND_NOT_READABLE``; both are violations. The gate reaches
+settings is ``START_COMMAND_NOT_READABLE``, a pack that the engine imports but
+cannot project is ``PROJECTION_FAILED``; all three are violations. The gate reaches
 no network and no running engine, and it calls no tool of the connector.
 
 What arbora writes to its own catalog after an import is not part of this gate.
 
-Exit 0 when the engine accepts every pack, 1 with one line per refusal, 2 when no
+Exit 0 when the engine accepts and projects every pack, 1 with one line per refusal, 2 when no
 engine or no interpreter is there. ``--json`` prints the report as JSON, and
 ``--keep DIR`` leaves the captured packs in a directory.
 """
@@ -56,6 +60,7 @@ DECLARED_SURFACE = "the declared connector"
 PACK_NOT_BUILT = "PACK_NOT_BUILT"
 START_COMMAND_NOT_READABLE = "START_COMMAND_NOT_READABLE"
 ENGINE_NOT_PINNED = "ENGINE_NOT_PINNED"
+PROJECTION_FAILED = "PROJECTION_FAILED"
 
 #: Builds the pack of one server and writes it to the home: ``pack.bin`` and ``pack.json``.
 CAPTURE = (
@@ -190,6 +195,19 @@ async def import_as(client, pack, archive, importer):
                "index": index.model_dump(mode="json", exclude_unset=True, exclude_none=True)}
     return await operate(client, "import", request, key)
 
+async def projected(client, connector):
+    "The engine's final projection state of the imported pack."
+    request = {"connector": connector, "tenant_id": TENANT}
+    deadline = time.monotonic() + 180  # a loaded host needs up to half a minute for one pack
+    while True:
+        status = await client._send("ConnectorPack", {"op": {"op": "status", "request": request}}, None)
+        state = status["projection"]
+        if state["projection"] in ("applied", "failed"):
+            return state
+        if time.monotonic() > deadline:
+            raise TimeoutError("the projection is still " + state["projection"])
+        await asyncio.sleep(0.25)
+
 async def import_pack():
     pack = json.loads((home / "pack.json").read_text())
     archive = ConnectorPackArchive(
@@ -209,6 +227,8 @@ async def import_pack():
                 continue
             if {item["code"] for item in answer.get("violations", ())} != {"IMPORTER_MISMATCH"}:
                 break
+        if answer["result"] != "rejected":
+            answer["projection"] = await projected(client, pack["connector"])
         return answer
     finally:
         await client.close()
@@ -232,7 +252,8 @@ with log_path.open("wb") as log:
         except subprocess.TimeoutExpired:
             engine.kill()
             engine.wait(timeout=10)
-print(MARKER + json.dumps({"engine": version, "result": answer["result"], "violations": answer.get("violations", [])}))
+print(MARKER + json.dumps({"engine": version, "result": answer["result"], "violations": answer.get("violations", []),
+                           "projection": answer.get("projection")}))
 """
 
 
@@ -310,6 +331,17 @@ def connector_name(root: Path) -> str:
     return str(next(iter(project["entry-points"][ENTRY_POINT_GROUP])))
 
 
+def projection_refusals(surface: str, state: Mapping[str, Any] | None) -> tuple[Refusal, ...]:
+    """The refusal of a failed projection; ``CannotRun`` when the engine reported no final state."""
+    if state is None or state.get("projection") not in ("applied", "failed"):
+        raise CannotRun(f"{GATE}: the engine gave no final state of the projection")
+    if state["projection"] == "applied":
+        return ()
+    code, detail = str(state.get("code") or ""), str(state.get("detail") or "")
+    reason = detail if detail.startswith(code) else f"{code}: {detail}"
+    return (Refusal(surface, PROJECTION_FAILED, "", reason or "the engine gave no reason"),)
+
+
 def judge(root: Path, package: str, python: str, start: tuple[str, str] | None, keep: Path | None = None) -> Verdict:
     """Build the pack of one surface and let the engine judge it."""
     surface = start[0] if start else DECLARED_SURFACE
@@ -334,9 +366,11 @@ def judge(root: Path, package: str, python: str, start: tuple[str, str] | None, 
         Refusal(surface, str(item["code"]), str(item.get("uri") or ""), str(item.get("detail") or ""))
         for item in answer["violations"]
     )
-    if answer["result"] == "rejected" and not refusals:
-        raise CannotRun(f"{GATE}: the engine rejected the pack without a reason")
-    return Verdict(surface, int(built["entries"]), refusals)
+    if answer["result"] == "rejected":
+        if not refusals:
+            raise CannotRun(f"{GATE}: the engine rejected the pack without a reason")
+        return Verdict(surface, int(built["entries"]), refusals)
+    return Verdict(surface, int(built["entries"]), (*refusals, *projection_refusals(surface, answer.get("projection"))))
 
 
 def main(argv: list[str]) -> int:
