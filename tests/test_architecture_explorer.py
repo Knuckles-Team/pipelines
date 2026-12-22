@@ -589,6 +589,67 @@ def test_agent_contract_rows_land_on_the_connector_delivery_standard() -> None:
 # ---------------------------------------------------------------- capability search (PIPE-PAGES-R042.1 to R042.4)
 
 _NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
+#: A probe waits for the page's own state, never for a fixed time: a busy host can need seconds for the first frame.
+_PAGE_READY = """
+const pageReady=async(what,check)=>{
+ const bound=window.__readyBound||10000,start=performance.now();
+ await document.fonts.ready;
+ while(!(window.__arch&&window.__arch.settled&&check())){
+  if(performance.now()-start>bound)throw Error('Page not ready after '+bound/1000+' s: '+what);
+  await new Promise(requestAnimationFrame);
+ }
+};
+"""
+
+
+def _click_hook(steps: str) -> str:
+    """A script for the end of the body: ``steps`` on the ready page, then the result in ``#click-result``."""
+    return (
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
+ const result=document.createElement('output');result.id='click-result';
+ const row=id=>document.querySelector('[data-spec="'+id+'"]');
+ try{"""
+        + steps
+        + """
+  result.textContent='PASS';
+ }catch(error){result.textContent='FAIL: '+error.message;}
+ document.body.append(result);
+})();
+</script></body>"""
+    )
+
+
+def _capture_when_done(url: str, viewport: str, screenshot: Path, result_id: str) -> str:
+    """The DOM once the page's probe wrote ``result_id``, under real frame scheduling.
+
+    Chrome's virtual time can end before a busy host paints the first frame, so it proves nothing about a probe.
+    """
+    import subprocess
+
+    done = subprocess.run(
+        [
+            shutil.which("node"),
+            str(ROOT / "tests/architecture_count_capture.cjs"),
+            _chrome(),
+            url,
+            viewport,
+            str(screenshot),
+            "exact-viewport",
+            result_id,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    screenshot.with_suffix(".stderr.txt").write_text(done.stderr)
+    assert done.returncode == 0, done.stderr[-5000:]
+    _assert_browser_document(done.stdout)
+    return done.stdout
+
+
 _SEARCH_ROWS = {
     "scion-sdk": [
         {
@@ -1124,13 +1185,16 @@ def test_search_matches_a_description_only_after_title_and_id_matches() -> None:
 def test_expanding_a_row_fetches_its_family_once_and_renders_it_safely(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
-    import subprocess
     import threading
 
     page = _build_with_details(monkeypatch, tmp_path, _detail_snapshots())
-    hook = (
-        "<script>setTimeout(()=>{const b=document.querySelector('[data-spec=\"FAM-R001\"] button.ti');if(b)b.click();},800);"
-        "setTimeout(()=>{const d=document.querySelector('[data-spec=\"FAM-R001\"] details');if(d)d.open=true;},1800);</script></body>"
+    hook = _click_hook(
+        """
+  await pageReady('no row to open',()=>row('FAM-R001')?.querySelector('button.ti'));
+  row('FAM-R001').querySelector('button.ti').click();
+  await pageReady('the opened row has no details',()=>row('FAM-R001').querySelector('.xbody details'));
+  row('FAM-R001').querySelector('details').open=true;
+  await pageReady('the plan is not loaded',()=>row('FAM-R001').textContent.includes('Zq-FULLTEXT-MARKER'));"""
     )
     page.write_text(page.read_text().replace("</body>", hook))
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(page.parent))
@@ -1138,23 +1202,9 @@ def test_expanding_a_row_fetches_its_family_once_and_renders_it_safely(monkeypat
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        out = subprocess.run(
-            [
-                _chrome(),
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                "--window-size=1500,950",
-                "--virtual-time-budget=8000",
-                "--dump-dom",
-                f"http://127.0.0.1:{server.server_port}/index.html#q=FAM-R001",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=True,
-        ).stdout
-        _assert_browser_document(out)
+        url = f"http://127.0.0.1:{server.server_port}/index.html#q=FAM-R001"
+        out = _capture_when_done(url, "1500,950", tmp_path / "rows.png", "click-result")
+        assert '<output id="click-result">PASS</output>' in out, out[-1500:]
     finally:
         server.shutdown()
     li = out[out.index('data-spec="FAM-R001"') :]
@@ -1267,7 +1317,6 @@ _FRONT_DOOR = "https://knuckles-team.github.io/"
 def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, tmp_path: Path) -> None:
     import functools
     import http.server
-    import subprocess
     import threading
 
     snaps = _detail_snapshots()
@@ -1283,8 +1332,12 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
     assert 'id="agent-strip"' not in html and 'id="more"' in html and 'id="tools"' in html
     assert "<footer" not in html and 'id="foot"' not in html and 'id="note"' not in html
     assert 'id="freshlist"' in html and 'f.append(el("span",{text:r+"@"' not in html
-    hook = (
-        "<script>setTimeout(()=>{document.querySelectorAll('button.ti').forEach(b=>b.click());},800);</script></body>"
+    hook = _click_hook(
+        """
+  await pageReady('no rows to open',()=>row('FAM-R001')&&row('FAM-R002'));
+  document.querySelectorAll('button.ti').forEach(b=>b.click());
+  const loaded=id=>{const body=row(id).querySelector('.xbody');return body&&!body.textContent.includes('Loading full spec');};
+  await pageReady('the opened rows are not loaded',()=>loaded('FAM-R001')&&loaded('FAM-R002'));"""
     )
     page.write_text(html.replace("</body>", hook))
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(page.parent))
@@ -1292,23 +1345,9 @@ def test_header_carries_the_agent_strip_and_the_page_has_no_footer(monkeypatch, 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        out = subprocess.run(
-            [
-                _chrome(),
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                "--window-size=1500,950",
-                "--virtual-time-budget=8000",
-                "--dump-dom",
-                f"http://127.0.0.1:{server.server_port}/index.html#q=FAM-R",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=True,
-        ).stdout
-        _assert_browser_document(out)
+        url = f"http://127.0.0.1:{server.server_port}/index.html#q=FAM-R"
+        out = _capture_when_done(url, "1500,950", tmp_path / "rows.png", "click-result")
+        assert '<output id="click-result">PASS</output>' in out, out[-1500:]
     finally:
         server.shutdown()
     specified = out[out.index('data-spec="FAM-R001"') : out.index('data-spec="FAM-R002"')]
@@ -1564,7 +1603,6 @@ def test_axil_parts_survive_generation_without_changing_rows_or_statuses(monkeyp
 @pytest.mark.parametrize("viewport", ["1440,1000", "390,844"])
 def test_ocean_browser_keyboard_zoom_pan_search_and_camera_history(monkeypatch, tmp_path: Path, viewport: str) -> None:
     """Exercise real DOM/canvas controls without introducing a browser framework."""
-    import subprocess
 
     page = tmp_path / "index.html"
     # Use the actual reduced-motion code path, avoiding animation timing in CLI Chrome.
@@ -1573,12 +1611,15 @@ const nativeMatchMedia=window.matchMedia.bind(window);
 window.matchMedia=q=>q==='(prefers-reduced-motion: reduce)'
   ? {matches:true,addEventListener(){},removeEventListener(){}} : nativeMatchMedia(q);
 </script>"""
-    probe = """<script>
-setTimeout(async()=>{
+    probe = (
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
   const result=document.createElement('output'); result.id='interaction-result';
   const check=(ok,name)=>{if(!ok)throw Error(name);};
   const key=(target,value)=>target.dispatchEvent(new KeyboardEvent('keydown',{key:value,bubbles:true,cancelable:true}));
   try{
+   await pageReady('the map is not painted',()=>true);
     const a=window.__arch, cv=document.getElementById('cv'), get=id=>document.getElementById(id);
     const initial={...a.cam}; get('zin').click(); get('zin').click();
     check(a.cam.k>initial.k,'repeated zoom in'); get('zout').click();
@@ -1605,31 +1646,15 @@ setTimeout(async()=>{
     result.textContent='PASS';
   }catch(error){result.textContent='FAIL: '+error.message;}
   document.body.append(result);
-},500);
+})();
 </script>"""
+    )
     page.write_text(
         _build_page(monkeypatch, tmp_path, _SEARCH_ROWS)
         .replace("</head>", preferences + "</head>")
         .replace("</body>", probe + "</body>")
     )
-    out = subprocess.run(
-        [
-            _chrome(),
-            "--headless=new",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--host-resolver-rules=MAP * ~NOTFOUND",
-            f"--window-size={viewport}",
-            "--virtual-time-budget=6000",
-            "--dump-dom",
-            page.as_uri() + "#view=map",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    ).stdout
-    _assert_browser_document(out)
+    out = _capture_when_done(page.as_uri() + "#view=map", viewport, tmp_path / "interaction.png", "interaction-result")
     assert '<output id="interaction-result">PASS</output>' in out, out[-1500:]
 
 
@@ -1639,14 +1664,16 @@ setTimeout(async()=>{
 @pytest.mark.usefixtures("headless_chromium")
 def test_ocean_browser_motion_controls_and_composited_wave_phases(monkeypatch, tmp_path: Path) -> None:
     """Validate motion controls; unforced elapsed-time rendering is captured separately via CDP."""
-    import subprocess
 
     page = tmp_path / "motion.html"
-    probe = """<script>
-setTimeout(()=>{
+    probe = (
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
   const result=document.createElement('output'); result.id='motion-result';
   const check=(ok,name)=>{if(!ok)throw Error(name);};
   try{
+   await pageReady('the map is not painted',()=>true);
     const root=document.documentElement;
     check(!document.getElementById('ocean-motion'),'no ocean motion button');
     const waves=[...document.querySelectorAll('.ocean-wave')];
@@ -1665,25 +1692,11 @@ setTimeout(()=>{
     result.textContent='PASS'; document.body.append(result); return;
   }catch(error){result.textContent='FAIL: '+error.message;}
   document.body.append(result);
-},500);
+})();
 </script>"""
+    )
     page.write_text(_build_page(monkeypatch, tmp_path, _SEARCH_ROWS).replace("</body>", probe + "</body>"))
-    out = subprocess.run(
-        [
-            _chrome(),
-            "--headless=new",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--virtual-time-budget=6000",
-            "--dump-dom",
-            page.as_uri(),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    ).stdout
-    _assert_browser_document(out)
+    out = _capture_when_done(page.as_uri(), "1440,1000", tmp_path / "motion.png", "motion-result")
     assert '<output id="motion-result">PASS</output>' in out, out[-1500:]
 
 
@@ -1694,7 +1707,6 @@ setTimeout(()=>{
 def test_ocean_browser_candidate_model_subtitles_paint_without_overlap(monkeypatch, tmp_path: Path) -> None:
     """Actual candidate-model fixture, explicitly not the live-payload visual snapshot."""
     import os
-    import subprocess
 
     page = tmp_path / "candidate-model-fixture.html"
     spy = """<script>
@@ -1707,11 +1719,13 @@ CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){
  return originalFillText.call(this,text,x,y,...rest);
 };
 </script>"""
-    probe = """<script>
-setTimeout(async()=>{
- await document.fonts.ready;
+    probe = (
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
  const result=document.createElement('output');result.id='subtitle-result';
  try{
+  await pageReady('no text is painted',()=>window.__paint.length);
   const check=(ok,name)=>{if(!ok)throw Error(name);}, a=window.__arch;
   check(a.selected==='root','normal root camera');
   const evidence=[];
@@ -1736,8 +1750,9 @@ setTimeout(async()=>{
   result.dataset.evidence=JSON.stringify(evidence);result.textContent='PASS';
  }catch(error){result.textContent='FAIL: '+error.message;}
  document.body.append(result);
-},1400);
+})();
 </script>"""
+    )
     page.write_text(
         _build_page(monkeypatch, tmp_path, _SEARCH_ROWS)
         .replace("<script>", spy + "<script>", 1)
@@ -1745,24 +1760,8 @@ setTimeout(async()=>{
     )
     destination = Path(os.environ.get("ARCHITECTURE_EVIDENCE_DIR", str(tmp_path))).resolve()
     destination.mkdir(exist_ok=True, parents=True)
-    out = subprocess.run(
-        [
-            _chrome(),
-            "--headless=new",
-            "--no-sandbox",
-            "--disable-gpu",
-            "--window-size=1440,1000",
-            "--virtual-time-budget=5000",
-            f"--screenshot={destination / 'candidate-model-fixture-root.png'}",
-            "--dump-dom",
-            page.as_uri(),
-        ],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    ).stdout
-    _assert_browser_document(out)
+    screenshot = destination / "candidate-model-fixture-root.png"
+    out = _capture_when_done(page.as_uri(), "1440,1000", screenshot, "subtitle-result")
     match = re.search(r'<output[^>]*id="subtitle-result"[^>]*>.*?</output>', out)
     (destination / "candidate-model-fixture-subtitles.txt").write_text(
         "Candidate model with test rows, NOT the real live-payload preview.\n"
@@ -1820,12 +1819,14 @@ CanvasRenderingContext2D.prototype.clearRect=function(...args){
 CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){const m=this.measureText(text);window.__allPaint.push({text,x,y,font:this.font,top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent});if(/^(V |L |S |[\\d,]+ specs)/.test(text))window.__countPaint.push({text,left:x-m.actualBoundingBoxLeft,right:x+m.actualBoundingBoxRight,top:y-m.actualBoundingBoxAscent,bottom:y+m.actualBoundingBoxDescent});return originalText.call(this,text,x,y,...rest);};
 CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,h){if(h>=1.5&&h<=4.950001&&w>20)window.__barPaint.push({x,y,w,h});return originalRect.call(this,x,y,w,h);};
 </script>"""
-    probe = """<script>
-setTimeout(async()=>{
- await document.fonts.ready;
+    probe = (
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
  const result=document.createElement('output');result.id='count-track-result';
  const current=()=>{const box=document.getElementById('cv').getBoundingClientRect();return {cam:{...window.__arch.cam},width:box.width,height:box.height,fonts:document.fonts.status};};
  try{
+  await pageReady('the map is not painted',()=>true);
   const faces=await document.fonts.load('500 6px Inter');
   if(!faces.some(face=>face.family.replaceAll('"','').replaceAll("'",'')==='Inter'&&face.status==='loaded'))throw Error('Count probe Inter face not loaded');
   let previous='',stable=0;
@@ -1865,8 +1866,9 @@ setTimeout(async()=>{
  }catch(error){result.textContent='FAIL: '+error.message;}
  result.dataset.diagnostics=JSON.stringify({frame:window.__countFrame,current:current(),counts:window.__countPaint,bars:window.__barPaint,allPaint:window.__allPaint});
  document.body.append(result);
-},1600);
+})();
 </script>""".replace("IDS", json.dumps(ids))
+    )
     source_kind = (
         "Original captured public payload with candidate renderer"
         if captured_page.is_file()
@@ -1950,7 +1952,6 @@ def test_ocean_browser_annotation_paint_avoids_cards_connectors_and_other_labels
     import gzip
     import hashlib
     import os
-    import subprocess
 
     from scripts.architecture_explorer.visual_preview import compact_diagnostic_dom, extract_payload
 
@@ -1978,11 +1979,12 @@ CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){
 };
 </script>"""
     probe = (
-        """<script>
-setTimeout(async()=>{
- await document.fonts.ready;
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
  const result=document.createElement('output');result.id='annotation-result';result.hidden=true;
  try{
+  await pageReady('the map has no annotation labels',()=>window.__arch.annotations().labels.length);
   const faces=await document.fonts.load('500 11px Inter');
   if(!faces.some(face=>face.family.replaceAll('"','').replaceAll("'",'')==='Inter'&&face.status==='loaded'))throw Error('Actual Inter face not loaded');
   if(document.documentElement.dataset.theme!==THEME)throw Error('Wrong capture theme');
@@ -2037,7 +2039,7 @@ setTimeout(async()=>{
   result.textContent='PASS';
  }catch(error){result.textContent='FAIL: '+error.message;}
  document.body.append(result);
-},1800);
+})();
 </script>""".replace("CAMERA", json.dumps(camera))
         .replace("SOURCE", json.dumps(source_kind))
         .replace("THEME", json.dumps(theme))
@@ -2048,30 +2050,11 @@ setTimeout(async()=>{
     url = page.as_uri() + (f"#node={camera}" if camera != "default" else "#view=map")
 
     def capture_annotation(page_url: str, capture_name: str) -> str:
-        result = subprocess.run(
-            [
-                _chrome(),
-                "--headless=new",
-                "--no-sandbox",
-                "--disable-gpu",
-                f"--window-size={viewport}",
-                "--virtual-time-budget=5000",
-                f"--screenshot={destination / (capture_name + '.png')}",
-                "--dump-dom",
-                page_url,
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-            check=True,
-        )
-        out = result.stdout
-        _assert_browser_document(out)
+        out = _capture_when_done(page_url, viewport, destination / (capture_name + ".png"), "annotation-result")
         compact, manifest = compact_diagnostic_dom(out, hashlib.sha256(raw.encode()).hexdigest())
         with gzip.open(destination / (capture_name + ".html.gz"), "wt", encoding="utf-8") as compressed:
             compressed.write(compact)
         (destination / (capture_name + ".manifest.json")).write_text(json.dumps(manifest, indent=2))
-        (destination / (capture_name + ".stderr.txt")).write_text(result.stderr)
         match = re.search(r'<output[^>]*id="annotation-result"[^>]*>.*?</output>', out)
         (destination / (capture_name + ".txt")).write_text(
             source_kind
@@ -2088,6 +2071,32 @@ setTimeout(async()=>{
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
+@_NEEDS_LAYOUT
+@pytest.mark.browser
+@pytest.mark.usefixtures("headless_chromium")
+def test_a_page_that_never_gets_annotation_labels_fails_with_a_clear_text(monkeypatch, tmp_path: Path) -> None:
+    page = tmp_path / "no-labels.html"
+    source = _build_page(monkeypatch, tmp_path, _SEARCH_ROWS)
+    assert source.count("labels:annotationEvidence,") == 1
+    probe = (
+        "<script>window.__readyBound=1000;"
+        + _PAGE_READY
+        + """(async()=>{
+ const result=document.createElement('output');result.id='annotation-result';
+ try{
+  await pageReady('the map has no annotation labels',()=>window.__arch.annotations().labels.length);
+  result.textContent='PASS';
+ }catch(error){result.textContent='FAIL: '+error.message;}
+ document.body.append(result);
+})();
+</script>"""
+    )
+    page.write_text(source.replace("labels:annotationEvidence,", "labels:[],").replace("</body>", probe + "</body>"))
+    out = _capture_when_done(page.as_uri() + "#view=map", "1440,1000", tmp_path / "no-labels.png", "annotation-result")
+    assert "FAIL: Page not ready after 1 s: the map has no annotation labels" in out
+
+
+@pytest.mark.spec("PIPE-PAGES-R042")
 @pytest.mark.usefixtures("node_engine")
 def test_count_capture_uses_real_frame_scheduling_and_handles_browser_exit(tmp_path: Path) -> None:
     import os
@@ -2099,7 +2108,7 @@ def test_count_capture_uses_real_frame_scheduling_and_handles_browser_exit(tmp_p
     assert "Target.activateTarget" in source and "Page.bringToFront" in source
     assert "mode==='exact-viewport'" in source and "Emulation.setDeviceMetricsOverride" in source
     assert "state.viewport[0]!==width||state.viewport[1]!==height" in source
-    assert "document.getElementById('count-track-result')" in source
+    assert "document.getElementById(${JSON.stringify(resultId)})" in source
     assert source.index("await exited;") < source.index("rmSync(profile,")
     # The repair must retain the page's stable actual-paint synchronization and all
     # count assertions, rather than replacing requestAnimationFrame with a timer.
@@ -2159,11 +2168,12 @@ def test_ocean_browser_progress_summary_full_labels_counts_and_swatches_fit(
     # Keep the existing helper's terminal sentinel ID, not a second browser dependency.
     # The output explicitly identifies this independent summary probe and its metrics.
     probe = (
-        """<script>
-setTimeout(async()=>{
- await document.fonts.ready;
+        "<script>"
+        + _PAGE_READY
+        + """(async()=>{
  const result=document.createElement('output');result.id='count-track-result';result.hidden=true;
  try{
+  await pageReady('the sidebar summary is missing',()=>document.querySelector('#panel .stat'));
   if(innerWidth!==REQUESTED_WIDTH||innerHeight!==REQUESTED_HEIGHT)throw Error('Requested summary viewport differs from actual '+innerWidth+'x'+innerHeight);
   if(document.documentElement.dataset.theme!==THEME)throw Error('Wrong summary theme');
   const faces=await document.fonts.load('500 12px Inter');
@@ -2203,7 +2213,7 @@ setTimeout(async()=>{
   result.dataset.evidence=JSON.stringify({kind:'Full-name progress summary DOM and glyph bounds',theme:THEME,source:SOURCE,viewport:[innerWidth,innerHeight],rows:evidence});result.textContent='PASS';
  }catch(error){result.textContent='FAIL: '+error.message;}
  document.body.append(result);
-},1000);
+})();
 </script>""".replace("THEME", json.dumps(theme))
         .replace("SOURCE", json.dumps(source_kind))
         .replace("REQUESTED_WIDTH", viewport.split(",")[0])
@@ -2748,14 +2758,15 @@ def test_section_panel_counts_own_rows_and_shares_fade(monkeypatch, tmp_path: Pa
         out = drive(
             tmp_path,
             url,
-            """
-const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+            _PAGE_READY
+            + """
+const shown=id=>pageReady('the panel of '+id+' is not shown',()=>window.__arch.selected===id&&document.querySelector("#ownprog"));
 const read=()=>Object.fromEntries(Array.from(document.querySelectorAll("#ownprog .pcounts span")).map(s=>[s.dataset.k,+s.textContent.split(" ").pop()]));
-window.__arch.go("root",{instant:true}); await wait(500); const root=read();
-window.__arch.go(%r,{hit:true,open:true,instant:true}); await wait(700);
+window.__arch.go("root",{instant:true}); await shown("root"); const root=read();
+window.__arch.go(%r,{hit:true,open:true,instant:true}); await shown(%r);
 return {root, part:read(), bar:document.querySelectorAll("#ownprog .pstack i").length};
 """
-            % node,
+            % (node, node),
         )
     assert out["part"] == {"specified": 1, "landed": 0, "verified": 0, "delivered": 0}  # R030 alone sits on its part
     assert out["root"] == {"specified": 0, "landed": 0, "verified": 0, "delivered": 0}  # never its descendants

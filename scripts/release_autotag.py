@@ -6,6 +6,8 @@ and creates the annotated tag ``v<version>`` on ``SHA`` through the API, unless 
 not ``MAJOR.MINOR.PATCH``, the tag exists, the package index serves the version, or the version
 is not newer than every released tag and index version. It writes ``tag=<tag or empty>`` to
 ``$GITHUB_OUTPUT``. Every skip is a notice and exit 0; an unreadable API or index exits 1.
+A read or write refused for its rate limit is repeated after the wait the answer names, for at
+most ``RETRY_BUDGET`` seconds in one run.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
@@ -66,6 +69,56 @@ def _request(url: str, token: str | None = None, data: dict | None = None) -> by
         return response.read()
 
 
+#: Seconds one run may wait for rate limits; the job has 10 minutes for everything.
+RETRY_BUDGET = 300
+#: The wait when a rate-limit answer names none.
+DEFAULT_WAIT = 60
+
+
+def rate_limit_wait(error: urllib.error.HTTPError, now: float) -> int | None:
+    """Seconds to wait before repeating a rate-limited request, or None for any other error."""
+    headers = error.headers or {}
+    exhausted = headers.get("X-RateLimit-Remaining") == "0"
+    after = headers.get("Retry-After", "")
+    limited = error.code == 429 or (
+        error.code == 403 and (exhausted or bool(after) or "rate limit" in f"{error.reason} {_body(error)}".lower())
+    )
+    if not limited:
+        return None
+    if after.isdecimal():
+        return max(1, int(after))
+    reset = headers.get("X-RateLimit-Reset", "")
+    if exhausted and reset.isdecimal():
+        return max(1, int(reset) - int(now) + 1)
+    return DEFAULT_WAIT
+
+
+def _body(error: urllib.error.HTTPError) -> str:
+    return error.read().decode("utf-8", "replace") if error.fp else ""
+
+
+class PatientRequest:
+    """``send``, repeated after a rate limit until the waits of this run would exceed the budget."""
+
+    def __init__(self, send=_request, sleep=time.sleep, clock=time.time, budget: int = RETRY_BUDGET) -> None:
+        self.send, self.sleep, self.clock, self.budget = send, sleep, clock, budget
+
+    def __call__(self, url: str, token: str | None = None, data: dict | None = None) -> bytes:
+        while True:
+            try:
+                return self.send(url, token, data)
+            except urllib.error.HTTPError as error:
+                wait = rate_limit_wait(error, self.clock())
+                if wait is None:
+                    raise
+                if wait > self.budget:
+                    print(f"::error::rate limit: the answer asks for {wait} s and {self.budget} s of waiting are left")
+                    raise
+            print(f"::notice::rate limit: repeating the request in {wait} s")
+            self.budget -= wait
+            self.sleep(wait)
+
+
 def remote_tags(repository: str, token: str, request=_request) -> set[str]:
     try:
         refs = json.loads(request(f"{API}/repos/{repository}/git/matching-refs/tags/v", token))
@@ -89,22 +142,30 @@ def index_versions(name: str, request=_request) -> set[str]:
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
 
 
-def failed_checks(repository: str, sha: str, request=_request) -> list[str]:
+def failed_checks(repository: str, sha: str, token: str, request=_request) -> list[str]:
     """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4).
 
-    Read without a token: connector repositories are public, and the job token cannot carry
-    ``checks: read`` because the connector's caller workflow does not grant it. Any read error
-    propagates, so a commit whose checks cannot be read is never tagged.
+    The job token needs no ``checks: read``: connector repositories are public, and a public
+    check run is readable with any token. The token gives the job its own rate limit instead of
+    the one that every anonymous job behind the runner's address shares. Any read error propagates,
+    and an answer without every check run is an error, so a commit whose checks cannot be read is
+    never tagged. This job is itself a check run of ``sha``, so an empty list is never complete.
     """
-    bad: list[str] = []
+    runs: list[dict] = []
     page = 1
     while True:
-        body = json.loads(request(f"{API}/repos/{repository}/commits/{sha}/check-runs?per_page=100&page={page}"))
-        runs = body.get("check_runs", [])
-        bad += [r["name"] for r in runs if r.get("status") == "completed" and r.get("conclusion") in BAD_CONCLUSIONS]
-        if len(runs) < 100:
-            return sorted(set(bad))
+        url = f"{API}/repos/{repository}/commits/{sha}/check-runs?per_page=100&page={page}"
+        body = json.loads(request(url, token))
+        found, total = body["check_runs"], body["total_count"]
+        runs += found
+        if len(found) < 100:
+            break
         page += 1
+    if not runs or len(runs) < total:
+        raise ValueError(f"read {len(runs)} of {total} check runs of {sha}; the commit is not tagged")
+    return sorted(
+        {r["name"] for r in runs if r.get("status") == "completed" and r.get("conclusion") in BAD_CONCLUSIONS}
+    )
 
 
 def create_tag(repository: str, tag: str, sha: str, token: str, request=_request) -> None:
@@ -124,8 +185,9 @@ def create_tag(repository: str, tag: str, sha: str, token: str, request=_request
         raise
 
 
-def run(root: Path, repository: str, sha: str, token: str, request=_request) -> str:
+def run(root: Path, repository: str, sha: str, token: str, request=None) -> str:
     """The created tag, or '' with the reason printed as a notice."""
+    request = request or PatientRequest()
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
     if "name" not in project or not isinstance(project.get("version"), str):
         print("::notice::no static [project] name and version; nothing to tag")
@@ -135,7 +197,7 @@ def run(root: Path, repository: str, sha: str, token: str, request=_request) -> 
     if tag is None:
         print(f"::notice::{reason}")
         return ""
-    bad = failed_checks(repository, sha, request)
+    bad = failed_checks(repository, sha, token, request)
     if bad:
         print(f"::notice::{sha} has a failed or cancelled check ({', '.join(bad)}); {tag} is not tagged")
         return ""

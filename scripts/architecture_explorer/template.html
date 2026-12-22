@@ -46,7 +46,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .crumbs .sep{color:var(--faint)}
 .search{position:relative;flex:1 1 260px;max-width:420px;min-width:0}
 .search input{width:100%;font:14px var(--font-body);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:7px 10px;min-height:34px}
-.results{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:min(60vh,440px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+.results{position:fixed;inset:auto;margin:0;color:var(--fg);max-height:min(60vh,440px);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
 .results button{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:6px 8px;color:var(--fg);cursor:pointer;font:13px var(--font-body)}
 .results button:hover,.results button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .results .k{font:500 10.5px var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);align-self:center}
@@ -324,7 +324,7 @@ header.top,.toolbar{background:var(--glass-chrome);border:1px solid var(--glass-
 .toolbar{flex-wrap:nowrap;position:relative}.toolbar .crumbs{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}.toolbar .search{flex:0 1 260px;min-width:0}
 .lens-src{display:none}.toolbar .sel{flex:0 0 auto;max-width:11rem}
 details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:32px}details.tools>summary::-webkit-details-marker{display:none}
-.tools-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:flex;flex-direction:column;gap:8px;min-width:15rem;max-width:min(24rem,88vw);max-height:70vh;overflow:auto;padding:10px;border-radius:14px}
+.tools-pop{position:fixed;inset:auto;margin:0;color:var(--fg);display:flex;flex-direction:column;gap:8px;min-width:15rem;max-width:min(24rem,88vw);max-height:70vh;overflow:auto;padding:10px;border-radius:14px}
 .tools-menu{background:var(--surface);border:1px solid var(--line);box-shadow:var(--glass-shadow)}
 .tools-zoom{display:flex;gap:6px}.tools-pop .legend,.tools-pop .edgelegend,.tools-pop .modelegend{display:flex;flex-wrap:wrap;gap:4px 12px}
 @media (max-width:760px){.toolbar{overflow-x:auto}.toolbar .crumbs{display:none}.toolbar .search{flex:1 0 160px;min-width:160px}.toolbar #back,.toolbar #up{padding:4px 8px}details.tools>summary{min-height:44px}.tools-pop .btn,.tools-pop .chip,.tools-pop select.sel,.tools-pop button,.tools-pop summary{min-height:44px}.tools-zoom .btn{min-width:44px}}
@@ -342,7 +342,7 @@ details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:n
     <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
     <div class="search" role="search">
       <input id="q" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-haspopup="listbox" aria-keyshortcuts="/" autocomplete="off" spellcheck="false" placeholder="Search a capability, spec ID or part  ( / )" aria-label="Search a capability, spec ID or part. Press slash to focus." aria-controls="results">
-      <div class="results" id="results" role="listbox" aria-label="Search results" hidden></div>
+      <div class="results" id="results" popover="manual" role="listbox" aria-label="Search results" hidden></div>
       <div class="sr" id="qstatus" role="status" aria-live="polite"></div>
     </div>
     <select class="sel" id="lens" aria-label="Lens: how to read the map">
@@ -368,7 +368,7 @@ details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:n
     </div>
     </div>
     <details class="tools" id="tools"><summary class="btn" aria-label="Flows, legend and zoom">Tools</summary>
-      <div class="tools-pop tools-menu">
+      <div class="tools-pop tools-menu" popover="manual">
         <select class="sel" id="flowsel" aria-label="Play a flow through the system"><option value="">Flows</option></select>
         <div class="tools-zoom"><button class="btn" id="zin" type="button" aria-label="Zoom in">+</button><button class="btn" id="zout" type="button" aria-label="Zoom out">&#8722;</button><button class="btn" id="zfit" type="button" aria-label="Show the whole map">&#9635;</button><button class="btn" id="zfull" type="button" aria-label="Full screen (F)" title="Full screen (F)">&#x26F6;</button><button class="btn" id="zpanel" type="button" aria-label="Hide the side panel" aria-pressed="false" title="Hide or show the side panel">&#x25E7;</button></div>
         <div class="legend" id="legend" aria-label="Layer colors"></div>
@@ -377,7 +377,7 @@ details.tools{position:relative;flex:0 0 auto}details.tools>summary{list-style:n
       </div>
     </details>
     <details class="tools more" id="more"><summary class="btn" aria-label="More: exports">&#8943;</summary>
-      <div class="tools-pop tools-menu"><button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button><button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button></div>
+      <div class="tools-pop tools-menu" popover="manual"><button class="btn sm" id="xjson" type="button" title="Download the rows of this view with their artifact paths as JSON">Export JSON</button><button class="btn sm" id="xmd" type="button" title="Download the rows of this view with their artifact paths as Markdown">Export Markdown</button></div>
     </details>
   </div>
   <main class="work">
@@ -437,7 +437,7 @@ place(T,[0,0,T.layout.w,T.layout.h],true);
 
 // ---------- canvas + camera ----------
 const cv=$("cv"), ctx=cv.getContext("2d");
-let W=0,H=0,DPR=1, cam={x:0,y:0,k:1}, anim=null, dirty=true, C={};
+let W=0,H=0,DPR=1, cam={x:0,y:0,k:1}, anim=null, dirty=true, painted=false, C={};
 function readColors(){ const cs=getComputedStyle(document.documentElement); const g=v=>cs.getPropertyValue(v).trim();
   C={bg:g("--sheet"),surface:g("--surface"),fg:g("--fg"),muted:g("--muted"),faint:g("--faint"),line:g("--line"),edge:g("--edge"),accent:g("--accent"),bandA:g("--band-a"),bandB:g("--band-b"),
      display:g("--font-display"),body:g("--font-body"),mono:g("--font-mono"),
@@ -702,7 +702,7 @@ function frame(now){
     // DOM chrome is also an obstacle; no caption may sit under the zoom controls or build/hint text.
     const origin=cv.getBoundingClientRect();
     for(const e of [$("fresh"),$("hint")]){const r=e.getBoundingClientRect();annotationRects.push([r.left-origin.left,r.top-origin.top,r.width,r.height]);}
-    paintAnnotations(); paintStories(); }
+    paintAnnotations(); paintStories(); painted=true; }
   requestAnimationFrame(frame);
 }
 
@@ -1189,7 +1189,15 @@ function loadExtra(){ if(extraAsked) return; extraAsked=true;
 const q=$("q"), res=$("results"), qstat=$("qstatus"); let hits=[], cur=-1, activeQ="";
 function setCur(i){ const bs=[...res.querySelectorAll(".res")]; cur=i; bs.forEach((b,k)=>b.setAttribute("aria-selected",String(k===i)));
   if(i>=0&&bs[i]){ q.setAttribute("aria-activedescendant",bs[i].id); bs[i].scrollIntoView({block:"nearest"}); } else q.removeAttribute("aria-activedescendant"); }
-function showResults(open){ res.hidden=!open; q.setAttribute("aria-expanded",String(open)); }
+// Menus and search results open in the browser's top layer: the map, the panel and the scrolling phone toolbar
+// can neither cover nor clip them. They keep their place under the control that opened them.
+const popped=new Map();
+function placePopped(){ const vw=document.documentElement.clientWidth; popped.forEach((anchor,pop)=>{ const a=anchor.getBoundingClientRect(); pop.style.top=(a.bottom+6)+"px";
+  if(pop===res) pop.style.width=Math.min(vw-16,Math.max(a.width,280))+"px";
+  const w=pop.offsetWidth, x=pop===res?a.left:a.right-w; pop.style.left=Math.max(8,Math.min(x,vw-w-8))+"px"; }); }
+function popOver(pop,anchor,open){ if(open){ popped.set(pop,anchor); if(!pop.matches(":popover-open")) pop.showPopover(); placePopped(); } else { popped.delete(pop); if(pop.matches(":popover-open")) pop.hidePopover(); } }
+["scroll","resize"].forEach(t=>window.addEventListener(t,placePopped,{capture:true,passive:true}));
+function showResults(open){ res.hidden=!open; popOver(res,q,open); q.setAttribute("aria-expanded",String(open)); }
 function doSearch(){ const v=q.value.trim(); res.textContent=""; cur=-1; q.removeAttribute("aria-activedescendant");
   if(v.length<2){ hits=[]; showResults(false); qstat.textContent=""; return; }
   loadExtra(); hits=SX.search(v);
@@ -1226,7 +1234,7 @@ document.addEventListener("pointerdown",e=>{ if(!res.hidden&&!e.target.closest("
 document.addEventListener("keydown",e=>{ if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!e.altKey){ const t=e.target, tag=t&&t.tagName; if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable)) return; e.preventDefault(); q.focus(); q.select(); } });
 
 // ---------- header, theme, boot ----------
-(function header(){ 
+(function header(){
   $("sub").textContent="Canopy shows the whole ecosystem, its specs and its delivery state: "+fmt(META.rows)+" spec rows in "+fmt(META.nodes)+" parts ("+fmt(META.mapped)+" mapped, "+fmt(META.unmapped)+" unmapped).";
   const heads=Object.keys(META.heads).sort(), built=META.built_at||"";
   $("freshsum").textContent="Built "+built.replace("T"," ").replace("Z"," UTC")+" from "+heads.length+" repository heads";
@@ -1260,7 +1268,7 @@ oceanMotionState();
     if(k==="v"){ const b=$(v); if(b.getAttribute("aria-pressed")!=="true") b.click(); }
     else { if(on) on.click(); const b=document.querySelector('.lens-src [data-mode="'+v+'"]'); if(b) b.click(); } sync(); };
   new MutationObserver(sync).observe(document.querySelector(".lens-src"),{subtree:true,attributes:true,attributeFilter:["aria-pressed","hidden"]});
-  document.querySelectorAll("details.tools").forEach(d=>d.addEventListener("toggle",()=>{ if(d.open) document.querySelectorAll("details.tools").forEach(o=>{ if(o!==d) o.open=false; }); }));
+  document.querySelectorAll("details.tools").forEach(d=>d.addEventListener("toggle",()=>{ popOver(d.querySelector(".tools-pop"),d.querySelector("summary"),d.open); if(d.open) document.querySelectorAll("details.tools").forEach(o=>{ if(o!==d) o.open=false; }); }));
   document.addEventListener("click",e=>{ document.querySelectorAll("details.tools[open]").forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
   sync(); })();
 function curDark(){ const t=rootEl.getAttribute("data-theme"); if(t) return t==="dark"; return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches; }
@@ -1304,6 +1312,7 @@ if(location.hash.length>1) applyHash(true);
 window.addEventListener("hashchange",()=>{ const h=ArchSearch.parseHash(location.hash); if((h.node||(h.repo&&!h.doc&&!h.q?repoTop(h.repo):"")||"root")!==selected||h.q!==activeQ||(h.doc||"")!==(doc?doc.family+"/"+doc.file:"")||(h.row||"")!==drawerRow||(h.mode||"architecture")!==mode) applyHash(false); });
 scheduleSettle(); requestAnimationFrame(frame);
 window.__storyQA=()=>storyEvidence;
-window.__arch={ get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
+// settled: the current view is laid out and painted, and no flight, pulse or redraw is pending.
+window.__arch={ get settled(){return painted&&!anim&&!pulse&&!dirty;}, get depSegs(){return depSegs;}, go, modeStyle:id=>modeStyle(nodes[id]), get mode(){return mode;}, get drawerRow(){return drawerRow;}, relDim:()=>Object.keys(nodes).filter(id=>!relNode(id)), relProg:id=>relProg(id), ownQuestions:id=>ownQuestions(nodes[id]), setMode, openDrawer, search:(...a)=>SX.search(...a), get hits(){return hits;}, get cam(){return cam;}, get focus(){return focus;}, get selected(){return selected;}, rect:id=>R[id], meta:META, go, up, hitAt, visible:()=>hitList.length, annotations:()=>({labels:annotationEvidence,rects:annotationRects,segments:annotationSegments}) };
 })();
 </script>

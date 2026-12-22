@@ -6,6 +6,7 @@ import io
 import json
 import sys
 import urllib.error
+from email.message import Message
 from pathlib import Path
 
 import pytest
@@ -19,8 +20,13 @@ SHA = "a" * 40
 REPO = "Org/demo-mcp"
 
 
-def _http_error(url: str, code: int) -> urllib.error.HTTPError:
-    return urllib.error.HTTPError(url, code, "error", {}, io.BytesIO(b"{}"))
+def _http_error(
+    url: str, code: int, headers: dict[str, str] | None = None, body: bytes = b"{}"
+) -> urllib.error.HTTPError:
+    message = Message()
+    for name, value in (headers or {}).items():
+        message[name] = value
+    return urllib.error.HTTPError(url, code, "error", message, io.BytesIO(body))
 
 
 class FakeApi:
@@ -34,7 +40,7 @@ class FakeApi:
         checks: dict[str, str] | None = None,
     ) -> None:
         self.tags, self.published, self.ref_conflict = set(tags), published, ref_conflict
-        self.checks = checks or {}
+        self.checks = {"auto-tag": "in_progress"} if checks is None else checks
         self.writes: list[tuple[str, dict]] = []
 
     def __call__(self, url: str, token: str | None = None, data: dict | None = None) -> bytes:
@@ -50,7 +56,7 @@ class FakeApi:
         if "/git/matching-refs/tags/v" in url:
             return json.dumps([{"ref": f"refs/tags/{tag}"} for tag in sorted(self.tags)]).encode()
         if f"/commits/{SHA}/check-runs" in url:
-            assert token is None, "check runs are read without the job token"
+            assert token == "tok", "an anonymous read shares the rate limit of the runner's address"
             runs = [{"name": name, "status": "completed", "conclusion": end} for name, end in self.checks.items()]
             return json.dumps({"total_count": len(runs), "check_runs": runs}).encode()
         if url.startswith("https://pypi.org/pypi/demo-mcp/json"):
@@ -139,3 +145,83 @@ def test_a_commit_with_a_failed_or_cancelled_check_is_never_tagged(tmp_path: Pat
 def test_a_commit_whose_other_checks_all_succeeded_is_tagged(tmp_path: Path) -> None:
     api = FakeApi({"v1.2.3"}, {"1.2.3"}, checks={"lint": "success", "docs": "skipped", "x": "neutral"})
     assert release_autotag.run(_project(tmp_path, "1.3.0"), REPO, SHA, "tok", api) == "v1.3.0"
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"message": "Not Found"},
+        {"total_count": 0, "check_runs": []},
+        {"total_count": 2, "check_runs": [{"name": "lint", "status": "completed", "conclusion": "success"}]},
+    ],
+)
+def test_an_incomplete_check_read_is_an_error_and_never_no_failed_checks(tmp_path: Path, answer: dict) -> None:
+    api = FakeApi({"v1.2.3"}, {"1.2.3"})
+
+    def request(url: str, token: str | None = None, data: dict | None = None) -> bytes:
+        return json.dumps(answer).encode() if "/check-runs" in url else api(url, token, data)
+
+    with pytest.raises((KeyError, ValueError)):
+        release_autotag.run(_project(tmp_path, "1.3.0"), REPO, SHA, "tok", request)
+    assert api.writes == []
+
+
+class Limited:
+    """A server that refuses the first requests and then answers."""
+
+    def __init__(self, *errors: urllib.error.HTTPError) -> None:
+        self.errors, self.waits = list(errors), []
+
+    def __call__(self, url: str, token: str | None = None, data: dict | None = None) -> bytes:
+        if self.errors:
+            raise self.errors.pop(0)
+        return b"answer"
+
+    def patient(self, budget: int = release_autotag.RETRY_BUDGET) -> release_autotag.PatientRequest:
+        return release_autotag.PatientRequest(self, self.waits.append, lambda: 1000.0, budget)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize(
+    ("code", "headers", "body", "wait"),
+    [
+        (429, {"Retry-After": "7"}, b"{}", 7),
+        (403, {"Retry-After": "9"}, b"{}", 9),
+        (403, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1030"}, b"{}", 31),
+        (403, {}, b'{"message": "API rate limit exceeded"}', release_autotag.DEFAULT_WAIT),
+    ],
+)
+def test_a_rate_limited_request_is_repeated_after_the_wait_the_answer_names(
+    code: int, headers: dict[str, str], body: bytes, wait: int
+) -> None:
+    server = Limited(_http_error("u", code, headers, body))
+    assert server.patient()("u", "tok") == b"answer"
+    assert server.waits == [wait]
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+@pytest.mark.parametrize(
+    "error",
+    [
+        _http_error("u", 403, {"X-RateLimit-Remaining": "4999"}, b'{"message": "Resource not accessible"}'),
+        _http_error("u", 404),
+        _http_error("u", 500, {"Retry-After": "1"}),
+    ],
+)
+def test_any_other_error_stops_the_job_at_once(error: urllib.error.HTTPError) -> None:
+    server = Limited(error)
+    with pytest.raises(urllib.error.HTTPError):
+        server.patient()("u", "tok")
+    assert server.waits == []
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.4")
+def test_the_waits_of_one_run_stay_inside_the_budget() -> None:
+    limits = [_http_error("u", 429, {"Retry-After": "40"}) for _ in range(3)]
+    server = Limited(*limits)
+    with pytest.raises(urllib.error.HTTPError):
+        server.patient(budget=100)("u", "tok")
+    assert server.waits == [40, 40]
+    # The whole budget and the job's other steps fit in the job's 10 minutes.
+    assert release_autotag.RETRY_BUDGET <= 5 * 60

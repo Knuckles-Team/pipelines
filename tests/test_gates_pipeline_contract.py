@@ -320,15 +320,23 @@ def test_full_suite_shards_run_every_shard_under_the_caller_grants() -> None:
 # spec: PIPE-RELEASE-R007.19
 @pytest.mark.spec("PIPE-RELEASE-R007.19")
 def test_persistent_runner_prunes_its_cache_root_and_keeps_scanners_under_it() -> None:
-    steps = yaml.safe_load(GATES_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["gates"]["steps"]
+    workflow = yaml.safe_load(GATES_WORKFLOW.read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["gates"]["steps"]
     by_name = {step.get("name"): step for step in steps}
     prune = by_name["Prune the runner's persistent caches"]
     assert prune["if"] == "always() && steps.persist.outputs.enabled == 'true'"
     assert 'prune_ci_cache.sh" "$CI_CACHE_ROOT"' in prune["run"]
     assert steps[-2] is prune and steps[-1]["name"] == "Save the uv cache"
-    source = by_name["Fetch the scanner recipes"]
-    assert 'root="$CI_CACHE_ROOT/scanners/$key"' in source["run"]
-    assert by_name["Restore the scanner toolchain"]["if"].startswith("steps.persist.outputs.enabled != 'true'")
+    # Each test shard finds the scanners the gates job built; compiling them again takes a shard's whole time cap.
+    recipes = {}
+    for job in ("gates", "tests"):
+        by_name = {step.get("name"): step for step in workflow["jobs"][job]["steps"]}
+        source = by_name["Fetch the scanner recipes"]
+        assert source["env"]["PERSIST"] == "${{ steps.persist.outputs.enabled }}"
+        assert by_name["Restore the scanner toolchain"]["if"].startswith("steps.persist.outputs.enabled != 'true'")
+        recipes[job] = [line for line in source["run"].splitlines() if "key=" in line or "root=" in line]
+    assert '  root="$CI_CACHE_ROOT/scanners/$key"' in recipes["gates"]
+    assert recipes["tests"] == recipes["gates"]
 
 
 @pytest.mark.spec("PIPE-RELEASE-R007.2")

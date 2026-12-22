@@ -6,7 +6,7 @@ const {spawn}=require('node:child_process');
 const {mkdtempSync,writeFileSync,rmSync}=require('node:fs');
 const {tmpdir}=require('node:os');
 const {join}=require('node:path');
-const [chrome,url,viewport,screenshot,mode]=process.argv.slice(2);
+const [chrome,url,viewport,screenshot,mode,resultId='count-track-result']=process.argv.slice(2);
 if(mode&&mode!=='exact-viewport')throw Error('Unknown capture mode');
 const [requestedWidth,requestedHeight]=viewport.split(',').map(Number);
 if(!chrome||!url||!screenshot||![requestedWidth,requestedHeight].every(n=>Number.isFinite(n)&&n>0))throw Error('Expected browser, URL, width,height, screenshot path');
@@ -16,7 +16,7 @@ if(!chrome||!url||!screenshot||![requestedWidth,requestedHeight].every(n=>Number
 // viewport CI measures in every browser so a result never depends on which binary found (PIPE-PAGES-R042).
 const pinned=!mode&&requestedWidth<500,width=pinned?500:requestedWidth,height=pinned?757:requestedHeight,exact=mode==='exact-viewport'||pinned;
 const profile=mkdtempSync(join(tmpdir(),'architecture-count-'));
-const browser=spawn(chrome,['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${profile}`,`--window-size=${width},${height}`,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
+const browser=spawn(chrome,['--headless=new','--no-sandbox','--password-store=basic','--disable-gpu','--disable-dev-shm-usage','--remote-debugging-pipe',`--user-data-dir=${profile}`,`--window-size=${width},${height}`,'about:blank'],{stdio:['ignore','ignore','pipe','pipe','pipe']});
 let serial=0,buffer='',closed=false;
 const pending=new Map();
 const rejectPending=error=>{for(const request of pending.values()){clearTimeout(request.timer);request.reject(error);}pending.clear();};
@@ -52,15 +52,15 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await command('Page.navigate',{url});
   const start=Date.now();let completed=false;
   while(Date.now()-start<20000){
-    if(await evaluate("!!document.getElementById('count-track-result')")){completed=true;break;}
+    if(await evaluate(`!!document.getElementById(${JSON.stringify(resultId)})`)){completed=true;break;}
     await delay(100);
   }
-  const state=await evaluate("({hidden:document.hidden,viewport:[innerWidth,innerHeight],mode:document.compatMode,charset:document.characterSet,result:document.getElementById('count-track-result')?.textContent||null})");
+  const state=await evaluate("({hidden:document.hidden,viewport:[innerWidth,innerHeight],mode:document.compatMode,charset:document.characterSet,result:document.getElementById("+JSON.stringify(resultId)+")?.textContent||null})");
   const shot=await command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
   writeFileSync(screenshot,Buffer.from(shot.data,'base64'));
   process.stdout.write(await evaluate("'<!doctype html>\\n'+document.documentElement.outerHTML"));
   process.stderr.write('\nCOUNT_CAPTURE '+JSON.stringify({kind:'real wall-clock CDP; original double-RAF probe unchanged',elapsed_ms:Date.now()-start,...state})+'\n');
-  if(!completed)throw Error('Count result missing after 20 seconds of real frame scheduling');
+  if(!completed)throw Error(resultId+' missing after 20 seconds of real frame scheduling');
   if(state.hidden||state.mode!=='CSS1Compat'||state.charset!=='UTF-8')throw Error('Count capture was not visible UTF-8 standards mode');
   if(exact&&(state.viewport[0]!==width||state.viewport[1]!==height))throw Error('Requested viewport differs from actual: '+JSON.stringify({requested:[width,height],actual:state.viewport}));
   // PASS versus the expected old-formula FAIL is asserted by the owning Python test.
