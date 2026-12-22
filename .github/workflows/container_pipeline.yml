@@ -595,16 +595,24 @@ jobs:
           set -euo pipefail
           flags='--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host'
           boot() {
-            docker buildx inspect "$BUILDER_NAME" > /dev/null 2>&1 \
-              || docker buildx create --name "$BUILDER_NAME" --driver docker-container --buildkitd-flags "$flags" > /dev/null
-            timeout 300 docker buildx inspect --bootstrap "$BUILDER_NAME" > /dev/null
+            docker buildx inspect "$1" > /dev/null 2>&1 \
+              || docker buildx create --name "$1" --driver docker-container --buildkitd-flags "$flags" > /dev/null
+            timeout 300 docker buildx inspect --bootstrap "$1" > /dev/null
           }
-          if ! boot; then
-            echo '::warning::Persistent builder did not boot; replacing it.'
-            docker buildx rm --force "$BUILDER_NAME" > /dev/null 2>&1 || true
-            boot
-          fi
-          echo "name=$BUILDER_NAME" >> "$GITHUB_OUTPUT"
+          # A busy host disk can hold one container start past the limit. The next attempt takes a new name,
+          # so it never waits for the container that is stuck. A removal has its own limit for the same reason.
+          for attempt in 1 2 3; do
+            name="$BUILDER_NAME"
+            [ "$attempt" = 1 ] || name="$BUILDER_NAME-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if boot "$name"; then
+              echo "name=$name" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::BuildKit builder $name did not boot (attempt $attempt of 3)."
+            timeout 60 docker buildx rm --force "$name" > /dev/null 2>&1 || true
+          done
+          echo '::error::No BuildKit builder booted in three attempts.'
+          exit 1
 
       - name: Log in to Docker registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
@@ -767,12 +775,17 @@ jobs:
         with: *docker_build_push_with
 
       # Keep the persistent builder's local cache bounded; the registry cache is the
-      # durable copy. Never a gate.
+      # durable copy. A builder of a later start attempt serves this job only. Never a gate.
       - name: Bound the builder cache
         if: always() && steps.builder.outputs.name != ''
         env:
           BUILDER_NAME: ${{ steps.builder.outputs.name }}
-        run: docker buildx prune --builder "$BUILDER_NAME" --force --keep-storage 30gb > /dev/null 2>&1 || true
+        run: |
+          if [ "$BUILDER_NAME" = ci-shared ]; then
+            docker buildx prune --builder "$BUILDER_NAME" --force --keep-storage 30gb > /dev/null 2>&1 || true
+          else
+            timeout 60 docker buildx rm --force "$BUILDER_NAME" > /dev/null 2>&1 || true
+          fi
 
       # Post-release verification (PIPE-RELEASE-R012, R012.2): every publishing run
       # (main push, v* tag, release repair, SDK rebuild) proves the artifact it was
