@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from pipelines_hooks.privacy import patterns
@@ -30,14 +31,26 @@ def _persisted_machine_path(line: str) -> bool:
     return bool(re.match(r"^(?:[a-z]:|[/\\]|~)", value, re.IGNORECASE))
 
 
+@lru_cache(maxsize=8)
+def _any_word(values: frozenset[str]) -> re.Pattern[str] | None:
+    """One pattern for every value as a whole word; it is built once, not for each line."""
+    spelled = "|".join(re.escape(value) for value in sorted(values))
+    return re.compile(rf"(?<![\w-])(?:{spelled})(?![\w-])") if values else None
+
+
 def _has_identifier(line: str, identifiers: frozenset[str]) -> bool:
-    folded = line.casefold()
-    return any(re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", folded) for value in identifiers)
+    pattern = _any_word(identifiers)
+    return pattern is not None and pattern.search(line.casefold()) is not None
 
 
 def _attributed_name(line: str, names: frozenset[str]) -> bool:
     """Recognize explicit attribution, account fields, and name-role labels."""
     line = line.casefold()
+    # Each rule below needs the name itself. Only an ASCII name is ruled out by a plain search: case folding
+    # and the case rules of ``re`` differ for a few other letters.
+    names = frozenset(name for name in names if not name.isascii() or name.casefold() in line)
+    if not names:
+        return False
     role = r"(?:author|owner|maintainer|committer|contributor|creator|operator|username|user(?:\.name)?|account)"
     prefix = rf"(?:\b{role}(?:[ _-]name)?[\"']?\s*[:=]\s*|\b(?:authored|written|created|generated|maintained|owned|committed|signed)[ -]by\s+)"
     prefix += r"|\bgit\s+config\s+(?:(?:--global|--local|--system)\s+)?user\.name\s+"

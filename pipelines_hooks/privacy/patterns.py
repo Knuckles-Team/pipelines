@@ -88,6 +88,8 @@ _API_ENDPOINT_BEFORE = re.compile(r"""(?:\bendpoint\w*|(?:^|\\n)\s*home)\s*[:=]\
 
 def has_real_home_path(line: str) -> bool:
     """Whether any home-path match on the line is NOT a documented stand-in."""
+    if "/home/" not in line and "users" not in line.casefold():
+        return False  # every form of the pattern holds one of the two
     for match in HOME_PATH_RE.finditer(line):
         if _API_ENDPOINT_BEFORE.search(line[: match.start()]):
             continue  # `endpoint = "/Users/Me"`: an HTTP route a client calls, not a filesystem path
@@ -103,6 +105,8 @@ _INTERPOLATED = re.compile(r"^\$(?:\{[A-Za-z_][A-Za-z0-9_]*\}|\{\{[^}]*\}\}|[A-Z
 
 def credential_uri_leak(line: str) -> bool:
     """A credential-bearing URI whose secret is real and whose host is not reserved."""
+    if "://" not in line:
+        return False
     match = CREDENTIAL_URI_RE.search(line)
     if match is None or is_placeholder_secret(match.group("secret")) or _INTERPOLATED.match(match.group("secret")):
         return False

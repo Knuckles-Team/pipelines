@@ -10,13 +10,13 @@ identities therefore remain sensitive while longer product words do not match.
 from __future__ import annotations
 
 import codecs
+import mmap
 import re
 import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
-
 
 READ_SIZE = 64 * 1024
 MAX_GROUP_BYTES = 64 * 1024
@@ -125,15 +125,42 @@ def _groups(stream: BinaryIO) -> Iterator[tuple[int, bytes]]:
         yield last
 
 
+def _candidate_pattern(identities: tuple[bytes, ...]) -> re.Pattern[bytes] | None:
+    """What a body must hold for :func:`group_matches` to accept any group of it, or ``None`` when nothing can match.
+
+    A match is the identity's characters in order with only separators between them, in ASCII letters of any
+    case. This tests exactly that and leaves out the boundary rules, so it admits more and never less: a body
+    without a hit has no finding, and only a body with one is read character by character.
+    """
+    spelled = []
+    for identity in identities:
+        if identity and identity.isascii():
+            spelled.append(b"[_-]*".join(re.escape(bytes((value,))) for value in identity))
+    return re.compile(b"|".join(spelled), re.IGNORECASE) if spelled else None
+
+
+def _may_hold(path: Path, pattern: re.Pattern[bytes]) -> bool:
+    """Whether the body of ``path`` holds a candidate; the file is mapped, never loaded whole."""
+    if path.stat().st_size == 0:
+        return False
+    with path.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as body:
+        return pattern.search(body) is not None
+
+
 def scan_prohibited_identities(
     root: Path, paths: Iterable[Path], identities: tuple[bytes, ...]
 ) -> list[IdentityFinding]:
     """Every tracked path name and body occurrence of a prohibited identity."""
     findings: list[IdentityFinding] = []
+    pattern = _candidate_pattern(identities)
+    if pattern is None:
+        return findings
     for path in paths:
         relative = path.relative_to(root).as_posix()
         if group_matches(relative.encode(), identities):
             findings.append(IdentityFinding(relative, 0, relative))
+        if not _may_hold(path, pattern):
+            continue
         with path.open("rb") as stream:
             findings.extend(
                 IdentityFinding(relative, line, group.decode("utf-8", "replace"))

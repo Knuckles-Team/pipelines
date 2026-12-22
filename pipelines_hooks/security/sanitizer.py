@@ -85,9 +85,14 @@ def content_violations(blob: bytes, relative: Path) -> list[str]:
     if len(blob) > MAX_SCAN_BYTES:
         return [f"Source file exceeds security scan boundary: '{relative}'"]
     try:
-        lines = blob.decode("utf-8").splitlines()
+        text = blob.decode("utf-8")
     except (OSError, UnicodeError):
         return [f"Source file could not be inspected: '{relative}'"]
+    # What matches on a line also matches in the whole text, because a line break is no word character. So a
+    # text without any match has no finding, and only the others are read line by line.
+    if not any(pattern.search(text) for _label, pattern in SECRET_PATTERNS):
+        return []
+    lines = text.splitlines()
     return [
         f"Potential unmasked secret ({label}) detected in {relative}:{number}. If this is a reviewed "
         "synthetic fixture, mark that line '# sanitizer:ignore - <reason>'; do NOT rename or reword to evade the pattern."

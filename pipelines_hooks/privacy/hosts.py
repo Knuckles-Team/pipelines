@@ -54,6 +54,12 @@ def is_reserved_hostname(host: str) -> bool:
     return bool(candidate) and (_is_reserved_name(candidate) or _is_reserved_address(candidate))
 
 
+#: Every match of the pattern above holds one of these.
+_INTERNAL_ENDINGS = (".arpa", ".internal", ".corp", ".lan", ".cluster.local")
+
+
 def internal_endpoint_in_line(line: str) -> bool:
     """Whether a line contains a non-reserved internal-hostname literal."""
+    if not any(ending in line for ending in _INTERNAL_ENDINGS):
+        return False
     return any(not is_reserved_hostname(m.group(0)) for m in BARE_INTERNAL_HOSTNAME_RE.finditer(line))
