@@ -605,10 +605,6 @@ def test_connector_pr_workflow_installs_the_identity_catalog_from_the_callers_se
     assert "printf '%s' \"$PROHIBITED_IDENTITY_CATALOG\"" in setup and "prohibited-identities.json" in setup
     assert ".config/arbora/governance/prohibited-identities.json" in setup and "agent-utilities" not in setup
     assert setup.index("PROHIBITED_IDENTITY_CATALOG") < setup.index("uv sync")
-    gates = yaml.safe_load((WORKFLOWS / "gates_pipeline.yml").read_text(encoding="utf-8"))
-    step = next(s for s in gates["jobs"]["gates"]["steps"] if s.get("name") == "Caller setup")
-    passed = "${{ secrets.PROHIBITED_IDENTITY_CATALOG }}"
-    assert step["env"]["PROHIBITED_IDENTITY_CATALOG"] == passed
     assert (
         "tracked-privacy" not in pr["jobs"]["gates"]["with"]["skip-hooks"]
         and "secrets" not in pr[True]["workflow_call"]["inputs"]["skip-hooks"]["default"]

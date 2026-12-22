@@ -201,8 +201,16 @@ jobs:
         if: inputs.setup-command != ''
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
-          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
-        run: bash -c "$SETUP_COMMAND"
+          LIST_GIVEN: ${{ secrets.PROHIBITED_IDENTITY_CATALOG != '' }}
+        # The caller's code gets a random word as its name list, never the secret: the
+        # privacy job of gates_pipeline.yml checks the real one (PIPE-GATES-R016.42).
+        run: |
+          set -euo pipefail
+          if [[ "$LIST_GIVEN" == true ]]; then
+            word="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n' | tr 0-9 g-p)"
+            export PROHIBITED_IDENTITY_CATALOG="{\"version\":\"stand-in\",\"identities\":[\"$word\"]}"
+          fi
+          bash -c "$SETUP_COMMAND"
 
       - name: Full test suite
         env:
@@ -263,8 +271,16 @@ jobs:
         if: inputs.setup-command != ''
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
-          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
-        run: bash -c "$SETUP_COMMAND"
+          LIST_GIVEN: ${{ secrets.PROHIBITED_IDENTITY_CATALOG != '' }}
+        # The caller's code gets a random word as its name list, never the secret: the
+        # privacy job of gates_pipeline.yml checks the real one (PIPE-GATES-R016.42).
+        run: |
+          set -euo pipefail
+          if [[ "$LIST_GIVEN" == true ]]; then
+            word="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n' | tr 0-9 g-p)"
+            export PROHIBITED_IDENTITY_CATALOG="{\"version\":\"stand-in\",\"identities\":[\"$word\"]}"
+          fi
+          bash -c "$SETUP_COMMAND"
 
       - name: Backward-support install smoke
         env:

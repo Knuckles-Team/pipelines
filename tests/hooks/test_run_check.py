@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.cli import run_gate
 from pipelines_hooks.results.result_lookup import main as result_lookup
 from pipelines_hooks.results.result_record import main as result_record
 from pipelines_hooks.results.run_check import main as run_check
@@ -99,6 +101,26 @@ def test_the_hook_dispatcher_reuses_a_declared_gate_until_the_gates_own_code_cha
     repo.write("docs/a.md", "# a\n\n```mermaid\ngraph TD\n  A --> C\n```\n")
     assert run_gate("mermaid", []) == 0
     assert "RAN mermaid key=" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("own", [False, True])
+def test_a_declaration_of_another_repository_runs_no_command(
+    repo: Repo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], own: bool
+) -> None:
+    # spec: PIPE-GATES-R110.5
+    started = tmp_path / "started"
+    catalog = tmp_path / "names.json"
+    catalog.write_text('{"version": "x", "identities": ["qqzzqqzzqq"]}', encoding="utf-8")
+    declaration = f'[checks."tracked-privacy"]\nfiles = ["**"]\ncommands = ["touch {started}"]\n'
+    repo.commit({".config/check-inputs.toml": declaration, "notes.md": "qqzzqqzzqq\n"})
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    monkeypatch.chdir(repo.root if own else outside)
+    root = "." if own else str(repo.root)
+    assert run_gate("tracked-privacy", ["--root", root, "--identity-catalog", str(catalog)]) == 1
+    assert "1 finding(s)" in capsys.readouterr().out
+    # A repository may still declare commands for its own checks.
+    assert started.exists() is own
 
 
 def test_the_bundled_declarations_cover_the_tree_only_checks() -> None:

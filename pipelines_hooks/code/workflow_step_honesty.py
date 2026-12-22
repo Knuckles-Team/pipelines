@@ -3,7 +3,8 @@
 Fails on a ``run:`` command that is a test or check tool and whose failure is masked by
 ``; true``, ``|| true``, ``|| :``, ``|| exit 0`` or a trailing ``set +e``. Scans the workflow
 files and the workflow templates. A cleanup command (``rm``, ``cp``, ``git fetch``) may
-still use ``|| true``: only a test or check command is a finding.
+still use ``|| true``: only a test or check command is a finding. It also refuses a job that
+holds a secret and runs code of the tree (:mod:`pipelines_hooks.code.workflow_secrets`).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from pathlib import Path
 
 import yaml
 
+from pipelines_hooks.code import workflow_secrets
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.tracked import tracked_paths
 
@@ -59,7 +61,8 @@ def scan_text(rel: str, text: str) -> list[str]:
 def scan(root: Path) -> list[str]:
     findings = []
     for rel in tracked_paths(root, PATHSPECS):
-        findings.extend(scan_text(rel, (root / rel).read_text(encoding="utf-8")))
+        text = (root / rel).read_text(encoding="utf-8")
+        findings.extend([*scan_text(rel, text), *workflow_secrets.scan_text(rel, text)])
     return findings
 
 
@@ -73,5 +76,5 @@ def main(argv: list[str]) -> int:
     if findings:
         print("workflow-step-honesty FAILED.")
         return 1
-    print("workflow-step-honesty: OK: no masked test or check step")
+    print("workflow-step-honesty: OK: no masked test or check step, no secret beside code of the tree")
     return 0

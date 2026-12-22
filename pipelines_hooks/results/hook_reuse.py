@@ -3,7 +3,8 @@
 A repository declares a gate's inputs under the gate's hook id in ``.config/check-inputs.toml``; ``bundled``
 declares the gates whose inputs are known for every repository. The key also carries the digest of the code
 behind that one gate (``code_digest``), so a gate that changes behavior never reuses a result of its older
-self and an unrelated gate's change leaves the result alone.
+self and an unrelated gate's change leaves the result alone. A gate pointed at another repository with
+``--root`` takes no declaration from it.
 """
 
 from __future__ import annotations
@@ -29,10 +30,21 @@ def gate_root(argv: Sequence[str]) -> Path:
     return Path.cwd()
 
 
+def _is_foreign(where: Path) -> bool:
+    """Whether the gate examines another repository than the one it runs in."""
+    try:
+        return repo_root(where) != repo_root(Path.cwd())
+    except CannotRun:
+        return where.resolve() != Path.cwd().resolve()
+
+
 def run_reusing(gate: str, argv: Sequence[str], invoke: Callable[[], Outcome]) -> Outcome:
     """``invoke`` unless a trusted green result of the gate's declared inputs already exists."""
     where = gate_root(argv)
     if gate not in BUNDLED and not (where / DECLARATION_PATH).is_file():
+        return invoke()
+    if _is_foreign(where):
+        # Its declarations can name commands: the tree is read, never obeyed.
         return invoke()
     try:
         root = repo_root(where)

@@ -17,6 +17,7 @@ import yaml
 
 from pipelines_hooks.core import browser
 from pipelines_hooks.core.errors import SCANNERS_REMEDY, Unavailable
+from pipelines_hooks.privacy.identity_catalog import load_identity_catalog
 from tests import conftest, dependency_setup
 
 
@@ -172,15 +173,59 @@ def test_the_setup_names_each_missing_system_library(tmp_path: Path) -> None:
     assert done.stderr.splitlines()[-2:] == ["  libgbm.so.1", "  libnss3.so"]
 
 
-@pytest.mark.spec("PIPE-GATES-R016.42")
-def test_every_caller_setup_step_receives_the_identity_catalog() -> None:
+def _setup_steps() -> list[dict]:
+    found = []
     for name in ("gates_pipeline.yml", "main_pipeline.yml"):
-        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
-        steps = workflow.split("- name: Caller setup")[1:]
-        assert steps, name
-        for step in steps:
-            passed = "${{ secrets.PROHIBITED_IDENTITY_CATALOG }}"
-            assert f"PROHIBITED_IDENTITY_CATALOG: {passed}" in step.split("run:")[0], name
+        jobs = yaml.safe_load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))["jobs"]
+        steps = [s for job in jobs.values() for s in job.get("steps", ()) if s.get("name") == "Caller setup"]
+        assert len(steps) == 2, name
+        found += steps
+    return found
+
+
+@pytest.mark.spec("PIPE-GATES-R016.42")
+@pytest.mark.parametrize("given", ["true", "false"])
+def test_the_callers_setup_gets_a_random_stand_in_and_only_where_a_list_exists(tmp_path: Path, given: str) -> None:
+    seen = set()
+    for step in _setup_steps():
+        assert step["env"]["LIST_GIVEN"] == "${{ secrets.PROHIBITED_IDENTITY_CATALOG != '' }}"
+        assert "PROHIBITED_IDENTITY_CATALOG" not in step["env"]
+        env = {
+            "PATH": os.environ["PATH"],
+            "LIST_GIVEN": given,
+            "SETUP_COMMAND": 'printf %s "${PROHIBITED_IDENTITY_CATALOG:-}"',
+        }
+        done = subprocess.run(["bash", "-c", step["run"]], env=env, capture_output=True, text=True, check=True)
+        if given == "false":
+            assert done.stdout == ""
+            continue
+        path = tmp_path / "names.json"
+        path.write_text(done.stdout, encoding="utf-8")
+        (word,) = load_identity_catalog(path)
+        assert len(word) == 32
+        seen.add(word)
+    assert len(seen) == (4 if given == "true" else 0)
+
+
+@pytest.mark.spec("PIPE-GATES-R016.42")
+def test_only_the_privacy_job_holds_the_list_and_it_starts_nothing_of_the_tree() -> None:
+    jobs = yaml.safe_load((ROOT / ".github/workflows/gates_pipeline.yml").read_text(encoding="utf-8"))["jobs"]
+    value = "${{ secrets.PROHIBITED_IDENTITY_CATALOG }}"
+    assert [name for name, job in jobs.items() if value in str(job)] == ["privacy"]
+    job = jobs["privacy"]
+    assert job["runs-on"] == "ubuntu-latest" and job["permissions"] == {"contents": "read"}
+    checkout, uv, check = job["steps"]
+    assert checkout["with"] == {"path": "candidate", "persist-credentials": False}
+    outside = "${{ runner.temp }}"
+    assert uv["with"]["working-directory"] == check["working-directory"] == outside
+    assert "uvx --no-config --from" in check["run"] and "python -I -c" in check["run"]
+    # The hook command would first read the declarations of the tree.
+    assert "pipelines-hook" not in check["run"]
+    assert check["run"].count("candidate") == 1 and '--root "$GITHUB_WORKSPACE/candidate"' in check["run"]
+    # Callers require the gates job: it fails when the privacy job did not pass.
+    gates = jobs["gates"]
+    assert gates["needs"] == "privacy" and gates["if"] == "${{ !cancelled() }}"
+    assert gates["steps"][0]["if"] == "needs.privacy.result != 'success'" and "exit 1" in gates["steps"][0]["run"]
 
 
 @pytest.mark.spec("PIPE-GATES-R016.42")

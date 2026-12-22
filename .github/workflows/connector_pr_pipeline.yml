@@ -75,9 +75,9 @@ jobs:
       # environment (all extras and groups, so the test extra's pytest-asyncio is
       # present), and bun (mermaid-validate) on PATH, as the release pipeline provides.
       setup-command: |
-        # The prohibited-identity catalog is operator-owned and never committed: it comes from the caller's
-        # PROHIBITED_IDENTITY_CATALOG secret, as in the core repos' CI. A caller without the secret
-        # keeps the tracked-privacy hook failing closed (PIPE-GATES-R016.42).
+        # gates_pipeline.yml sets this variable to a stand-in list when the caller has the secret, and
+        # its privacy job checks the real one. A caller without the secret keeps the tracked-privacy
+        # hook failing closed (PIPE-GATES-R016.42).
         if [ -n "${PROHIBITED_IDENTITY_CATALOG:-}" ]; then
           mkdir -p "$HOME/.config/arbora/governance"
           printf '%s' "$PROHIBITED_IDENTITY_CATALOG" > "$HOME/.config/arbora/governance/prohibited-identities.json"
