@@ -511,3 +511,14 @@ All 80 connector repositories declare `scion-sdk` already. The moves are uniform
 - Question: which gates does the weekly advisory workflow report by default?
 - Finding: the advisory default `gates` input delivered with `PIPE-GATES-R114` named no query-security id, so a caller that does not override the input gets no query-security report. The orchestrator approved wiring both ids as a follow-up: the weekly report then carries the findings without a caller decision, while the hooks stay out of every gate set and the advisory run never fails a merge.
 - Decision: `PIPE-GATES-R115` adds `sql-interpolation` and `select-star` to the advisory default gates and the gate-standard advisory list; promotion to ci-gates or pre-commit stays a separate decision.
+
+## Agent coverage of served tools (PIPE-GATES-R134)
+
+- `pipelines_hooks/hygiene/connector_surface.py:442` (`_unmentioned`) accepts a tool that any skill or prompt text names, so a tool can pass with no agent. PIPE-GATES-R134.1 asks the SDK's table instead.
+- `pipelines_hooks/connector/effects.py` already builds the server in the connector's interpreter and refuses an unbuildable server through `Unavailable`. PIPE-GATES-R134.1 reuses that shape.
+- `pipelines_hooks/connector/effects.py:276` (`is_write_name`) still classifies by name, and the SDK rule forbids a name as the source of an effect. PIPE-GATES-R135 removes it.
+- Rejected: a second copy of the coverage rules in this repository. Two copies would drift, and the SDK release would then break the fleet.
+- Rejected: an advisory period. The propagation repairs every connector before the gate lands, so a soft mode would only hide a stale table.
+- Decision (2026-12-21): the derived prompts, the table and the drafts are packed at the wheel build and never committed. The gate refuses a tracked copy and checks the built wheel. `PIPE-GATES-R016.39` is the precedent: ontology artifacts are generated into the build tree at release.
+- Decision (2026-12-21): confirmed: the gate blocks after the SDK release and the propagation, with no warning mode and no list of exceptions. A tool that changes something has exactly one acting agent. A write is judged by its verb or its declaration (`PIPE-GATES-R135`).
+- Rejected: a static read of the prompts. The served surface depends on settings and mounted upstreams, which only the built server shows.

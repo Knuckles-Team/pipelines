@@ -48,6 +48,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 1. **Given** a connector with typed tools, a data resource, agent prompts, skills and a core-rolled ontology with contracts, links and locations, **When** the gate runs, **Then** it reports no gap.
 2. **Given** a connector with an action-routed tool, an unlinked prompt or a tool no contract calls, **When** the gate runs in strict mode, **Then** it exits 1 and names each item.
 3. **Given** a fleet directory, **When** the census runs, **Then** each repository is read at the ref and no worktree changes.
+4. **Given** a connector that serves a tool no agent lists, **When** the gate runs, **Then** it exits 1 and names the tool and the command that repairs it.
 
 ### Edge Cases
 
@@ -76,6 +77,8 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **FR-013**: SQL statement text is never built by interpolation: the published `sql-interpolation` gate refuses f-string, percent-format, concatenation and `format`-call construction of SQL-shaped text, a value slot is always a finding and an identifier slot passes only through a recognized validation guard. Rows: `PIPE-GATES-R114`, `PIPE-GATES-R114.1`, `PIPE-GATES-R114.3`.
 - **FR-014**: Production queries never select every column with a star: the published `select-star` gate refuses a `SELECT` projecting a bare or table-qualified `*` in tracked SQL, Python and TypeScript/JavaScript sources; comments, `COUNT(*)` and test paths are never findings. Rows: `PIPE-GATES-R114`, `PIPE-GATES-R114.2`, `PIPE-GATES-R114.3`.
 - **FR-015**: The weekly advisory workflow reports the query-security gates by default: the advisory default gates input names both ids and the gate standard lists them. Rows: `PIPE-GATES-R115`.
+- **FR-016**: Every served tool of every connector belongs to one of its agents, and each wheel packs prompts, a table and drafts that match the served surface. Rows: `PIPE-GATES-R134`, `PIPE-GATES-R134.1`, `PIPE-GATES-R134.2`, `PIPE-GATES-R134.3`, `PIPE-GATES-R134.4`, `PIPE-GATES-R134.5`, `PIPE-GATES-R134.6`, `PIPE-GATES-R134.7`.
+- **FR-017**: The effects gate and the SDK give one effect for one operation. Rows: `PIPE-GATES-R135`.
 
 ## Success Criteria
 
@@ -91,6 +94,7 @@ The platform builds agents, plans and routes from each connector's MCP surface. 
 - **SC-009**: An interpolated SQL statement fails the hook with one located finding per construction site, and a guarded identifier slot passes. Rows: `PIPE-GATES-R114.1`.
 - **SC-010**: A production `select *` fails the hook with one located finding per query, and comments and test paths never fire. Rows: `PIPE-GATES-R114.2`.
 - **SC-011**: The advisory default gates name both query-security ids, a known-bad planted query is reported by each gate, and a clean query is not. Rows: `PIPE-GATES-R115`.
+- **SC-012**: A connector whose written prompt hides one tool fails its push, and listing the tool makes it pass. Rows: `PIPE-GATES-R134.6`.
 
 ## Assumptions
 
@@ -122,3 +126,5 @@ Pipelines owns the gate-set policy and the published gate behavior. The changese
 | FR-013 | `PIPE-GATES-R114.1`, `PIPE-GATES-R114.3` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-324, T-325, T-326, T-327, T-328, T-329, T-330, T-331, T-339, T-340 | |
 | FR-014 | `PIPE-GATES-R114.2`, `PIPE-GATES-R114.3` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-332, T-333, T-334, T-335, T-336, T-337, T-338, T-339, T-340 | |
 | FR-015 | `PIPE-GATES-R115` | [Query-security gates](plan.md#query-security-gates-pipe-gates-r114) | T-341, T-342 | |
+| FR-016 | `PIPE-GATES-R134` | [Agent coverage](plan.md#agent-coverage-of-served-tools-pipe-gates-r134) | the `PIPE-GATES-R134` entries of test-spec.md | |
+| FR-017 | `PIPE-GATES-R135` | [Agent coverage](plan.md#agent-coverage-of-served-tools-pipe-gates-r134) | the `PIPE-GATES-R135` entry of test-spec.md | |

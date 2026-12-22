@@ -26,3 +26,7 @@ Run the gate proofs from a checkout of this repository.
 3. Read the refusal: it names the rate, the family or the key that failed.
 
 Test command: `pytest tests/hooks/test_mcp_first_try_gate.py`.
+
+## Check the agent coverage of a connector (`PIPE-GATES-R134`)
+
+Run `pipelines-hook connector-agent-coverage` in a connector checkout. Expected: exit 0 and one line with the tool count. After a tool is added, the derived roles list it and the command still exits 0. A written prompt that hides the operator and omits the tool gives exit 1 with `TOOL_WITHOUT_AGENT`. Run `scion-connector agents --print` to read the derived prompts.

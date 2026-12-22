@@ -325,8 +325,14 @@ Each row names its test as `path::name`; a test that is not written yet is marke
 
 Each row names its entry point and caller chain in its own `Caller chain:` sentence, with file and line read from the code, or names where the planned code will attach. This plan adds no separate chain.
 
+### Scoped releases for each repository (PIPE-RELEASE-R036)
+
+Data flow: open rows in the specs -> engine questions -> reviewed scope file -> build, smoke and sign-off records -> readiness gate -> publish -> notes. The engine computes every answer. This repository holds the reviewed scope files and the scripts that print, gate and render. A scope file is a decision and not a generated result, so it is committed after review. The phase manifests `P1.yml` to `P5.yml` keep the program view; a scope file is the per-repository view of the same rows.
+
 ## Cross-repo seams
 
 - Connector release digests: `PIPE-RELEASE-R019`, provider `SCION-CONNECTOR-CONTROL-R650.1.2`; see [contracts/release-digest.md](contracts/release-digest.md).
 - npm package lane: `PIPE-RELEASE-R033`, consumer `CITY-PACKAGE-R001.6` in arbora-city; see [contracts/npm-lane.md](contracts/npm-lane.md).
 - Release-candidate check: `PIPE-RELEASE-R029.7`, consumer `MEDULLA-CONTRACT-R070.5` in the engine repository; see [contracts/release-candidate-check.md](contracts/release-candidate-check.md).
+- Rebuilt connector image: `PIPE-RELEASE-R001.18`, consumer `SCION-CONNECTOR-CONTROL-R960.5`; see [contracts/sdk-rebuild.md](contracts/sdk-rebuild.md).
+- Server build inside the connector image: `PIPE-RELEASE-R001.19`, provider `SCION-CONNECTOR-CONTROL-R960.7`; see [contracts/server-build.md](contracts/server-build.md).

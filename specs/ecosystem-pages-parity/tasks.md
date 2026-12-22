@@ -446,3 +446,4 @@
   - Out of scope: the transcript flag of the eval runner (a row of the front door site's repository), the served quickstart operation (arbora) and the benchmarks page rendering (PIPE-PAGES-R105.1).
   - Docs: n/a: the receipt is rendered by the benchmarks page and needs no separate document.
   - Accept: `uv run pytest tests/test_time_to_first_agent.py -q`.
+- [ ] T912 [US1] PIPE-PAGES-R118.1 The connector tiles read the SDK's coverage report and count agent coverage.

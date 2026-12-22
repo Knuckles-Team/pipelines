@@ -356,9 +356,18 @@
 - [ ] T361 [US1] PIPE-GATES-R133.4 The gate classifies by the declared verb reads the EFFECTS table on every SDK version, checks a declared read against its method and lists what it admits.
 - [ ] T362 [US1] PIPE-GATES-R133.5 The gate is registered, published and wired as the effects member of connector-standard, with the JSON report and the unbuildable-server refusal.
 - [ ] T363 [US1] PIPE-GATES-R133.6 The classifier tables are module data and every class carries positive and negative fixtures.
+- [ ] T381 [US1] PIPE-GATES-R014.19 Check the reasons of code modules and find requests that belong to the declaration; bind `tests/hooks/test_connector_declaration.py::test_code_without_a_reason_and_a_request_in_code_are_gaps` (planned).
 - [ ] T364 [US1] PIPE-GATES-R133.7 The gate resolves every tool to its own method and never takes a declaration from a name ending.
 - [ ] T365 [US1] PIPE-GATES-R133.8 The gate admits a declared write to our own state without confirmation, lists it and refuses the declaration on an outside call.
 - [ ] T366 [US1] PIPE-GATES-R133.9 The gate starts each own start command offline, judges its tools and reports a different tool set.
+- [ ] T376 [US1] PIPE-GATES-R134.1 The gate fails on every served tool that no agent lists.
+- [ ] T377 [US1] PIPE-GATES-R134.2 The repository holds no derived prompt, and the wheel holds the current ones.
+- [ ] T378 [US1] PIPE-GATES-R134.3 The gate is a fleet-enforced member of connector-standard.
+- [ ] T367 [US1] PIPE-GATES-R134.4 The gate lands after the SDK reader is released and the fleet carries it, and then refuses an older SDK.
+- [ ] T368 [US1] PIPE-GATES-R134.5 The surface report counts agents, not mentions.
+- [ ] T369 [US1] PIPE-GATES-R134.6 The gate is proven on a real server.
+- [ ] T379 [US1] PIPE-GATES-R134.7 Every wheel build of a connector derives the prompts first and commits nothing.
+- [ ] T380 [US1] PIPE-GATES-R135 The effects gate judges a write by its verb or its declaration, never by its name.
 - [x] T370 [US1] PIPE-GATES-R137 The pinned engine imports the connector's whole pack and its refusals are the violations.
 - [x] T371 [US1] PIPE-GATES-R137.1 Only the engine that the lock pins gives a verdict.
 - [x] T372 [US1] PIPE-GATES-R137.2 Publish the hook with its own id, outside the standard.

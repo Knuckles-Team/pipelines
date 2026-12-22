@@ -129,6 +129,7 @@ commit).
 - [ ] T048 PIPE-RELEASE-R001.12 Hot-path proof.
 - [ ] T049 PIPE-RELEASE-R001.13 Versions and container files are derived.
 - [ ] T050 PIPE-RELEASE-R001.14 A new Scion SDK release rebuilds connector images.
+- [ ] T178 PIPE-RELEASE-R001.19 Build the server as the last step of each connector server stage; bind `tests/hooks/test_connector_central.py::test_each_server_stage_builds_the_server_before_the_image_ends` (planned).
 - [ ] T118 PIPE-RELEASE-R001.15 A connector declares one additional named image as configuration.
 - [ ] T119 PIPE-RELEASE-R001.16 A declared image target publishes in the same run with the primary image's tags, verification and retries.
 - [ ] T120 PIPE-RELEASE-R001.17 The gui-runtime template runs a GUI application under a display as a non-root user, with the display as a switch.
@@ -230,7 +231,74 @@ commit).
 - [x] T145 [US1] PIPE-RELEASE-R034.5 The lane carries only the run's own token into every publish step.
 - [ ] T150 [US1] PIPE-RELEASE-R034.6 The cut and the connector stamp change the version through autoversioner.
 - [ ] T151 [US1] PIPE-RELEASE-R034.7 Add the version-agreement and bump-files-retired gates.
+- [ ] T177 [US1] PIPE-RELEASE-R001.18 A rebuilt connector image is checked before it is pushed.
 - [x] T168 PIPE-RELEASE-R035.9 One build step makes a release reproducible and proves it by building twice.
 - [ ] T153 PIPE-RELEASE-R029.7 The release-candidate check refuses a staged file that no passing candidate run tested.
 - [ ] T169 [US1] PIPE-RELEASE-R007.20 End the whole test run with the hook in `pipelines_hooks/ci_replica/fast_tests.py`.
 - [ ] T170 [US1] PIPE-RELEASE-R007.21 Take the base of a push from `upstream_base` in `pipelines_hooks/ci_replica/fast_tests.py`.
+- [ ] T154 [US2] PIPE-RELEASE-R036 Each repository has its next two releases scoped, ordered and checked (rollup). Deliver through its children.
+- [ ] T155 [US2] PIPE-RELEASE-R036.1 A scope file holds one release of one repository.
+  - Files: `scripts/release_scope.py`, `releases/<repository>/next.yml` (new), `releases/<repository>/following.yml` (new).
+  - Types: `def propose(repository: str, answer: dict) -> tuple[dict, dict, list[dict]]`.
+  - Wire: n/a: no wire change.
+  - Refusal triggers: SCOPE_ORDER_BROKEN: a row precedes its dependency; SCOPE_ANSWER_UNAVAILABLE: no endpoint or no answer in 30 s; SCOPE_TOO_LARGE: more than 40 distinct files and no `over_size_reason`; SCOPE_CONTENT_REFUSED: a status field or a row of a private repository.
+  - Machine: n/a: the row holds no lifecycle.
+  - Storage: n/a: the row stores nothing. Migration: none.
+  - Semantics: deterministic; sorted keys; no write without `--write`.
+  - Limits: 40 distinct files for one release; a reason of 20 to 500 characters; 30 s for the call; 500 repositories.
+  - Observability: one printed line per repository with the three counts.
+  - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
+  - Out of scope: computing the scope, which the engine does.
+  - Accept: `uv run pytest tests/test_release_scope.py`.
+- [ ] T156 [US2] PIPE-RELEASE-R036.2 A release that is not ready stops and names what is missing.
+  - Files: new: `scripts/release_readiness.py`, `.github/workflows/release_train.yml`, `.github/workflows/release_bundle.yml`, new: `tests/test_release_readiness.py`.
+  - Types: `def readiness(release: str, answer: dict) -> tuple[int, str]`.
+  - Wire: n/a: no wire change.
+  - Refusal triggers: RELEASE_NOT_READY: a needed check is missing or no answer came.
+  - Machine: n/a: the row holds no lifecycle.
+  - Storage: n/a: the row stores nothing. Migration: none.
+  - Semantics: pure over the answer; one proposal per digest set.
+  - Limits: 30 s for the call.
+  - Observability: the table goes to the job summary.
+  - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
+  - Out of scope: running the smoke test and approving the release.
+  - Accept: `uv run pytest tests/test_release_readiness.py`.
+- [ ] T157 [US2] PIPE-RELEASE-R036.3 Release notes say in plain words what the release does.
+  - Files: `scripts/release_train_notes.py`, `tests/test_release_train_notes.py`.
+  - Types: `def render_facts(version: str, facts: dict) -> str`.
+  - Wire: n/a: no wire change.
+  - Refusal triggers: NOTES_TEXT_REFUSED: a title or sentence breaks the plain-text rules.
+  - Machine: n/a: the row holds no lifecycle.
+  - Storage: n/a: the row stores nothing. Migration: none.
+  - Semantics: deterministic.
+  - Limits: 5,000 rows.
+  - Observability: one line with the count of each group.
+  - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
+  - Out of scope: translating the notes and announcing the release.
+  - Accept: `uv run pytest tests/test_release_train_notes.py`.
+- [ ] T158 [US2] PIPE-RELEASE-R036.4 Every core repository has two scoped releases or says why not.
+  - Files: `scripts/release_scope.py`, `tests/test_release_scope.py`.
+  - Types: `def coverage(registry: dict, manifests: list[dict], order: dict) -> list[dict]`.
+  - Wire: n/a: no wire change.
+  - Refusal triggers: SCOPE_MISSING: a core repository with open rows has no next file; RELEASE_ORDER_CYCLE: passed through from the engine.
+  - Machine: n/a: the row holds no lifecycle.
+  - Storage: n/a: the row stores nothing. Migration: none.
+  - Semantics: deterministic; natural order of names.
+  - Limits: 500 repositories.
+  - Observability: the table goes to the job summary.
+  - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
+  - Out of scope: deciding the scope.
+  - Accept: `uv run pytest tests/test_release_scope.py`.
+- [ ] T159 [US2] PIPE-RELEASE-R036.5 Hot-path proof: a scoped release goes from proposal to notes.
+  - Files: new: `tests/test_release_scope_served.py`.
+  - Types: n/a: test only.
+  - Wire: n/a: no wire change.
+  - Refusal triggers: n/a: the row declares no refusal code.
+  - Machine: n/a: the row holds no lifecycle.
+  - Storage: n/a: the row stores nothing. Migration: none.
+  - Semantics: each command commits before the next.
+  - Limits: 60 s.
+  - Observability: test output only.
+  - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
+  - Out of scope: publishing to a package index.
+  - Accept: `uv run pytest tests/test_release_scope_served.py`.

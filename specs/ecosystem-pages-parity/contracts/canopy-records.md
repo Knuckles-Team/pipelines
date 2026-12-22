@@ -1,13 +1,16 @@
 # Contract: canopy-records
 
-Provider: medulla MEDULLA-CQ-XSRC-R060
-Provider: scion-sdk SCION-CONNECTOR-CONTROL-R960
-Provider: repository-manager RM-RELEASE-R040
+Provider: scion-sdk SCION-CONNECTOR-CONTROL-R954
+Consumer: pipelines PIPE-PAGES-R118.1
+Provider: scion-sdk SCION-CONNECTOR-CONTROL-R961.2
+Consumer: pipelines PIPE-PAGES-R118.1
 Consumer: pipelines PIPE-PAGES-R118
+Provider: scion-sdk SCION-CONNECTOR-CONTROL-R961.9
+Consumer: pipelines PIPE-PAGES-R118.1
 
 ## Wire shape
 
-Each provider writes one JSON record that the Canopy build reads from its records directory. Medulla writes `competency-runs.json`. The connector SDK writes `connector-surface.json`. Repository management writes `release-ledger.json`. Each record carries `schema_version`, `as_of` and the figures its metric needs.
+Each provider writes one JSON record that the Canopy build reads from its records directory. Medulla writes `competency-runs.json`. The connector SDK writes `connector-coverage.json` (schema `connector-coverage-v1`). Repository management writes `release-ledger.json`. Each record carries `schema_version`, `as_of` and the figures its metric needs.
 
 ## Refusal codes
 

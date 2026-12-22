@@ -5,7 +5,7 @@ Consumer: pipelines PIPE-PAGES-R105.2
 
 ## Wire shape
 
-The SDK release workflow uploads `connector-coverage.json` as the artifact `connector-coverage`: `{schema: "connector-coverage-v1", generated_at, counts: {source_sync, tool_only, below_bar}, connectors: [{name, class, complete, failing_elements, last_release, last_release_date}]}` with connectors sorted by name. The Pages workflow downloads the file and passes it to `scripts/connector_coverage_page.py`.
+The SDK release workflow uploads `connector-coverage.json` as the artifact `connector-coverage`: `{schema: "connector-coverage-v1", generated_at, counts: {source_sync, tool_only, below_bar}, connectors: [{name, class, complete, failing_elements, last_release, last_release_date, hand_lines: {api, product}}]}` with connectors sorted by name. The Pages workflow downloads the file and passes it to `scripts/connector_coverage_page.py`.
 
 ## Refusal codes
 

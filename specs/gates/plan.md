@@ -223,6 +223,9 @@ Each row names its test. The repository pre-commit and pre-push hooks and the pu
 - `SCION-CONNECTOR-CONTROL-R916.2` provides the declaration builders the surface gate reads (`PIPE-GATES-R014.5`); contract `contracts/connector-surface-declarations.md`.
 - `SCION-CONNECTOR-CONTROL-R916.8` provides the prompt agent-definition fields (`PIPE-GATES-R014.3`).
 - `MEDULLA-SRC-AUTH-R001` resolves routing from the data locations (`PIPE-GATES-R014.7`).
+- `SCION-CONNECTOR-CONTROL-R961.5` provides the agent coverage table (`PIPE-GATES-R134.1`); contract `contracts/agent-coverage.md`.
+- `SCION-CONNECTOR-CONTROL-R960.1` provides the verb-derived effects (`PIPE-GATES-R135`); contract `contracts/connector-effect-declarations.md`.
+- Connector declaration: `SCION-CONNECTOR-CONTROL-R963.1` and `SCION-CONNECTOR-CONTROL-R963.18`, consumer `PIPE-GATES-R014.19`; see [contracts/connector-declaration.md](contracts/connector-declaration.md).
 
 ### First-try release gate (`PIPE-GATES-R107`)
 
@@ -245,6 +248,10 @@ The reference document `reference/crypto-agility.md` is the one statement of the
 ### Lean toolchain boundary (`PIPE-GATES-R113`)
 
 The boundary "the engine never spawns lean or lake outside a connector" is enforced by the grep-style gate `lean-boundary` (`pipelines_hooks/hygiene/lean_boundary.py`, hook stages pre-push and manual): the tracked Python and Rust sources of a repository are scanned for a `subprocess`, `os` spawn or a `Command::new` call whose first argument names `lean` or `lake`, and a repository that declares the `scion_sdk.connector` entry point is exempt because its connector package owns the toolchain call. Each violation prints `LEAN_SPAWN_OUTSIDE_CONNECTOR <path>:<line>` and exits 1. The engine reaches machine-checked proofs through the connector's served tools and records the returned receipts through its claim surface; it never wraps a statement into a generated workspace project and never runs the checker itself. The hook enters no gate set (`pipelines_hooks/gate_sets.toml` lists the blocking gates only); consumer repositories wire it at pre-push as a follow-up, once the hook id exists on pipelines `main`.
+
+### Agent coverage of served tools (`PIPE-GATES-R134`)
+
+One new member of `connector-standard`, `pipelines_hooks/connector/agent_coverage.py`, runs the SDK's own check in the connector's interpreter and prints its findings. It adds two checks: no derived file is tracked, and the packed table, prompts and drafts of a wheel belong to its live surface. The release build derives them with `PIPE-GATES-R134.7`. The rules, the table and the acting-agent choice stay in the SDK, so the gate and the builder cannot disagree. The probe follows `pipelines_hooks/connector/effects.py` and shares `pipelines_hooks/connector/served_tools.py`. The member runs after `effects`, because coverage is computed from effects. The gate lands last: the SDK release, the fleet propagation, then this commit. `PIPE-GATES-R135` removes the name tables from the effects gate in the same way: the SDK's verb derivation is the one classifier.
 
 ### Query-security gates (`PIPE-GATES-R114`)
 

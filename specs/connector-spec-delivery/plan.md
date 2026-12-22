@@ -160,6 +160,7 @@ Each row names its entry point and caller chain in its own text, with file and l
 ## Cross-repo seams
 
 - `PIPE-CONNSPEC-R009.1` reads the arbora `spec.status` operation; the provider row is `MEDULLA-SDLC-R005.3`. Contract: [contracts/engine-state-read.md](contracts/engine-state-read.md).
+- `PIPE-CONNSPEC-R203` applies the demotion report that the engine repository's `MEDULLA-CONTRACT-R096` writes. Contract: [contracts/spec-status-demotion.md](contracts/spec-status-demotion.md).
 
 ### North star
 
