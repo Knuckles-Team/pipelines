@@ -10,7 +10,6 @@ setup hooks and the CI workflows that run the suite provision them too.
 
 from __future__ import annotations
 
-import glob
 import shutil
 import subprocess
 import sys
@@ -18,6 +17,7 @@ from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.core.browser import find_browser
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.tools import resolve
 
@@ -49,22 +49,8 @@ def _node_present() -> bool:
 
 
 def find_chromium() -> str | None:
-    """The one headless-Chromium search order: playwright-managed browsers, then system ones."""
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found = sorted(glob.glob(pattern))
-        if found:
-            return found[-1]
-    for name in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
-        found = _which(name)
-        if found:
-            return found
-    return None
+    """The headless Chromium the repository's one search finds."""
+    return find_browser()
 
 
 def _codespell_present() -> bool:

@@ -16,13 +16,11 @@ from __future__ import annotations
 
 import argparse
 import functools
-import glob
 import hashlib
 import http.server
 import json
 import posixpath
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from pipelines_hooks.core.browser import find_browsers
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import process_environment
@@ -370,19 +369,6 @@ def site_digest(site: Path) -> str:
     for p in sorted(x for x in site.rglob("*") if x.is_file()):
         h.update(p.relative_to(site).as_posix().encode() + b"\0" + hashlib.sha256(p.read_bytes()).digest())
     return h.hexdigest()[:16]
-
-
-def find_browsers() -> list[str]:
-    found = [shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")]
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found += sorted(glob.glob(pattern))[-1:]
-    return [b for b in found if b]
 
 
 def _serve(site: Path) -> Iterator[str]:

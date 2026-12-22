@@ -8,8 +8,13 @@ The ``layout_engine`` fixture carries its proof beside the layout tests it guard
 
 from __future__ import annotations
 
+import os
+import subprocess
+from pathlib import Path
+
 import pytest
 
+from pipelines_hooks.core import browser
 from pipelines_hooks.core.errors import SCANNERS_REMEDY, Unavailable
 from tests import conftest, dependency_setup
 
@@ -91,3 +96,86 @@ def test_a_missing_scanner_fails_naming_the_install_step(monkeypatch: pytest.Mon
         conftest.pinned_scanners._get_wrapped_function()(_Request(), monkeypatch)
     assert "jscpd is not installed" in str(refusal.value)
     assert dependency_setup.SCANNERS_SETUP in str(refusal.value)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _install(root: Path, build: int, *, complete: bool = True) -> Path:
+    install = root / f"chromium_headless_shell-{build}"
+    binary = install / browser.SHELL
+    binary.parent.mkdir(parents=True)
+    binary.write_text("#!/bin/sh\n")
+    binary.chmod(0o755)
+    if complete:
+        (install / "INSTALLATION_COMPLETE").touch()
+    return binary
+
+
+@pytest.mark.spec("PIPE-GATES-R136")
+def test_the_browser_search_takes_the_newest_complete_install_of_the_first_root(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    configured, cache = tmp_path / "configured", tmp_path / "cache"
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(configured))
+    monkeypatch.setenv("CI_CACHE_ROOT", str(cache))
+    cached = _install(cache / "ms-playwright", 1000)
+    assert browser.find_browser() == str(cached)
+    _install(configured, 999)
+    newest = _install(configured, 1001)
+    _install(configured, 1002, complete=False)
+    assert browser.find_browser() == str(newest)
+
+
+def _ensure(tmp_path: Path, *, ldd: str = "") -> subprocess.CompletedProcess[str]:
+    """Run the setup step with a stand-in installer on a machine that has no browser."""
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    # The real tools, without the directory that can hold a system browser.
+    for name in ("bash", "dirname", "awk", "sort", "python3", "mkdir", "touch", "chmod"):
+        (tools / name).symlink_to(next(p for d in os.defpath.split(":") if (p := Path(d or ".") / name).exists()))
+    shell = f"$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-7/{browser.SHELL}"
+    (tools / "uvx").write_text(
+        f'#!/bin/bash\n[[ "$PLAYWRIGHT_SKIP_BROWSER_GC" == 1 ]] || exit 9\nmkdir -p "$(dirname "{shell}")"\n'
+        f': > "{shell}"\ntouch "$PLAYWRIGHT_BROWSERS_PATH/chromium_headless_shell-7/INSTALLATION_COMPLETE"\n'
+    )
+    (tools / "ldd").write_text(f"#!/bin/bash\nprintf '{ldd}'\n")
+    for name in ("uvx", "ldd"):
+        (tools / name).chmod(0o755)
+    (tmp_path / "cache").mkdir()
+    env = {
+        "PATH": str(tools),
+        "HOME": str(tmp_path / "home"),
+        "CI_CACHE_ROOT": str(tmp_path / "cache"),
+        "GITHUB_ENV": str(tmp_path / "github-env"),
+    }
+    script = str(ROOT / "scripts/ensure_browser.sh")
+    return subprocess.run([str(tools / "bash"), script], env=env, capture_output=True, text=True, check=False)
+
+
+@pytest.mark.spec("PIPE-GATES-R136")
+def test_the_setup_installs_the_pinned_browser_in_the_runner_cache(tmp_path: Path) -> None:
+    done = _ensure(tmp_path)
+    assert done.returncode == 0, done.stderr
+    cache = tmp_path / "cache/ms-playwright"
+    assert (cache / "chromium_headless_shell-7" / browser.SHELL).is_file()
+    assert (tmp_path / "github-env").read_text() == f"PLAYWRIGHT_BROWSERS_PATH={cache}\n"
+
+
+@pytest.mark.spec("PIPE-GATES-R136")
+def test_the_setup_names_each_missing_system_library(tmp_path: Path) -> None:
+    done = _ensure(
+        tmp_path, ldd="\\tlibnss3.so => not found\\n\\tlibc.so.6 => /lib/libc.so.6\\n\\tlibgbm.so.1 => not found\\n"
+    )
+    assert done.returncode == 2
+    assert done.stderr.splitlines()[-2:] == ["  libgbm.so.1", "  libnss3.so"]
+
+
+@pytest.mark.spec("PIPE-GATES-R016.42")
+def test_every_caller_setup_step_receives_the_identity_catalog() -> None:
+    for name in ("gates_pipeline.yml", "main_pipeline.yml"):
+        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        steps = workflow.split("- name: Caller setup")[1:]
+        assert steps, name
+        for step in steps:
+            assert "PROHIBITED_IDENTITY_CATALOG: ${{ vars.PROHIBITED_IDENTITY_CATALOG }}" in step.split("run:")[0], name
