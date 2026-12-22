@@ -1,8 +1,10 @@
 """fast-tests: the affected tests only, under a hard wall-clock cap (pre-push).
 
-Wraps ``pr-test-scope`` (CI-STANDARD pre-push): the base is the hook's
-``PRE_COMMIT_FROM_REF`` (set by ``pre-commit --from-ref``) unless ``--base-ref``
-is given. ``NONE`` and ``FULL`` run nothing locally -- the full suite belongs to
+Wraps ``pr-test-scope`` (CI-STANDARD pre-push): the base of a push is
+where its own commits start: the remote head it pushes over, or the fork point
+from ``origin/main`` after a rebase or a merge of main (``upstream_base``),
+unless ``--base-ref`` is given. A push whose base cannot be found runs every
+test; outside a push the uncommitted paths count. ``NONE`` and ``FULL`` run nothing locally -- the full suite belongs to
 main CI -- and say so. A selected subset runs under the repository's declared
 marker expression plus ``not browser``, under ``--timeout`` seconds (default
 120); exceeding it fails the hook (exit 1) rather than hanging a push. The run
@@ -26,6 +28,7 @@ from pathlib import Path
 
 from pipelines_hooks.ci_replica.test_scope import FULL, NONE, _python_scope
 from pipelines_hooks.clones.dupehound import changed_paths
+from pipelines_hooks.core.baseref import upstream_base
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import setting
@@ -37,7 +40,7 @@ DEFAULT_TIMEOUT_SECONDS = 120
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="fast-tests", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
-    parser.add_argument("--base-ref", default=setting("PRE_COMMIT_FROM_REF"))
+    parser.add_argument("--base-ref", default=None)
     parser.add_argument("--src-root", default="arbora")
     parser.add_argument("--tests-root", default="tests")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT_SECONDS)
@@ -183,14 +186,24 @@ def require_suites(command: list[str], returncode: int, suites: int | None) -> i
     return returncode
 
 
+def _selection(root: Path, args: argparse.Namespace) -> list[str]:
+    """The affected tests of the own commits of a push; every test when the push has no base."""
+    tests_root = args.tests_root.rstrip("/")
+    base = args.base_ref
+    if not base and (setting("PRE_COMMIT_FROM_REF") or setting("PRE_COMMIT_REMOTE_NAME")):
+        base = upstream_base(root, None)
+        if base is None:
+            print("fast-tests: the base of the push was not found; every test runs")
+            return [tests_root]
+    return _python_scope(root, changed_paths(root, base or None), args.src_root.rstrip("/"), tests_root)
+
+
 def main(argv: list[str]) -> int:
     args = _parse_args(argv)
     if args.timeout < 1:
         raise CannotRun("--timeout must be a positive number of seconds")
     root = repo_root(args.root)
-    scope = _python_scope(
-        root, changed_paths(root, args.base_ref or None), args.src_root.rstrip("/"), args.tests_root.rstrip("/")
-    )
+    scope = _selection(root, args)
     if scope == [NONE]:
         print("fast-tests: no affected tests")
         return 0

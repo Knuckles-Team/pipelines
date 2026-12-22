@@ -18,6 +18,7 @@ KNOWN_SETTINGS = {
     "JSCPD_BIN": "path of the pinned jscpd binary",
     "CX_DUP_BASE_REF": "base revision of the clone gates in CI",
     "PRE_COMMIT_FROM_REF": "remote revision of the range pre-commit is pushing",
+    "PRE_COMMIT_REMOTE_NAME": "remote pre-commit is pushing to; set only for a push",
     "PRE_COMMIT_HOME": "pre-commit cache directory (patch-safety)",
     "XDG_CACHE_HOME": "cache root used when PRE_COMMIT_HOME is unset",
     "XDG_DATA_HOME": "data-dir home; the formal provisioning installs the pinned toolchain under its elan home",
