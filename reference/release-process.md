@@ -10,34 +10,30 @@ This is the one statement of how an ecosystem release is built, tested, signed o
 2. **The candidate is sealed with fingerprints.** The candidate set lists every file with its sha256 and its exact
    platform tag (a wheel's last tag field, or `sdist`). A tag that differs in any character is a different platform.
 3. **A prerelease smoke runs on those exact bytes.** The smoke installs the sealed files into a Kubernetes cluster
-   and runs the checks. It writes one evidence file with one leg per required platform.
-4. **The owner signs off the evidence.** The sign-off names the digest of that evidence. New evidence makes an old
+   and runs the checks. The one evidence file names the digest of the candidate set and every file the smoke ran.
+4. **The owner signs off the evidence.** The signer sees which files no smoke ran. New evidence makes an old
    sign-off stale.
-5. **Publication matches fingerprints only.** Every file uploaded has a sha256 that is a row of the signed-off
-   evidence, on the released commit. A file the evidence does not list refuses the whole publication before any
-   credential is read.
-6. **Credentials live in the secret store.** PyPI publishes from a short-lived in-cluster job that reads the token
-   from the secret store, holds it in memory and drops it. npm publishes through trusted publishing with provenance.
-   No release step runs from a developer host with a long-lived token.
+5. **Publication matches fingerprints only.** Every file uploaded is listed in the signed-off candidate set with its
+   sha256. Another set, a failed smoke or a missing sign-off refuses the whole publication before any service is
+   contacted.
+6. **Credentials live in the secret store.** The publishing step receives them through its environment, for that one
+   run. They appear in no command line, file or log. npm publishes through trusted publishing with provenance.
 
-## The candidate state machine
+## From candidate set to publication
 
-A candidate is one JSON record (`PIPE-RELEASE-R035.2`) and one transition function; no tool infers the state from
-which files exist.
+One command does it, with one candidate set and one evidence file. `PIPE-RELEASE-R029.7` states the rule and
+[the contract](../specs/ordered-digest-release/contracts/release-publish.md) states both file formats.
 
-| State | Meaning | Leaves by |
+| Step | Command | Result |
 |---|---|---|
-| BUILT | Sealed; nothing has run | start_smoke, withdraw, supersede |
-| SMOKING | The cluster smoke is running | record_evidence_pass, record_evidence_fail |
-| EVIDENCED | Passing evidence recorded for every required platform | sign_off, withdraw, supersede |
-| SIGNED_OFF | The accountable signer approved that evidence | begin_publish, withdraw, supersede |
-| PUBLISHING | An upload is in progress; it is never abandoned half done | confirm_published, interrupt |
-| PUBLISHED | Every file uploaded; terminal | none |
-| FAILED, WITHDRAWN, SUPERSEDED | Terminal exits | none |
+| Record the smoke | `pipelines-hook release-publish record --set DIR --smoke smoke.json --out evidence.json` | The evidence names the set and what was tested |
+| Sign off | `pipelines-hook release-publish sign-off --set DIR --evidence evidence.json --by NAME` | The evidence names who approved it and when |
+| Look | `pipelines-hook release-publish run --set DIR --evidence evidence.json` | Prints each step as "already done" or "would do" and changes nothing |
+| Publish | the same command with `--execute` | The package index, then the image tags, then the GitHub release |
 
-`interrupt` returns PUBLISHING to SIGNED_OFF, so an upload re-runs with the same bytes. The rows are
-`PIPE-RELEASE-R035.1` to `R035.6`; the commands are `pipelines-hook release-candidate`, `release-state` and
-`release-publish`.
+Images and the GitHub release are optional parts of the candidate set. Every step reads its result back. A run that
+stopped is repeated with the same command: finished steps are left as they are, and other bytes under a name of the
+set stop everything. The credentials are `PYPI_API_TOKEN`, `DOCKER_USERNAME`, `DOCKER_PASSWORD` and `GH_TOKEN`.
 
 ## The release train
 

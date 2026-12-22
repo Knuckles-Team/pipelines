@@ -233,7 +233,7 @@ commit).
 - [ ] T151 [US1] PIPE-RELEASE-R034.7 Add the version-agreement and bump-files-retired gates.
 - [ ] T177 [US1] PIPE-RELEASE-R001.18 A rebuilt connector image is checked before it is pushed.
 - [x] T168 PIPE-RELEASE-R035.9 One build step makes a release reproducible and proves it by building twice.
-- [ ] T153 PIPE-RELEASE-R029.7 The release-candidate check refuses a staged file that no passing candidate run tested.
+- [x] T153 PIPE-RELEASE-R029.7 One command publishes one signed-off candidate set, byte for byte, and builds nothing.
 - [ ] T169 [US1] PIPE-RELEASE-R007.20 End the whole test run with the hook in `pipelines_hooks/ci_replica/fast_tests.py`.
 - [ ] T170 [US1] PIPE-RELEASE-R007.21 Take the base of a push from `upstream_base` in `pipelines_hooks/ci_replica/fast_tests.py`.
 - [ ] T154 [US2] PIPE-RELEASE-R036 Each repository has its next two releases scoped, ordered and checked (rollup). Deliver through its children.

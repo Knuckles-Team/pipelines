@@ -102,6 +102,7 @@ GATES: dict[str, str] = {
     "spec-id-index": "pipelines_hooks.specs.id_index",
     "npm-tag-version": "pipelines_hooks.release.npm_tag_version",
     "reproducible-build": "pipelines_hooks.release.reproducible_build",
+    "release-publish": "pipelines_hooks.release.publish",
     "release-packages": "pipelines_hooks.release.declared_packages",
     "spec-artifacts": "pipelines_hooks.specs.spec_bundle",
     "capability-coverage": "pipelines_hooks.specs.capability_inventory",

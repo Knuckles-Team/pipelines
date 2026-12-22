@@ -67,7 +67,7 @@ packages = ["pipelines_hooks", "pipelines_hooks.ci", "pipelines_hooks.ci.warm_sl
 
 [tool.setuptools.package-data]
 "pipelines_hooks.spec_templates" = ["*.md"]
-pipelines_hooks = ["py.typed", "identity/fleet-default-allowlist.json", "ste/ste_words.toml", "gate_sets.toml", "specs/third_party_names.toml", "hygiene/ontology_cqs.json", "hygiene/ontology_codemod_overrides.json", "connector/templates/*.tmpl", "connector/defaults/codespellignore", "connector/defaults/security-contract.json", "hygiene/connector_central/container_generations.json", "hygiene/connector_central/scaffold_fingerprints.json"]
+pipelines_hooks = ["py.typed", "identity/fleet-default-allowlist.json", "ste/ste_words.toml", "gate_sets.toml", "release/twine-requirements.txt", "specs/third_party_names.toml", "hygiene/ontology_cqs.json", "hygiene/ontology_codemod_overrides.json", "connector/templates/*.tmpl", "connector/defaults/codespellignore", "connector/defaults/security-contract.json", "hygiene/connector_central/container_generations.json", "hygiene/connector_central/scaffold_fingerprints.json"]
 
 [tool.ruff]
 line-length = 120

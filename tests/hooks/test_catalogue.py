@@ -78,6 +78,7 @@ KEPT = {
     "packaging-roles",
     "release-phases",
     "npm-tag-version",
+    "release-publish",
     "reproducible-build",
     "release-packages",
     "harness-bundles-untracked",

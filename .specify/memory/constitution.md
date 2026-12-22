@@ -2,7 +2,7 @@
 
 This constitution states the principles that every repository of the ecosystem follows. Each principle traces to a gate, a standard or a test that enforces it today. A `plan.md` Constitution Check answers the "Plan check" question of each article.
 
-**Version**: 1.16.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22
+**Version**: 1.16.1 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22
 
 ## Core Principles
 
@@ -853,7 +853,7 @@ Standards and tests:
 
 ### XXXV. Releases are built on our own hosts and published from tested bytes
 
-A release is built on our own build hosts. Hosted runners only build what our hosts cannot: macOS, Windows (for now) and aarch64. The candidate set carries a sha256 fingerprint and the exact platform tag of every file. A Kubernetes prerelease smoke runs on those exact bytes, then the owner signs off the evidence. The release candidate is one state machine: SIGNED_OFF, PUBLISHING, then PUBLISHED; an interrupt returns PUBLISHING to SIGNED_OFF. Publication matches fingerprints only, so a file the evidence does not list is never uploaded. PyPI publishes from a short-lived in-cluster job that reads its token from the secret store; npm publishes through trusted publishing with provenance. Packages release in the order of their declared dependencies. The [release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md) is the one statement of this article. A repository's constitution records only what differs for it and links to this article.
+A release is built on our own build hosts. Hosted runners only build what our hosts cannot: macOS, Windows (for now) and aarch64. The candidate set carries a sha256 fingerprint and the exact platform tag of every file. A Kubernetes prerelease smoke runs on those exact bytes, then the owner signs off the evidence. One command publishes the signed-off candidate set, and a stopped publication continues when it is repeated. Publication matches fingerprints only, so a file outside the signed-off set is never uploaded. The publishing step receives its credentials from the secret store through its environment, for one run; npm publishes through trusted publishing with provenance. Packages release in the order of their declared dependencies. The [release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md) is the one statement of this article. A repository's constitution records only what differs for it and links to this article.
 
 *Rationale*: A release that tests one set of bytes and publishes another is untested. Fingerprints make the tested set and the published set one set, and a short-lived credential leaves nothing to leak from a developer host.
 
@@ -868,9 +868,9 @@ Gates:
 Standards and tests:
 
 - [Release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md).
-- The release-candidate rows of the ordered-digest-release spec (`specs/ordered-digest-release/requirements.md`).
+- `PIPE-RELEASE-R029.7` of the ordered-digest-release spec (`specs/ordered-digest-release/requirements.md`).
 
-**Plan check:** Does the release build on our own hosts, seal fingerprints, smoke the exact bytes, take the owner's sign-off, and publish only the files the evidence lists?
+**Plan check:** Does the release build on our own hosts, seal fingerprints, smoke the exact bytes, take the owner's sign-off, and publish only the files of the signed-off set?
 
 ## Additional Constraints
 
@@ -947,4 +947,4 @@ Every contributor and agent works in isolation:
 - **Inheritance.** Each repository keeps `.specify/memory/constitution.md`, which states the organization version it inherits and links this file.
 - **Compliance.** A plan that cannot answer yes to a Plan check records the deviation. It records it in the section "Risks, alternatives, and decisions" with an owner.
 
-**Version**: 1.16.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22
+**Version**: 1.16.1 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22
