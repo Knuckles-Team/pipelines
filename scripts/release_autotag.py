@@ -9,6 +9,8 @@ not higher than every released tag and index version is refused (PIPE-RELEASE-R0
 With ``--create TAG`` it creates that annotated tag on ``SHA`` through the API. The publish job calls
 it after every check of the built files. A tag that already stands on ``SHA`` is the tag of an earlier
 attempt and is accepted; anything else that prevents the tag exits 1, so nothing is published without it.
+With ``--gated`` it only answers whether the full gates already passed on the content of ``SHA``, as
+``gated=true|false`` (PIPE-RELEASE-R018.4); the pipeline runs them itself on ``false``.
 A read or write refused for its rate limit is repeated after the wait the answer names, for at
 most ``RETRY_BUDGET`` seconds in one run.
 """
@@ -159,8 +161,8 @@ def index_versions(name: str, request=_request) -> set[str]:
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "startup_failure", "stale"}
 
 
-def failed_checks(repository: str, sha: str, token: str, request=_request) -> list[str]:
-    """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4).
+def check_runs(repository: str, sha: str, token: str, request=_request) -> list[dict]:
+    """Every check run of ``sha`` (PIPE-RELEASE-R018.4).
 
     The job token needs no ``checks: read``: connector repositories are public, and a public
     check run is readable with any token. The token gives the job its own rate limit instead of
@@ -180,9 +182,65 @@ def failed_checks(repository: str, sha: str, token: str, request=_request) -> li
         page += 1
     if not runs or len(runs) < total:
         raise ValueError(f"read {len(runs)} of {total} check runs of {sha}; the commit is not tagged")
+    return runs
+
+
+def failed_checks(repository: str, sha: str, token: str, request=_request) -> list[str]:
+    """Names of the completed check runs of ``sha`` that did not succeed (PIPE-RELEASE-R018.4)."""
+    runs = check_runs(repository, sha, token, request)
     return sorted(
         {r["name"] for r in runs if r.get("status") == "completed" and r.get("conclusion") in BAD_CONCLUSIONS}
     )
+
+
+#: The check of the full gates: job ``gates`` of gates_pipeline.yml, called by job ``gates`` of connector_pr_pipeline.yml.
+GATES = "gates / gates"
+
+
+def _passed(runs: list[dict], suffix: str) -> bool:
+    """Whether a check with this name exists and every run of it succeeded."""
+    ends = [r.get("conclusion") for r in runs if f" / {r['name']}".endswith(f" / {suffix}")]
+    return bool(ends) and set(ends) == {"success"}
+
+
+def _changes_version_file(repository: str, number: int, token: str, request=_request) -> bool:
+    page = 1
+    while True:
+        files = json.loads(request(f"{API}/repos/{repository}/pulls/{number}/files?per_page=100&page={page}", token))
+        if any(entry["filename"] == "pyproject.toml" for entry in files):
+            return True
+        if len(files) < 100:
+            return False
+        page += 1
+
+
+def gated(repository: str, sha: str, token: str, request=_request) -> bool:
+    """Whether the full gates passed on the content of ``sha`` (PIPE-RELEASE-R018.4).
+
+    Either this pipeline ran them on ``sha`` itself, or they passed on the head of a merged pull request
+    whose files are the files of ``sha``. The pull request must change ``pyproject.toml``: the gates look at
+    what a pull request changes, so a later one says nothing about a version that was pushed past them.
+    Any read error propagates, so an unreadable answer never counts as passed.
+    """
+    if _passed(check_runs(repository, sha, token, request), f"release-gates / {GATES}"):
+        print(f"::notice::the full gates passed on {sha}")
+        return True
+
+    def tree(commit: str) -> str:
+        return json.loads(request(f"{API}/repos/{repository}/git/commits/{commit}", token))["tree"]["sha"]
+
+    for pull in json.loads(request(f"{API}/repos/{repository}/commits/{sha}/pulls?per_page=100", token)):
+        head = pull["head"]["sha"]
+        if (
+            pull["merged_at"]
+            and tree(head) == tree(sha)
+            and _changes_version_file(repository, pull["number"], token, request)
+            and _passed(check_runs(repository, head, token, request), GATES)
+        ):
+            print(f"::notice::the full gates passed on pull request {pull['number']}, which has the files of {sha}")
+            return True
+    print(f"::notice::no green full gates for the files of {sha}; this run runs them before it publishes")
+    return False
 
 
 def create_tag(repository: str, tag: str, sha: str, token: str, request=_request) -> None:
@@ -248,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", required=True)
     parser.add_argument("--sha", required=True)
     parser.add_argument("--create", default="", metavar="TAG", help="create this planned tag; empty only plans")
+    parser.add_argument("--gated", action="store_true", help="only answer whether the full gates passed on --sha")
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[0-9a-f]{40}", args.sha):
         print("::error::--sha must be a full commit SHA")
@@ -256,6 +315,13 @@ def main(argv: list[str] | None = None) -> int:
     if not token:
         print("::error::GH_TOKEN is required to read and create tags")
         return 1
+    output = os.environ.get("GITHUB_OUTPUT")
+    if args.gated:
+        answer = str(gated(args.repository, args.sha, token, PatientRequest())).lower()
+        if output:
+            with open(output, "a", encoding="utf-8") as handle:
+                handle.write(f"gated={answer}\n")
+        return 0
     code = 0
     try:
         tag = run(args.root, args.repository, args.sha, token, create=args.create)
@@ -265,7 +331,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.create and tag != args.create:
         print(f"::error::{args.create} is not on {args.sha}; nothing is published")
         code = 1
-    output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
             handle.write(f"tag={tag}\n")

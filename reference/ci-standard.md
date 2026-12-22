@@ -53,11 +53,12 @@ A connector carries ONE workflow, `.github/workflows/connector.yml`, copied from
 | Event | Jobs |
 |---|---|
 | `pull_request` (main) | `pr` (`connector_pr_pipeline.yml`: gates, affected tests, image check), Python 3.14 only |
-| `push` to main | `org-site` (`notify_org_site.yml`, so spec updates reach the architecture page) and `main` (`main_pipeline.yml`, backward Python 3.12); never publishes |
+| `push` to main | `org-site` (`notify_org_site.yml`, so spec updates reach the architecture page) and `main` (`main_pipeline.yml`, backward Python 3.12). For a new version also `release-plan`, `release-judge`, `release-gates` when needed, and the publish jobs |
 | `push` of a `v*` tag | `publish-pypi` (`python_pipeline.yml`, `require-tag`), then `publish-docker` (`container_pipeline.yml`), and `publish-pages` (`pages_pipeline.yml`) |
 | `schedule`, `repository_dispatch` (`sdk-release`), `workflow_dispatch` | `sdk-rebuild` (`connector_sdk_rebuild_pipeline.yml`) |
 
-- A `v*` tag push is what publishes, across the board. Nothing publishes from a main push.
+- A `v*` tag publishes: a pushed one, or the one the green main run of a new version creates (PIPE-RELEASE-R018.3).
+- Bring a new version through a pull request. A version pushed straight to main, or a tag pushed on a commit that no pull request with a version change brought, meets the full gates on every file before it is built (PIPE-RELEASE-R018.4). A finding then stops the release.
 - The caller declares `permissions: {}` and grants `contents: write`, `pages: write` and `id-token: write` to the one `pipeline` job (no `pull-requests` or `checks`); the central workflow is `contents: read` at the top and grants write only to `publish-pypi` (`contents`) and `publish-pages` (`pages`, `id-token`). Secrets are passed by name (`PYPI_API_TOKEN`, `DOCKER_*`, `org_site_app_id`, `org_site_app_private_key`); `secrets: inherit` is refused (SC-GHA-006).
 - The required check is the caller job `CI required` (it needs `pipeline`; skipped routes pass). The central workflow carries its own `CI required` aggregate over the routed jobs.
 - A connector keeps its documentation under `docs/` and sets no `pages-content-source` override: the workflow default is the convention, and the connector scaffold emits `docs/` (`PIPE-GATES-R117`).

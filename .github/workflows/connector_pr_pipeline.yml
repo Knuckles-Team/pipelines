@@ -41,6 +41,11 @@ on:
         required: false
         type: string
         default: docker-compose-check
+      all-files:
+        description: Run the hooks on every file instead of the changed ones (the release gates, PIPE-RELEASE-R018.4).
+        required: false
+        type: boolean
+        default: false
     secrets:
       # The operator's private name list on one line (PIPE-GATES-R016.42).
       PROHIBITED_IDENTITY_CATALOG:
@@ -60,6 +65,7 @@ jobs:
     with:
       config: .pre-commit-config.yaml
       stages: pre-commit
+      all-files: ${{ inputs.all-files }}
       skip-hooks: ${{ inputs.skip-hooks }}
       # The connector hooks fail closed in CI without the pinned scanners they resolve: the
       # PR gate builds all four (cached), so dupehound-changed, complexity, kiss-staged and
