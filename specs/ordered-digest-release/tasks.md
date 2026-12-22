@@ -157,7 +157,7 @@ commit).
 - [ ] T100 PIPE-RELEASE-R018.2 A tag publishes only on a green gate for that commit.
 - [ ] T115 PIPE-RELEASE-R018.3 A green version bump on main tags and publishes itself.
 - [ ] T136 PIPE-RELEASE-R018.4 Auto-tag runs only after every required check of the same commit succeeded.
-- [x] T169 PIPE-RELEASE-R018.5 A version below the highest released is refused, not skipped.
+- [x] T174 PIPE-RELEASE-R018.5 A version below the highest released is refused, not skipped.
 - [x] T170 PIPE-RELEASE-R018.6 A release is built, checked, tagged and published in that order, from the same files.
 - [x] T171 PIPE-RELEASE-R018.7 The nightly reports a release tag the index does not serve.
 - [x] T172 PIPE-RELEASE-R018.8 The first release of a new project waits for the account's limit.
