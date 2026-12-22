@@ -5,29 +5,37 @@ with its ``read_only_hint`` and ``destructive_hint`` annotations, derived from t
 tool's Api declaration, and a hand-written tool states its effect through the
 connector's ``EFFECTS`` table. This gate builds the connector's MCP server offline
 in the connector's own interpreter, lists the tools it serves, and checks every
-one of them:
+one of them. A connector may start a server that it builds itself, with tools the
+declared connector does not have. The gate therefore also calls each such start
+command, takes the server it is about to run, and checks its tools too:
 
+* the start command and the declared connector serve the same tools, or it is
+  ``SURFACES_DIFFER``; a command that cannot be started offline without settings
+  is ``START_COMMAND_NOT_READABLE``, never skipped;
 * a tool without annotations is a violation;
 * a tool served with both ``read_only_hint`` True and ``destructive_hint`` True is
   a violation: clients treat the pair as a plain read;
 * a write is served ``destructive_hint`` True and carries an explicit declaration
   (``scion_sdk.mcp.destructive.is_declared_destructive`` on its Api method or on
   its served tool function); the name-token rule never counts as a declaration;
-* a read is served ``read_only_hint`` True;
+* a read is served ``read_only_hint`` True. An undeclared tool is only called a
+  read when its method sends GET and its name has no write word; any other tool
+  without a sign of its effect is ``EFFECT_UNKNOWN``;
 * every read whose name or tags mention a credential word, and every read of a
   secrets connector, serves a closed named output schema (``output_schema`` with
   ``properties`` and no ``additionalProperties: true``);
 * a read model with only id or name fields is hollow: ``HOLLOW_READ_MODEL``; a
   single field is judged by what it holds;
-* the served effect follows the declared HTTP verb: a write verb is never served
-  as a read;
-* an ``EFFECTS`` entry naming the tool ``read`` beats a write word in its name. It
-  never beats the code: a declared read whose own method sends a write verb or is
-  declared destructive is ``DECLARED_READ_WRITES``, and one whose method or verb
-  is unknown is listed as not verified;
-* a tool that writes only to the ecosystem's own graph is declared ``write`` in
-  ``EFFECTS`` and served as neither hint. The declaration never covers a tool
-  whose method sends a write verb or is declared destructive.
+* the served effect follows the declared HTTP verb: an undeclared write verb is
+  never served as a read;
+* an ``EFFECTS`` entry naming the tool ``read`` beats a write word in its name and
+  a POST, which many search calls send. A declared read whose own method sends
+  PUT, PATCH or DELETE or is declared destructive is ``DECLARED_READ_WRITES``. One
+  that sends POST, and one whose method or verb is unknown, is listed as such;
+* a tool that writes only our own state, the graph or the connector's own store,
+  is declared ``write`` in ``EFFECTS``, served as neither hint and needs no
+  confirmation. A tool whose code sends any request, GET included, or that is
+  declared destructive is ``DECLARED_WRITE_LEAVES``.
 
 ``EFFECTS`` is the plain mapping ``<package>.connector_contracts.EFFECTS``. The gate
 reads it itself, so a connector declares the same way on every SDK version.
@@ -52,13 +60,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
+import tempfile
+import tomllib
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from pipelines_hooks.connector.served_tools import TIMEOUT_SECONDS, connector_package, interpreter
+from pipelines_hooks.connector.served_tools import (
+    ENTRY_POINT_GROUP,
+    TIMEOUT_SECONDS,
+    connector_package,
+    interpreter,
+)
 from pipelines_hooks.core.errors import CannotRun, Unavailable
 
 MARKER = "PIPELINES-CONNECTOR-EFFECTS:"
@@ -73,7 +90,7 @@ from scion_sdk.mcp import method_tools
 from scion_sdk.mcp.destructive import is_declared_destructive
 
 package = sys.argv[1]
-WRITE_VERBS = ("POST", "PUT", "PATCH", "DELETE")
+WRITE_VERBS = ("DELETE", "PATCH", "PUT", "POST")
 registered, prefixes = {}, set()
 sdk_register = method_tools.register_method_tools
 
@@ -94,7 +111,49 @@ for module in list(sys.modules.values()):
 
 from scion_sdk.connector import build_server
 
-args, mcp = build_server(package, command_args=["--transport", "stdio", "--auth-type", "none"])
+OFFLINE = ["--transport", "stdio", "--auth-type", "none"]
+
+def confine(home):
+    """Refuse a network, a port, a child process and every write outside ``home`` for this process."""
+    import os
+    allowed = (os.path.realpath(home) + os.sep, os.devnull)
+    writing = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+    changing = {"os.mkdir", "os.remove", "os.rmdir", "os.rename", "os.link", "os.symlink", "os.truncate",
+                "os.chmod", "os.chown", "os.utime", "shutil.rmtree"}
+    leaving = {"socket.connect", "socket.bind", "socket.getaddrinfo", "socket.sendto", "subprocess.Popen",
+               "os.system", "os.exec", "os.posix_spawn", "os.fork", "os.forkpty"}
+    def check(event, args):
+        if event in leaving:
+            raise OSError("the gate starts a server offline and alone: " + event + " refused")
+        if event == "open" and not (args[2] or 0) & writing or event != "open" and event not in changing:
+            return
+        for path in args[:2] if event in ("os.rename", "os.link") else args[:1]:
+            if isinstance(path, (str, bytes)) and not os.path.realpath(os.fsdecode(path)).startswith(allowed):
+                raise PermissionError("the gate starts a server that writes nothing: " + os.fsdecode(path))
+    sys.addaudithook(check)
+
+def started_server(script, target, home):
+    """The server a start command runs: the command is called, and its run call hands the server over."""
+    from fastmcp import FastMCP
+    confine(home)
+    held = []
+    def hold(server, *args, **kwargs):
+        held.append(server)
+        raise SystemExit(0)
+    async def hold_async(server, *args, **kwargs):
+        hold(server)
+    FastMCP.run, FastMCP.run_async = hold, hold_async
+    sys.argv = [script, *OFFLINE]
+    module, _, function = target.partition(":")
+    try:
+        getattr(importlib.import_module(module), function)()
+    except SystemExit:
+        pass
+    if not held:
+        raise RuntimeError("the start command " + script + " ran no server")
+    return held[0]
+
+mcp = started_server(*sys.argv[2:5]) if len(sys.argv) > 2 else build_server(package, command_args=OFFLINE)[1]
 served = {tool.name: tool for tool in asyncio.run(mcp.list_tools())}
 
 def served_fns(server):
@@ -168,8 +227,35 @@ def declared(fn):
     except Exception:
         return None
 
+REQUESTS = (r"""["'](GET|HEAD|POST|PUT|PATCH|DELETE)["']""",
+            r"\b\w*(?:session|client|http|requests)\w*\.(get|head|post|put|patch|delete)\(",
+            r"""\.(get|head|post|put|patch|delete)\(\s*[rbfu]*["'](?:/|https?:|\{)""")
+
+def source_of(fn):
+    try:
+        return inspect.getsource(inspect.unwrap(fn))
+    except (OSError, TypeError):
+        return ""
+
+def sent_by(source):
+    """Every request verb that the source states."""
+    return {found.upper() for pattern in REQUESTS for found in re.findall(pattern, source)}
+
+def requests_of(name, owners, verb):
+    """Every request verb in the source of the tool's own methods and of its served function."""
+    sent = {verb} if verb else set()
+    return sorted(sent.union(*(sent_by(source_of(fn)) for fn in [*(fn for fn, _ in owners), fns.get(name)])))
+
+def calls_of(name):
+    """The request verbs of the client methods that the served function calls by name; DESTRUCTIVE for a declared one."""
+    sent = set()
+    for called in set(re.findall(r"\b\w*(?:client|api)\w*\.(\w+)\(", source_of(fns.get(name)))):
+        for fn in methods.get(called.removeprefix("_"), ()):
+            sent |= sent_by(source_of(fn)) | ({"DESTRUCTIVE"} if declared(fn) else set())
+    return sorted(sent)
+
 def verb_of(tool, owners):
-    """The declared verb; a write verb wins over a read verb wherever it stands."""
+    """The declared verb; the strictest one wins, and POST is the mildest write verb."""
     found = re.search(r"Method:\s*(GET|POST|PUT|PATCH|DELETE)\b", str(tool.description or ""))
     verbs = [found.group(1)] if found else []
     for fn, operation in owners:
@@ -178,7 +264,7 @@ def verb_of(tool, owners):
         except Exception:
             continue
     verbs = [verb for verb in verbs if verb]
-    return next((verb for verb in verbs if verb in WRITE_VERBS), verbs[0] if verbs else None)
+    return next((verb for verb in WRITE_VERBS if verb in verbs), verbs[0] if verbs else None)
 
 tools = []
 for name, tool in sorted(served.items()):
@@ -203,6 +289,8 @@ for name, tool in sorted(served.items()):
         "lookalike_declared": any(declared(fn) for fn, _ in lookalikes),
         "fn_declared": declared(fns.get(name)),
         "verb": verb,
+        "requests": requests_of(name, owners, verb),
+        "calls": calls_of(name),
         "lookalike_verb": None if verb else verb_of(tool, lookalikes),
     })
 print("%s" + json.dumps({"effects": effects, "effects_error": effects_error, "tools": tools}))
@@ -291,10 +379,18 @@ WRAPPED_RESULT = "x-fastmcp-wrap-result"
 SECRETS_TOKENS = ("openbao", "vault", "secret", "bitwarden", "infisical", "keepass", "credential")
 #: The declared verbs that make a tool a write whatever its name says.
 WRITE_VERBS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+#: The one write verb a declared read may send: many search calls are a POST.
+READABLE_WRITE_VERB = "POST"
 #: The effect values the SDK serves from a connector's EFFECTS table.
 EFFECT_READ = "read"
 EFFECT_WRITE = "write"
 EFFECT_DESTRUCTIVE = "destructive"
+
+#: The surface of the declared connector; every other surface is named by its start command.
+DECLARED_SURFACE = "the declared connector"
+#: The function name of a connector's own start command, and the SDK's shared one.
+START_FUNCTION = "mcp_server"
+SDK_START = "scion_sdk.cli:serve"
 
 # --- the refusal and violation codes ---
 
@@ -307,7 +403,11 @@ OPEN_OUTPUT_SCHEMA = "OPEN_OUTPUT_SCHEMA"
 HOLLOW_READ_MODEL = "HOLLOW_READ_MODEL"
 POST_READ_UNDECLARED = "POST_READ_UNDECLARED"
 DECLARED_READ_WRITES = "DECLARED_READ_WRITES"
-GRAPH_WRITE_NOT_SERVED_AS_DECLARED = "GRAPH_WRITE_NOT_SERVED_AS_DECLARED"
+EFFECT_UNKNOWN = "EFFECT_UNKNOWN"
+SURFACES_DIFFER = "SURFACES_DIFFER"
+START_COMMAND_NOT_READABLE = "START_COMMAND_NOT_READABLE"
+WRITE_NOT_SERVED_AS_DECLARED = "WRITE_NOT_SERVED_AS_DECLARED"
+DECLARED_WRITE_LEAVES = "DECLARED_WRITE_LEAVES"
 EFFECT_DECLARATION_INVALID = "EFFECT_DECLARATION_INVALID"
 SERVER_UNBUILDABLE = "SERVER_UNBUILDABLE"
 
@@ -323,8 +423,11 @@ class ServedEffect:
     api_declared: bool | None
     fn_declared: bool | None
     verb: str | None
+    requests: tuple[str, ...] = ()
+    calls: tuple[str, ...] = ()
     lookalike_verb: str | None = None
     lookalike_declared: bool = False
+    surface: str = DECLARED_SURFACE
 
     @property
     def read_only_hint(self) -> bool | None:
@@ -335,6 +438,17 @@ class ServedEffect:
     def destructive_hint(self) -> bool | None:
         """The served ``destructive_hint``, or ``None`` without annotations."""
         return None if self.annotations is None else self.annotations.get("destructive_hint")
+
+    @property
+    def sent(self) -> frozenset[str]:
+        """Every request verb known for the tool: the declared one, the ones in its code and each write it calls."""
+        stated = {self.verb} if self.verb else set()
+        return frozenset(self.requests) | stated | (frozenset(self.calls) & WRITE_VERBS)
+
+    @property
+    def calls_destructive(self) -> bool:
+        """True when its served function calls a client method that is declared destructive."""
+        return "DESTRUCTIVE" in self.calls
 
     @property
     def words(self) -> frozenset[str]:
@@ -466,38 +580,50 @@ def _hint_violations(tool: ServedEffect) -> list[Finding]:
     return bad
 
 
-def is_graph_write(tool: ServedEffect, effects: Mapping[str, str], *, secrets: bool) -> bool:
-    """True when the ``write`` declaration covers the tool: it writes only to the ecosystem's graph.
+def is_declared_read(tool: ServedEffect, effects: Mapping[str, str], *, secrets: bool) -> bool:
+    """True when the ``read`` declaration covers the tool; never a value-bearing tool of a secrets connector."""
+    return effects.get(tool.name) == EFFECT_READ and not (secrets and is_value(tool.words))
 
-    It never covers a tool whose method sends a write verb or is declared
-    destructive, nor a value-bearing tool of a secrets connector.
+
+def is_own_write(tool: ServedEffect, effects: Mapping[str, str], *, secrets: bool) -> bool:
+    """True when the ``write`` declaration covers the tool: it writes only our own state.
+
+    Own state is the graph or the connector's own store. The declaration never
+    covers a tool whose code sends a request, GET included, that calls a client
+    method which writes, or that is declared destructive, nor a value-bearing tool of a secrets connector.
     """
-    return (
-        effects.get(tool.name) == EFFECT_WRITE
-        and tool.verb not in WRITE_VERBS
-        and not (tool.api_declared or tool.fn_declared)
-        and not (secrets and is_value(tool.words))
-    )
+    return effects.get(tool.name) == EFFECT_WRITE and not _leaves(tool, secrets=secrets)
 
 
-def _graph_write_violations(tool: ServedEffect) -> list[Finding]:
-    """A declared graph write is served as neither a read nor a destructive tool."""
+def _leaves(tool: ServedEffect, *, secrets: bool) -> str:
+    """Why a tool is more than a write to our own state; empty when nothing shows it."""
+    if tool.api_declared or tool.fn_declared or tool.calls_destructive:
+        return "it is declared destructive"
+    if tool.sent:
+        return f"its code sends {', '.join(sorted(tool.sent))}"
+    return "it returns a secret value" if secrets and is_value(tool.words) else ""
+
+
+def _declared_write_violations(tool: ServedEffect, *, secrets: bool) -> list[Finding]:
+    """A declared write stays inside our own state and is served as neither a read nor a destructive tool."""
+    why = _leaves(tool, secrets=secrets)
+    if why:
+        return [Finding(tool.name, DECLARED_WRITE_LEAVES, f"declared write, but not only to our own state: {why}")]
     if tool.read_only_hint is False and tool.destructive_hint is False:
         return []
-    return [
-        Finding(
-            tool.name,
-            GRAPH_WRITE_NOT_SERVED_AS_DECLARED,
-            "a tool declared write is served read_only_hint False and destructive_hint False "
-            f"(served {tool.read_only_hint} and {tool.destructive_hint})",
-        )
-    ]
+    detail = (
+        "a tool declared write is served read_only_hint False and destructive_hint False "
+        f"(served {tool.read_only_hint} and {tool.destructive_hint})"
+    )
+    return [Finding(tool.name, WRITE_NOT_SERVED_AS_DECLARED, detail)]
 
 
 def _declared_read_violations(tool: ServedEffect) -> list[Finding]:
-    """A declared read is checked against its own method, then against its hints."""
-    if tool.verb in WRITE_VERBS or tool.api_declared or tool.fn_declared:
-        why = "is declared destructive" if tool.api_declared or tool.fn_declared else f"sends {tool.verb}"
+    """A declared read is checked against its own code, then against its hints."""
+    destructive = tool.api_declared or tool.fn_declared or tool.calls_destructive
+    writes = sorted(tool.sent & (WRITE_VERBS - {READABLE_WRITE_VERB}))
+    if destructive or writes:
+        why = "is declared destructive" if destructive else f"sends {', '.join(writes)}"
         return [Finding(tool.name, DECLARED_READ_WRITES, f"declared read, but writes: its own method {why}")]
     return _read_hint_violations(tool)
 
@@ -510,6 +636,19 @@ def _read_hint_violations(tool: ServedEffect) -> list[Finding]:
     return [Finding(tool.name, READ_NOT_SERVED_READONLY, detail)]
 
 
+def _undeclared_read_violations(tool: ServedEffect) -> list[Finding]:
+    """A tool with no sign of a write: only a GET with no write word may be called a read."""
+    if tool.read_only_hint is True:
+        return []
+    if tool.verb == "GET" and not tool.words & WRITE_TOKENS:
+        return _read_hint_violations(tool)
+    detail = (
+        "nothing shows what the tool does and it states no effect; read its code, then declare it "
+        "read, write or destructive"
+    )
+    return [Finding(tool.name, EFFECT_UNKNOWN, detail)]
+
+
 def _undeclared_effect_violations(tool: ServedEffect, *, destructive: bool, secrets: bool) -> list[Finding]:
     """The effect rules of a tool that no ``read`` or ``write`` declaration covers."""
     declared = bool(tool.api_declared or tool.fn_declared or destructive)
@@ -519,12 +658,13 @@ def _undeclared_effect_violations(tool: ServedEffect, *, destructive: bool, secr
             Finding(
                 tool.name,
                 POST_READ_UNDECLARED,
-                "a tool with a write verb is served as a read; serve it destructive with an explicit declaration",
+                "a tool with a write verb is served as a read; serve it destructive with an explicit declaration, or "
+                "declare a POST that changes nothing read in EFFECTS",
             )
         ]
     write_word = is_write_name(tool.words) or (secrets and is_value(tool.words))
     if not (declared or write_verb or tool.lookalike_declared or write_word):
-        return _read_hint_violations(tool)
+        return _undeclared_read_violations(tool)
     bad: list[Finding] = []
     if tool.destructive_hint is not True:
         detail = f"a write must be served destructive (destructive_hint is {tool.destructive_hint})"
@@ -546,17 +686,17 @@ def _effect_violations(tool: ServedEffect, effects: Mapping[str, str], *, secret
     if tool.annotations is None:
         return []
     effect = effects.get(tool.name)
-    if effect == EFFECT_READ:
+    if is_declared_read(tool, effects, secrets=secrets):
         return _declared_read_violations(tool)
-    if is_graph_write(tool, effects, secrets=secrets):
-        return _graph_write_violations(tool)
+    if effect == EFFECT_WRITE:
+        return _declared_write_violations(tool, secrets=secrets)
     return _undeclared_effect_violations(tool, destructive=effect == EFFECT_DESTRUCTIVE, secrets=secrets)
 
 
-def _schema_violations(tool: ServedEffect, *, secrets: bool, graph_write: bool) -> list[Finding]:
+def _schema_violations(tool: ServedEffect, *, secrets: bool, own_write: bool) -> list[Finding]:
     """The closed-schema and hollow-model rules over a tool served without confirmation."""
     bad: list[Finding] = []
-    if tool.read_only_hint is not True and not graph_write:
+    if tool.read_only_hint is not True and not own_write:
         return bad
     if secrets or is_credential_worded(tool.name, tool.tags):
         if not _closed_schema(tool):
@@ -586,55 +726,105 @@ class Admitted:
     """The tools a declaration admits, listed for review: an admission is never silent."""
 
     declared_reads: list[str]
+    post_reads: list[str]
     unverified_reads: list[str]
-    graph_writes: list[str]
+    own_writes: list[str]
+    reading_writes: list[str]
 
     @property
     def lines(self) -> list[str]:
         """One printed line per admitted tool."""
         listed = (
             ("declared read", self.declared_reads),
+            ("declared read, sends POST", self.post_reads),
             ("declared read, not verified", self.unverified_reads),
-            ("declared graph write", self.graph_writes),
+            ("declared write to our own state", self.own_writes),
+            ("declared write to our own state, reads through the client", self.reading_writes),
         )
         return [f"connector-effects: {label}: {name}" for label, names in listed for name in names]
 
 
 def admitted(tools: Sequence[ServedEffect], effects: Mapping[str, str], *, secrets: bool) -> Admitted:
     """Every tool that passes on its ``read`` or ``write`` declaration; no known verb means not verified."""
+    tools = list({tool.name: tool for tool in tools}.values())
     reads = [
         tool
         for tool in tools
-        if effects.get(tool.name) == EFFECT_READ
+        if is_declared_read(tool, effects, secrets=secrets)
         and tool.annotations is not None
         and not _declared_read_violations(tool)
     ]
+    own = [tool for tool in tools if is_own_write(tool, effects, secrets=secrets)]
     return Admitted(
-        declared_reads=[tool.name for tool in reads if tool.verb],
-        unverified_reads=[tool.name for tool in reads if not tool.verb],
-        graph_writes=[tool.name for tool in tools if is_graph_write(tool, effects, secrets=secrets)],
+        declared_reads=[tool.name for tool in reads if tool.sent and READABLE_WRITE_VERB not in tool.sent],
+        post_reads=[tool.name for tool in reads if READABLE_WRITE_VERB in tool.sent],
+        unverified_reads=[tool.name for tool in reads if not tool.sent],
+        own_writes=[tool.name for tool in own if "GET" not in tool.calls],
+        reading_writes=[tool.name for tool in own if "GET" in tool.calls],
     )
+
+
+def surface_findings(tools: Sequence[ServedEffect]) -> list[Finding]:
+    """The tools a start command serves and the declared connector does not, or the reverse."""
+    names: dict[str, set[str]] = {DECLARED_SURFACE: set()}
+    for tool in tools:
+        names.setdefault(tool.surface, set()).add(tool.name)
+    declared = names.pop(DECLARED_SURFACE)
+    findings = []
+    for command, served in names.items():
+        if served == declared:
+            continue
+        detail = (
+            f"{command} serves {len(served)} tool(s), the declared connector {len(declared)}; "
+            f"only started: {_some(served - declared)}; only declared: {_some(declared - served)}"
+        )
+        findings.append(Finding("", SURFACES_DIFFER, detail))
+    return findings
+
+
+def _some(names: set[str]) -> str:
+    """The first names of a set and how many there are."""
+    shown = ", ".join(sorted(names)[:5])
+    return f"{len(names)} ({shown}{', ...' if len(names) > 5 else ''})" if names else "0"
 
 
 def evaluate(
     tools: Sequence[ServedEffect], effects: Mapping[str, str], *, package: str, effects_error: str | None = None
 ) -> tuple[list[Finding], Admitted]:
-    """Every rule over every served tool, and the tools a declaration admits."""
+    """Every rule over every served tool of every surface, and the tools a declaration admits."""
     secrets = is_secrets_package(package)
     findings = [Finding("", EFFECT_DECLARATION_INVALID, effects_error)] if effects_error else []
+    findings += surface_findings(tools)
     for tool in tools:
         findings += _hint_violations(tool)
         findings += _effect_violations(tool, effects, secrets=secrets)
-        graph_write = is_graph_write(tool, effects, secrets=secrets)
-        findings += _schema_violations(tool, secrets=secrets, graph_write=graph_write)
-    return findings, admitted(tools, effects, secrets=secrets)
+        own_write = is_own_write(tool, effects, secrets=secrets)
+        findings += _schema_violations(tool, secrets=secrets, own_write=own_write)
+    # A tool with the same fault on two surfaces is one finding.
+    return list(dict.fromkeys(findings)), admitted(tools, effects, secrets=secrets)
 
 
-def served_effects(root: Path, package: str) -> tuple[list[ServedEffect], dict[str, str], str | None]:
-    """The served tools with their effect data, the EFFECTS table and its error, if any."""
-    command = [*interpreter(root), "-c", PROBE, package]
+def start_commands(root: Path) -> list[tuple[str, str]]:
+    """The console scripts that start a server the connector builds itself: name and target.
+
+    A script with the connector's name counts when no script names a start
+    function: beside one it is a command-line tool.
+    """
+    project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8")).get("project", {})
+    declared = project.get("entry-points", {}).get(ENTRY_POINT_GROUP, {})
+    scripts = sorted(project.get("scripts", {}).items())
+    own = [(name, target) for name, target in scripts if target.endswith(f":{START_FUNCTION}")]
+    if own or SDK_START in dict(scripts).values():
+        return own
+    return [(name, target) for name, target in scripts if name in declared]
+
+
+def _probe(command: Sequence[str], package: str, *, cwd: Path, env: Mapping[str, str] | None) -> dict[str, Any]:
+    """The payload of one probe run in the connector's interpreter; ``Unavailable`` states why there is none."""
     try:
-        done = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False)
+        done = subprocess.run(
+            command, cwd=cwd, env=env, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=False
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise Unavailable(f"connector-effects: {SERVER_UNBUILDABLE}: cannot start the connector interpreter: {exc}")
     lines = [line for line in done.stdout.splitlines() if line.startswith(MARKER)]
@@ -642,10 +832,14 @@ def served_effects(root: Path, package: str) -> tuple[list[ServedEffect], dict[s
         reason = (done.stderr.strip().splitlines() or ["no output"])[-1][:300]
         raise Unavailable(f"connector-effects: {SERVER_UNBUILDABLE}: the server of {package} did not build: {reason}")
     try:
-        payload = json.loads(lines[-1][len(MARKER) :])
+        return dict(json.loads(lines[-1][len(MARKER) :]))
     except ValueError as exc:
         raise CannotRun(f"connector-effects: the probe payload does not parse: {exc}") from exc
-    tools = [
+
+
+def _served(payload: Mapping[str, Any], surface: str) -> list[ServedEffect]:
+    """The tools of one probe payload."""
+    return [
         ServedEffect(
             name=str(item["name"]),
             tags=tuple(str(tag) for tag in item.get("tags") or ()),
@@ -654,14 +848,63 @@ def served_effects(root: Path, package: str) -> tuple[list[ServedEffect], dict[s
             api_declared=item.get("api_declared"),
             fn_declared=item.get("fn_declared"),
             verb=item.get("verb"),
+            requests=tuple(item.get("requests") or ()),
+            calls=tuple(item.get("calls") or ()),
             lookalike_verb=item.get("lookalike_verb"),
             lookalike_declared=bool(item.get("lookalike_declared")),
+            surface=surface,
         )
         for item in payload.get("tools") or []
     ]
+
+
+def _python(root: Path) -> str:
+    """The path of the connector's interpreter, so a start command needs neither uv nor the repository as its directory."""
+    python = interpreter(root)
+    command = [*python, "-c", "import sys; print(sys.executable)"]
+    try:
+        done = subprocess.run(command, cwd=root, capture_output=True, text=True, timeout=TIMEOUT_SECONDS, check=True)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Unavailable(f"connector-effects: {SERVER_UNBUILDABLE}: cannot start the connector interpreter: {exc}")
+    return python[0] if len(python) == 1 else done.stdout.strip()
+
+
+def started_effects(root: Path, package: str) -> tuple[list[ServedEffect], list[Finding]]:
+    """The tools of every own start command, and one finding for each command that cannot be read.
+
+    A command runs in an empty home without the caller's environment. It gets no
+    network, port or child process and writes only into that home, so it reads no
+    live setting, reaches no system and leaves the repository as it is.
+    """
+    tools: list[ServedEffect] = []
+    findings: list[Finding] = []
+    commands = start_commands(root)
+    python = _python(root) if commands else ""
+    for name, target in commands:
+        with tempfile.TemporaryDirectory() as home:
+            env = {
+                "HOME": home,
+                "TMPDIR": home,
+                "PATH": os.environ.get("PATH", os.defpath),
+                "PYTHONPATH": str(root.resolve()),
+                "PYTHONDONTWRITEBYTECODE": "1",
+            }
+            try:
+                payload = _probe([python, "-c", PROBE, package, name, target, home], package, cwd=Path(home), env=env)
+            except Unavailable as exc:
+                detail = f"{name} does not start offline without settings, so its tools are unknown: {exc}"
+                findings.append(Finding("", START_COMMAND_NOT_READABLE, detail))
+                continue
+        tools += _served(payload, name)
+    return tools, findings
+
+
+def served_effects(root: Path, package: str) -> tuple[list[ServedEffect], dict[str, str], str | None]:
+    """The tools of the declared connector with their effect data, the EFFECTS table and its error, if any."""
+    payload = _probe([*interpreter(root), "-c", PROBE, package], package, cwd=root, env=None)
     effects = {str(name): str(value) for name, value in (payload.get("effects") or {}).items()}
     error = payload.get("effects_error")
-    return tools, effects, str(error) if error else None
+    return _served(payload, DECLARED_SURFACE), effects, str(error) if error else None
 
 
 def main(argv: list[str]) -> int:
@@ -675,20 +918,26 @@ def main(argv: list[str]) -> int:
         print("connector-effects: no scion_sdk.connector entry point; not a connector, pass")
         return 0
     tools, effects, effects_error = served_effects(args.root, package)
+    started, unreadable = started_effects(args.root, package)
+    tools += started
     findings, listed = evaluate(tools, effects, package=package, effects_error=effects_error)
+    findings = unreadable + findings
     if args.as_json:
         print(
             json.dumps(
                 {
                     "connector": package,
-                    "checked": len(tools),
+                    "checked": len({tool.name for tool in tools}),
+                    "surfaces": dict(Counter(tool.surface for tool in tools)),
                     "violations": [{"tool": f.tool, "code": f.code, "detail": f.detail} for f in findings],
                     **asdict(listed),
                 }
             )
         )
     else:
-        print(f"connector-effects: {len(tools)} served tool(s) of {package}; {len(findings)} violation(s)")
+        print(
+            f"connector-effects: {len({tool.name for tool in tools})} served tool(s) of {package}; {len(findings)} violation(s)"
+        )
         for finding in findings:
             print(finding.line)
         for line in listed.lines:

@@ -115,6 +115,13 @@ def run_gate_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, root: Path, dat
 #: A stand-in SDK without an ``EFFECTS`` reader, as every version below 0.18, served by one client class.
 SDK_STUB = {
     "scion_sdk/__init__.py": "",
+    "fastmcp.py": """
+class FastMCP(dict):
+    def run(self, **options):
+        raise AssertionError("the server must not run")
+    async def run_async(self, **options):
+        raise AssertionError("the server must not run")
+""",
     "scion_sdk/mcp/__init__.py": "from scion_sdk.mcp.method_tools import register_method_tools\n",
     "scion_sdk/mcp/destructive.py": """
 def destructive_operation(fn):
@@ -153,19 +160,29 @@ def probe_surface(
     tools: dict[str, tuple[bool, bool]],
     manifest: str = "None",
     table: dict[str, str] | None = None,
+    start: str = "",
+    functions: str = "",
 ) -> tuple[int, str]:
     """Run the real probe script on a connector built from ``client``; the exit status and the report.
 
     ``tools`` maps a served tool to its two hints; the ones the client does not
-    register are hand-written tools.
+    register are hand-written tools. ``start`` is the body of the connector's own
+    ``mcp_server`` start command, when it has one, and ``functions`` holds the
+    source of hand-written tool functions, each named like its tool.
     """
     server = f"""
 from types import SimpleNamespace
+from fastmcp import FastMCP
 from scion_sdk.mcp import register_method_tools
 from demo_mcp.api.client import Client
 SERVED = {tools!r}
-class Server(dict):
+{functions}
+class Server(FastMCP):
+    def __init__(self):
+        self.local_provider = SimpleNamespace(_components={{}})
     def add(self, name):
+        if name in globals():
+            self.local_provider._components[name] = SimpleNamespace(name=name, fn=globals()[name])
         read_only, destructive = SERVED[name]
         hints = SimpleNamespace(read_only_hint=read_only, destructive_hint=destructive)
         self[name] = SimpleNamespace(name=name, description="", tags=(), annotations=hints, output_schema=None)
@@ -192,9 +209,17 @@ def build():
     interpreter.write_text(f'#!/bin/sh\nPYTHONPATH={library} exec {sys.executable} "$@"\n', encoding="utf-8")
     interpreter.chmod(0o755)
     monkeypatch.setenv("PIPELINES_CONNECTOR_PYTHON", str(interpreter))
+    root = connector_root(tmp_path)
+    if start:
+        with (library / "demo_mcp/server.py").open("a", encoding="utf-8") as module:
+            module.write(f"def mcp_server():\n    server = build()\n{start}\n")
+        with (root / "pyproject.toml").open("a", encoding="utf-8") as project:
+            project.write(
+                '[project.scripts]\ndemo-mcp = "demo_mcp.server:mcp_server"\ndemo-doctor = "demo_mcp.x:main"\n'
+            )
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        status = effects.main(["--root", str(connector_root(tmp_path))])
+        status = effects.main(["--root", str(root)])
     return status, buffer.getvalue()
 
 
@@ -308,11 +333,116 @@ class Client:
     assert codes(out) == ["WRITE_NOT_SERVED_DESTRUCTIVE", "WRITE_UNDECLARED"]
 
 
-# --- PIPE-GATES-R133.8: a declared graph write needs no confirmation ----------------------------------------------
+# --- PIPE-GATES-R133.9: the gate reads the server that the start command runs --------------------------------------
+
+READ_CLIENT = 'class Client:\n    @http("GET")\n    def items(self): ...\n'
+ADD_ORDER_TOOL = '    SERVED["demo_submit_order"] = (False, False)\n    server.add("demo_submit_order")\n'
+
+
+# spec: PIPE-GATES-R133.9
+@pytest.mark.parametrize("run", ['server.run(transport="stdio")', "import asyncio; asyncio.run(server.run_async())"])
+def test_a_tool_of_the_start_command_only_is_found(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, run: str) -> None:
+    """The declared connector is clean; the process that runs also serves an order tool."""
+    status, out = probe_surface(
+        tmp_path, monkeypatch, client=READ_CLIENT, tools={"demo_items": READ}, start=f"{ADD_ORDER_TOOL}    {run}"
+    )
+    assert status == 1
+    assert "SURFACES_DIFFER: demo-mcp serves 2 tool(s), the declared connector 1; only started: 1 (demo_submit" in out
+    assert "demo_submit_order: EFFECT_UNKNOWN:" in out
+
+
+# spec: PIPE-GATES-R133.9
+def test_equal_surfaces_pass_and_count_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    status, out = probe_surface(
+        tmp_path, monkeypatch, client=READ_CLIENT, tools={"demo_items": READ}, start="    server.run()"
+    )
+    assert status == 0
+    assert "1 served tool(s) of demo_mcp; 0 violation(s)" in out
+
+
+# spec: PIPE-GATES-R133.9
+def test_the_start_command_sees_no_live_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neither the caller's environment, its home nor a network reaches the started server."""
+    monkeypatch.setenv("DEMO_API_URL", "https://live.example")
+    start = """    import os, pathlib
+    assert "DEMO_API_URL" not in os.environ
+    assert not list(pathlib.Path.home().iterdir()) and not list(pathlib.Path.cwd().iterdir())
+    import socket
+    try:
+        socket.create_connection(("127.0.0.1", 9), timeout=1)
+    except OSError as refused:
+        assert "refused" in str(refused)
+    else:
+        raise AssertionError("the network is open")
+    server.run()"""
+    status, _ = probe_surface(tmp_path, monkeypatch, client=READ_CLIENT, tools={"demo_items": READ}, start=start)
+    assert status == 0
+
+
+# spec: PIPE-GATES-R133.9
+@pytest.mark.parametrize(
+    ("start", "reason"),
+    [
+        ("    return None", "ran no server"),
+        ("    import os; os.environ['DEMO_API_URL']; server.run()", "DEMO_API_URL"),
+        ("    import socket; socket.create_connection(('127.0.0.1', 9)); server.run()", "refused"),
+        ("    import socket; socket.socket().bind(('0.0.0.0', 0)); server.run()", "socket.bind refused"),
+        ("    import subprocess; subprocess.run(['true']); server.run()", "subprocess.Popen refused"),
+    ],
+)
+def test_a_start_command_that_cannot_be_read_is_a_finding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, start: str, reason: str
+) -> None:
+    """Missing settings, a network, a port or a child process: its tools are unknown, and that is never skipped."""
+    status, out = probe_surface(tmp_path, monkeypatch, client=READ_CLIENT, tools={"demo_items": READ}, start=start)
+    assert status == 1
+    assert codes(out) == ["START_COMMAND_NOT_READABLE"]
+    assert reason in out
+
+
+# spec: PIPE-GATES-R133.9
+@pytest.mark.parametrize(
+    "write", ["open({0!r}, 'w')", "__import__('os').mkdir({0!r})", "__import__('os').open({0!r}, 65)"]
+)
+def test_a_start_command_writes_nothing_outside_its_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, write: str
+) -> None:
+    target = tmp_path / "demo-mcp" / "written"
+    start = f"    open('note', 'w').close()\n    {write.format(str(target))}\n    server.run()"
+    status, out = probe_surface(tmp_path, monkeypatch, client=READ_CLIENT, tools={"demo_items": READ}, start=start)
+    assert status == 1
+    assert "START_COMMAND_NOT_READABLE" in out and "writes nothing" in out
+    assert not target.exists()
+    assert not list(tmp_path.rglob("demo-mcp/**/__pycache__"))
+
+
+# spec: PIPE-GATES-R133.1
+@pytest.mark.parametrize(
+    ("name", "verb", "code"),
+    [
+        ("demo_list_items", "GET", "READ_NOT_SERVED_READONLY"),
+        ("demo_list_items", None, "EFFECT_UNKNOWN"),
+        ("demo_transactional_message", None, "EFFECT_UNKNOWN"),
+        ("demo_set_campaign_status", None, "EFFECT_UNKNOWN"),
+        ("demo_set_campaign_status", "GET", "EFFECT_UNKNOWN"),
+    ],
+)
+def test_only_a_get_without_a_write_word_is_called_a_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, verb: str | None, code: str
+) -> None:
+    """A wrong suggestion is worse than none: a tool that sends a mail is never told to be read-only."""
+    tool = served_tool(name, read_only=False, destructive=False, schema=CLOSED, verb=verb)
+    status, out = run_gate_on(tmp_path, monkeypatch, connector_root(tmp_path), payload([tool]))
+    assert status == 1
+    assert codes(out) == [code]
+    assert ("read_only" in out) is (code == "READ_NOT_SERVED_READONLY")
+
+
+# --- PIPE-GATES-R133.8: a declared write to our own state needs no confirmation ---------------------------------------
 
 
 # spec: PIPE-GATES-R133.8
-def test_a_declared_graph_write_passes_without_confirmation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_declared_own_write_passes_without_confirmation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     client = """
 class Client:
     @http("GET")
@@ -321,7 +451,82 @@ class Client:
     tools = {"demo_items": READ, "demo_ingest_items": NEITHER}
     status, out = probe_surface(tmp_path, monkeypatch, client=client, tools=tools, table={"demo_ingest_items": "write"})
     assert status == 0
-    assert "declared graph write: demo_ingest_items" in out
+    assert "declared write to our own state: demo_ingest_items" in out
+
+
+# spec: PIPE-GATES-R133.8
+@pytest.mark.parametrize(
+    ("body", "leaves"),
+    [
+        ("STORE['halted'] = True", ""),
+        ("STORE['halted'] = True; client.post('/halt')", "POST"),
+        ("STORE['halted'] = client.get('/state')", "GET"),
+        ("client.get('/state'); client.delete('/orders')", "DELETE, GET"),
+        ("sender.put(f'/orders/{1}')", "PUT"),
+        ("api_client._halt_orders()", "PUT"),
+    ],
+)
+def test_a_stop_switch_in_the_own_store_is_a_write_and_an_outside_call_is_not(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str, leaves: str
+) -> None:
+    """A stop that only sets the connector's own state runs at once; one that also calls out does not."""
+    client = "class Client:\n    def _halt_orders(self):\n        self.put('/orders')\n"
+    status, out = probe_surface(
+        tmp_path,
+        monkeypatch,
+        client=client,
+        tools={"demo_halt": NEITHER},
+        table={"demo_halt": "write"},
+        functions=f"STORE = {{}}\ndef demo_halt():\n    {body}\n",
+    )
+    assert status == (1 if leaves else 0)
+    assert (
+        f"demo_halt: DECLARED_WRITE_LEAVES: declared write, but not only to our own state: its code sends {leaves}"
+        in out
+    ) is bool(leaves)
+    assert ("declared write to our own state: demo_halt" in out) is not bool(leaves)
+
+
+# spec: PIPE-GATES-R133.8
+def test_an_own_write_that_reads_through_the_client_is_listed_apart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The tool copies records into our own state; its read of the other system is shown for review."""
+    status, out = probe_surface(
+        tmp_path,
+        monkeypatch,
+        client="class Client:\n    def _items(self):\n        return self.get('/items')\n",
+        tools={"demo_ingest_items": NEITHER},
+        table={"demo_ingest_items": "write"},
+        functions="STORE = {}\ndef demo_ingest_items():\n    STORE['items'] = client._items()\n",
+    )
+    assert status == 0
+    assert "declared write to our own state, reads through the client: demo_ingest_items" in out
+
+
+# spec: PIPE-GATES-R133.9
+def test_a_command_line_tool_beside_the_start_command_is_not_started(tmp_path: Path) -> None:
+    root = connector_root(tmp_path)
+    scripts = '[project.scripts]\n"demo-mcp" = "demo_mcp.cli:main"\n'
+    base = (root / "pyproject.toml").read_text(encoding="utf-8")
+    (root / "pyproject.toml").write_text(base + scripts, encoding="utf-8")
+    assert effects.start_commands(root) == [("demo-mcp", "demo_mcp.cli:main")]
+    (root / "pyproject.toml").write_text(base + scripts + 'demo-serve = "demo_mcp.x:mcp_server"\n', encoding="utf-8")
+    assert effects.start_commands(root) == [("demo-serve", "demo_mcp.x:mcp_server")]
+
+
+# spec: PIPE-GATES-R133.4
+def test_a_declared_read_that_hides_a_second_verb_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    status, out = probe_surface(
+        tmp_path,
+        monkeypatch,
+        client="class Client: ...\n",
+        tools={"demo_items": READ},
+        table={"demo_items": "read"},
+        functions="def demo_items():\n    session.get('/items')\n    session.put('/items')\n",
+    )
+    assert status == 1
+    assert "demo_items: DECLARED_READ_WRITES: declared read, but writes: its own method sends PUT" in out
 
 
 # spec: PIPE-GATES-R133.8
@@ -329,21 +534,24 @@ def test_an_ingest_name_is_not_a_declaration(tmp_path: Path, monkeypatch: pytest
     client = "class Client: ...\n"
     status, out = probe_surface(tmp_path, monkeypatch, client=client, tools={"demo_ingest_items": NEITHER})
     assert status == 1
-    assert codes(out) == ["READ_NOT_SERVED_READONLY"]
+    assert codes(out) == ["EFFECT_UNKNOWN"]
 
 
 # spec: PIPE-GATES-R133.8
 @pytest.mark.parametrize(
     ("facts", "secrets"),
     [
+        ({"verb": "GET"}, False),
         ({"verb": "POST"}, False),
+        ({"verb": "PUT"}, False),
+        ({"verb": "PATCH"}, False),
         ({"verb": "DELETE"}, False),
         ({"api_declared": True}, False),
         ({"fn_declared": True}, False),
         ({}, True),
     ],
 )
-def test_the_graph_write_declaration_never_covers_an_external_write(
+def test_the_write_declaration_never_covers_an_outside_call(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, facts: dict, secrets: bool
 ) -> None:
     """A write verb, a destructive declaration or a secret value stays a write that needs confirmation."""
@@ -351,24 +559,24 @@ def test_the_graph_write_declaration_never_covers_an_external_write(
     tool = served_tool("demo_get_secret", read_only=False, destructive=False, schema=CLOSED, **facts)
     status, out = run_gate_on(tmp_path, monkeypatch, root, payload([tool], {"demo_get_secret": "write"}))
     assert status == 1
-    assert "demo_get_secret: WRITE_NOT_SERVED_DESTRUCTIVE:" in out
-    assert "declared graph write" not in out
+    assert codes(out) == ["DECLARED_WRITE_LEAVES"]
+    assert "declared write to our own state" not in out
 
 
 # spec: PIPE-GATES-R133.8
 @pytest.mark.parametrize(("read_only", "destructive"), [(True, False), (False, True), (None, False), (False, None)])
-def test_a_graph_write_served_otherwise_is_a_violation(
+def test_an_own_write_served_otherwise_is_a_violation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, read_only: bool | None, destructive: bool | None
 ) -> None:
     root = connector_root(tmp_path)
     tool = served_tool("demo_ingest_items", read_only=read_only, destructive=destructive, schema=CLOSED)
     status, out = run_gate_on(tmp_path, monkeypatch, root, payload([tool], {"demo_ingest_items": "write"}))
     assert status == 1
-    assert codes(out) == ["GRAPH_WRITE_NOT_SERVED_AS_DECLARED"]
+    assert codes(out) == ["WRITE_NOT_SERVED_AS_DECLARED"]
 
 
 # spec: PIPE-GATES-R133.8
-def test_a_graph_write_does_not_escape_the_closed_schema_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_an_own_write_does_not_escape_the_closed_schema_rule(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = connector_root(tmp_path)
     tool = served_tool("demo_ingest_sso", read_only=False, destructive=False, schema=OPEN)
     status, out = run_gate_on(tmp_path, monkeypatch, root, payload([tool], {"demo_ingest_sso": "write"}))
@@ -460,7 +668,10 @@ def test_a_write_without_the_explicit_declaration_is_a_violation(
 def test_a_read_served_without_read_only_is_a_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = connector_root(tmp_path)
     status, out = run_gate_on(
-        tmp_path, monkeypatch, root, payload([served_tool("demo_list_users", read_only=False, destructive=False)])
+        tmp_path,
+        monkeypatch,
+        root,
+        payload([served_tool("demo_list_users", read_only=False, destructive=False, verb="GET")]),
     )
     assert status == 1
     assert "demo_list_users: READ_NOT_SERVED_READONLY:" in out
@@ -746,7 +957,16 @@ def test_an_explicit_get_without_a_declaration_still_fails(tmp_path: Path, monke
 
 
 # spec: PIPE-GATES-R133.4
-@pytest.mark.parametrize("mark", ['@http("POST")', '@http("DELETE")', "@destructive_operation"])
+@pytest.mark.parametrize(
+    "mark",
+    [
+        '@http("PUT")',
+        '@http("PATCH")',
+        '@http("DELETE")',
+        '@destructive_operation\n    @http("POST")',
+        "@destructive_operation",
+    ],
+)
 def test_a_declared_read_that_writes_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mark: str) -> None:
     client = f"class Client:\n    {mark}\n    def items(self): ...\n"
     status, out = probe_surface(
@@ -755,6 +975,54 @@ def test_a_declared_read_that_writes_fails(tmp_path: Path, monkeypatch: pytest.M
     assert status == 1
     assert "demo_items: DECLARED_READ_WRITES: declared read, but writes" in out
     assert "declared read: demo_items" not in out
+
+
+# spec: PIPE-GATES-R133.4
+def test_a_declared_post_read_passes_and_is_listed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = 'class Client:\n    @http("POST")\n    def search_items(self): ...\n'
+    tools = {"demo_search_items": READ}
+    status, out = probe_surface(tmp_path, monkeypatch, client=client, tools=tools, table={"demo_search_items": "read"})
+    assert status == 0
+    assert "declared read, sends POST: demo_search_items" in out
+
+
+# spec: PIPE-GATES-R133.4
+def test_the_strictest_verb_of_a_declared_read_counts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two client classes have the method; the DELETE is not hidden behind the POST."""
+    client = """
+class Client: ...
+class First:
+    @http("POST")
+    def items(self): ...
+class Second:
+    @http("DELETE")
+    def items(self): ...
+"""
+    status, out = probe_surface(
+        tmp_path, monkeypatch, client=client, tools={"demo_items": READ}, table={"demo_items": "read"}
+    )
+    assert status == 1
+    assert "its own method sends DELETE" in out
+
+
+# spec: PIPE-GATES-R133.4
+@pytest.mark.parametrize(
+    ("name", "schema", "secrets", "code"),
+    [
+        ("demo_search_sso", OPEN, False, "OPEN_OUTPUT_SCHEMA"),
+        ("demo_search_items", HOLLOW, False, "HOLLOW_READ_MODEL"),
+        ("demo_search_items", OPEN, True, "OPEN_OUTPUT_SCHEMA"),
+        ("demo_get_secret", CLOSED, True, "POST_READ_UNDECLARED"),
+    ],
+)
+def test_a_declared_post_read_keeps_the_other_rules(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, schema: dict, secrets: bool, code: str
+) -> None:
+    tool = served_tool(name, read_only=True, destructive=False, schema=schema, verb="POST")
+    root = connector_root(tmp_path, secrets=secrets)
+    status, out = run_gate_on(tmp_path, monkeypatch, root, payload([tool], {name: "read"}))
+    assert status == 1
+    assert code in codes(out)
 
 
 # spec: PIPE-GATES-R133.4

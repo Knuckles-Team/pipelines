@@ -357,4 +357,5 @@
 - [ ] T362 [US1] PIPE-GATES-R133.5 The gate is registered, published and wired as the effects member of connector-standard, with the JSON report and the unbuildable-server refusal.
 - [ ] T363 [US1] PIPE-GATES-R133.6 The classifier tables are module data and every class carries positive and negative fixtures.
 - [ ] T364 [US1] PIPE-GATES-R133.7 The gate resolves every tool to its own method and never takes a declaration from a name ending.
-- [ ] T365 [US1] PIPE-GATES-R133.8 The gate admits a declared graph write without confirmation, lists it and refuses the declaration on an external write.
+- [ ] T365 [US1] PIPE-GATES-R133.8 The gate admits a declared write to our own state without confirmation, lists it and refuses the declaration on an outside call.
+- [ ] T366 [US1] PIPE-GATES-R133.9 The gate starts each own start command offline, judges its tools and reports a different tool set.
