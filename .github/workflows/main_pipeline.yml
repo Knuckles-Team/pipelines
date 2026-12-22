@@ -1,8 +1,8 @@
 name: Main
 
 # The main/tag workflow of the gate standard (reference/gate-standard.md):
-# the full test suite and one dependency audit. Callers run it on a push to
-# main and on release tags; release build and publish stay in the caller's
+# the full test suite, one dependency audit and the check against the caller's
+# name list. Callers run it on a push to main and on release tags; release build and publish stay in the caller's
 # release workflow. Never publishes.
 #
 # Caller contract (copy):
@@ -107,6 +107,16 @@ env:
   CARGO_REGISTRIES_CRATES_IO_PROTOCOL: sparse
 
 jobs:
+  # The one job that receives the caller's name list; it runs nothing of the tree
+  # (PIPE-GATES-R016.42).
+  privacy:
+    name: privacy
+    permissions:
+      contents: read
+    uses: Knuckles-Team/pipelines/.github/workflows/privacy_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
+
   tests:
     name: tests
     if: inputs.test-scope != ''
@@ -203,7 +213,7 @@ jobs:
           SETUP_COMMAND: ${{ inputs.setup-command }}
           LIST_GIVEN: ${{ secrets.PROHIBITED_IDENTITY_CATALOG != '' }}
         # The caller's code gets a random word as its name list, never the secret: the
-        # privacy job of gates_pipeline.yml checks the real one (PIPE-GATES-R016.42).
+        # privacy job of this workflow checks the real one (PIPE-GATES-R016.42).
         run: |
           set -euo pipefail
           if [[ "$LIST_GIVEN" == true ]]; then
@@ -273,7 +283,7 @@ jobs:
           SETUP_COMMAND: ${{ inputs.setup-command }}
           LIST_GIVEN: ${{ secrets.PROHIBITED_IDENTITY_CATALOG != '' }}
         # The caller's code gets a random word as its name list, never the secret: the
-        # privacy job of gates_pipeline.yml checks the real one (PIPE-GATES-R016.42).
+        # privacy job of this workflow checks the real one (PIPE-GATES-R016.42).
         run: |
           set -euo pipefail
           if [[ "$LIST_GIVEN" == true ]]; then

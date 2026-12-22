@@ -173,11 +173,14 @@ def test_the_setup_names_each_missing_system_library(tmp_path: Path) -> None:
     assert done.stderr.splitlines()[-2:] == ["  libgbm.so.1", "  libnss3.so"]
 
 
+def _jobs(workflow: str) -> dict:
+    return yaml.safe_load((ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8"))["jobs"]
+
+
 def _setup_steps() -> list[dict]:
     found = []
     for name in ("gates_pipeline.yml", "main_pipeline.yml"):
-        jobs = yaml.safe_load((ROOT / ".github/workflows" / name).read_text(encoding="utf-8"))["jobs"]
-        steps = [s for job in jobs.values() for s in job.get("steps", ()) if s.get("name") == "Caller setup"]
+        steps = [s for job in _jobs(name).values() for s in job.get("steps", ()) if s.get("name") == "Caller setup"]
         assert len(steps) == 2, name
         found += steps
     return found
@@ -209,10 +212,8 @@ def test_the_callers_setup_gets_a_random_stand_in_and_only_where_a_list_exists(t
 
 @pytest.mark.spec("PIPE-GATES-R016.42")
 def test_only_the_privacy_job_holds_the_list_and_it_starts_nothing_of_the_tree() -> None:
-    jobs = yaml.safe_load((ROOT / ".github/workflows/gates_pipeline.yml").read_text(encoding="utf-8"))["jobs"]
     value = "${{ secrets.PROHIBITED_IDENTITY_CATALOG }}"
-    assert [name for name, job in jobs.items() if value in str(job)] == ["privacy"]
-    job = jobs["privacy"]
+    (job,) = _jobs("privacy_pipeline.yml").values()
     assert job["runs-on"] == "ubuntu-latest" and job["permissions"] == {"contents": "read"}
     checkout, uv, check = job["steps"]
     assert checkout["with"] == {"path": "candidate", "persist-credentials": False}
@@ -222,8 +223,18 @@ def test_only_the_privacy_job_holds_the_list_and_it_starts_nothing_of_the_tree()
     # The hook command would first read the declarations of the tree.
     assert "pipelines-hook" not in check["run"]
     assert check["run"].count("candidate") == 1 and '--root "$GITHUB_WORKSPACE/candidate"' in check["run"]
+    # A pull request and a push run the same job, and no other job gets the value.
+    for name in ("gates_pipeline.yml", "main_pipeline.yml"):
+        jobs = _jobs(name)
+        assert [key for key, body in jobs.items() if value in str(body)] == ["privacy"], name
+        assert jobs["privacy"] == {
+            "name": "privacy",
+            "permissions": {"contents": "read"},
+            "uses": "Knuckles-Team/pipelines/.github/workflows/privacy_pipeline.yml@main",
+            "secrets": {"PROHIBITED_IDENTITY_CATALOG": value},
+        }
     # Callers require the gates job: it fails when the privacy job did not pass.
-    gates = jobs["gates"]
+    gates = _jobs("gates_pipeline.yml")["gates"]
     assert gates["needs"] == "privacy" and gates["if"] == "${{ !cancelled() }}"
     assert gates["steps"][0]["if"] == "needs.privacy.result != 'success'" and "exit 1" in gates["steps"][0]["run"]
 
@@ -231,7 +242,13 @@ def test_only_the_privacy_job_holds_the_list_and_it_starts_nothing_of_the_tree()
 @pytest.mark.spec("PIPE-GATES-R016.42")
 def test_every_reusable_workflow_hands_the_identity_catalog_on_as_an_optional_secret() -> None:
     name = "PROHIBITED_IDENTITY_CATALOG"
-    carriers = ("connector_pipeline.yml", "connector_pr_pipeline.yml", "gates_pipeline.yml", "main_pipeline.yml")
+    carriers = (
+        "connector_pipeline.yml",
+        "connector_pr_pipeline.yml",
+        "gates_pipeline.yml",
+        "main_pipeline.yml",
+        "privacy_pipeline.yml",
+    )
     for carrier in carriers:
         workflow = yaml.safe_load((ROOT / ".github/workflows" / carrier).read_text(encoding="utf-8"))
         assert workflow[True]["workflow_call"]["secrets"][name] == {"required": False}, carrier

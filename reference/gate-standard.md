@@ -106,8 +106,8 @@ Install both stages with
 Each repository has three workflows:
 
 - A pull request workflow that calls `gates_pipeline.yml` (checks 1 to 7).
-- A main and tag workflow that calls `main_pipeline.yml` (full `tests` and
-  `supply-chain`), next to the repository's unchanged release workflow.
+- A main and tag workflow that calls `main_pipeline.yml` (full `tests`,
+  `supply-chain` and `privacy`), next to the repository's unchanged release workflow.
 - A weekly workflow that calls `advisory_pipeline.yml`.
 
 [The CI standard](ci-standard.md) lists the inputs.

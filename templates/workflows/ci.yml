@@ -30,12 +30,16 @@ jobs:
     # The job classifies the diff itself: a spec or docs only pull request runs
     # only the spec gate set on the touched files (reference/ci-standard.md).
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
 
   full:
     if: github.event_name != 'pull_request'
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/main_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       backward-python: "3.12"
 

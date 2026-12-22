@@ -1,0 +1,55 @@
+name: Privacy
+
+# Checks a tree against the caller's private name list. gates_pipeline.yml calls it for a
+# pull request and main_pipeline.yml for a push and a release tag, so both check one way.
+#
+# The only job that holds the list, and it runs nothing of the tree it checks: the tree is
+# read as data, the check comes from the pipelines revision that defines this workflow, and
+# the working folder is outside the tree. A hosted runner, so the list never stays on a
+# persistent host (PIPE-GATES-R016.42).
+
+on:
+  workflow_call:
+    secrets:
+      # The operator's private name list on one line.
+      PROHIBITED_IDENTITY_CATALOG:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: names
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the tree as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: candidate
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          python-version: '3.14'
+          enable-cache: false
+          working-directory: ${{ runner.temp }}
+
+      - name: Check the tree against the name list
+        working-directory: ${{ runner.temp }}
+        env:
+          PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
+          PIPELINES_SOURCE: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$PROHIBITED_IDENTITY_CATALOG" ]]; then
+            echo "::notice::This run has no name list. Where the tracked-privacy hook is configured, it fails closed."
+            exit 0
+          fi
+          printf '%s' "$PROHIBITED_IDENTITY_CATALOG" > names.json
+          unset PROHIBITED_IDENTITY_CATALOG
+          uvx --no-config --from "$PIPELINES_SOURCE" python -I -c 'import sys; from pipelines_hooks.privacy.gate import main; sys.exit(main(sys.argv[1:]))' --root "$GITHUB_WORKSPACE/candidate" --identity-catalog names.json
