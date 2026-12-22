@@ -230,6 +230,12 @@ def test_native_caption_zoom_uses_trusted_input_and_unchanged_world_geometry_aft
     assert "`${theme}-native-caption-zoom.json`" in helper
     assert "navigation.passed=false" in helper and "throw error;" in helper
     assert "document.fullscreenElement=" not in helper
+    # The zoom buttons are inside the closed Tools menu: open it with real input before the button is used.
+    assert helper.index("await toggleTools(true)") < helper.index("getElementById('zin')")
+    assert "document.activeElement===b" in helper and "await toggleTools(false)" in helper
+    template = (ROOT / "scripts/architecture_explorer/template.html").read_text()
+    menu = template[template.index('<details class="tools" id="tools">') :]
+    assert 'id="zin"' in menu[: menu.index("</details>")]
 
 
 @pytest.mark.spec("PIPE-PAGES-R042")
@@ -243,3 +249,11 @@ def test_palette_cycle_diagnostics_are_separate_from_unforced_motion_and_restore
     assert "Full palette opacity extrema not sampled" in helper
     assert "s.a.currentTime=s.time;if(s.state==='running')s.a.play()" in helper
     assert "`${theme}-palette-timeline.json`" in helper
+
+
+@pytest.mark.spec("PIPE-PAGES-R042")
+def test_the_phone_scroll_proof_counts_only_the_area_below_the_fixed_header() -> None:
+    helper = (ROOT / "scripts/architecture_explorer/story_capture.cjs").read_text()
+    assert helper.index("const headerBottom=") < helper.index("const wheelY=") < helper.index("deltaY:wheelY")
+    assert "mask[1]-headerBottom" in helper and "scrolled.rect[1]+mask[1]>=headerBottom" in helper
+    assert "Native wheel did not scroll the document" in helper

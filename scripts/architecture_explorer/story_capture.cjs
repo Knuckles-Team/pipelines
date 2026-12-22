@@ -133,11 +133,17 @@ const results=[];
      if(device.name==='mobile'&&mask&&!fullPageCaptured){
       await page.evaluate(resetScroll);
       const beforeScroll=await page.evaluate('({cam:{...__arch.cam},scrollY,rect:(()=>{const r=document.querySelector("#cv").getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()})');
-      await page.command('Input.dispatchMouseEvent',{type:'mouseWheel',x:20,y:20,deltaX:0,deltaY:350});await delay(600);
+      // The page header stays on screen while the document scrolls, so only the area below it shows the chart.
+      // Scroll toward the chart, but never so far that the header covers its top edge.
+      const headerBottom=await page.evaluate("Math.max(0,...[...document.querySelectorAll('header')].filter(h=>['sticky','fixed'].includes(getComputedStyle(h).position)).map(h=>h.getBoundingClientRect().bottom))");
+      const wheelY=Math.min(350,Math.floor(beforeScroll.rect[1]+mask[1]-headerBottom));
+      if(wheelY<=0)throw Error('The page header covers the chart before any scroll');
+      await page.command('Input.dispatchMouseEvent',{type:'mouseWheel',x:20,y:20,deltaX:0,deltaY:wheelY});await delay(600);
       const scrolled=await page.evaluate('({cam:{...__arch.cam},scrollY,rect:(()=>{const r=document.querySelector("#cv").getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()})');
       const sameCam=JSON.stringify(scrolled.cam)===JSON.stringify(beforeScroll.cam),sameSize=JSON.stringify(scrolled.rect.slice(2))===JSON.stringify(beforeScroll.rect.slice(2));
-      const wholePlot=scrolled.rect[1]+mask[1]>=0&&scrolled.rect[1]+mask[1]+mask[3]<=device.height;
-      writeFileSync(join(output,`${device.name}-${node}-${route}-${step}-${page.variant}-scroll.json`),JSON.stringify({beforeScroll,scrolled,sameCam,sameSize,wholePlot},null,2));
+      const wholePlot=scrolled.rect[1]+mask[1]>=headerBottom&&scrolled.rect[1]+mask[1]+mask[3]<=device.height;
+      writeFileSync(join(output,`${device.name}-${node}-${route}-${step}-${page.variant}-scroll.json`),JSON.stringify({beforeScroll,scrolled,headerBottom,mask,sameCam,sameSize,wholePlot},null,2));
+      if(scrolled.scrollY<=beforeScroll.scrollY)throw Error('Native wheel did not scroll the document');
       if(!sameCam||!sameSize||!wholePlot)throw Error('Native document scroll changed map geometry or did not expose complete chart');
       const full=await page.command('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
       writeFileSync(join(output,`${device.name}-${node}-${route}-${step}-${page.variant}-footer.png`),Buffer.from(full.data,'base64'));

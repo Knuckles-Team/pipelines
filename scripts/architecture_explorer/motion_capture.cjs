@@ -162,11 +162,18 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     const deferred=low.labels.filter(a=>['flow','zone','loop'].includes(a.kind)&&a.placement==='deferred'&&a.reason==='scale');
     if(!deferred.length)throw Error('No low-scale deferred caption coverage');
     navigation.low={...low,screenshot:await screenshot('low')};
-    await evaluate("document.getElementById('zin').focus();true");
+    // The zoom buttons sit in the closed Tools menu; a hidden button takes no focus.
+    const toggleTools=async open=>{
+      await evaluate("document.querySelector('#tools > summary').focus();true");await key('Enter','Enter',13);await delay(100);
+      if(await evaluate("document.getElementById('tools').open")!==open)throw Error('Tools menu did not '+(open?'open':'close'));
+    };
+    await toggleTools(true);
+    if(!await evaluate("(()=>{const b=document.getElementById('zin');b.focus();return document.activeElement===b;})()"))throw Error('Zoom-in button took no focus');
     await key('Enter','Enter',13);await delay(350);
     let current=await state();
     const buttonStep={input:'existing zoom-in button via trusted Enter',after:current};navigation.steps.push(buttonStep);
     buttonStep.expected=assertZoom(low,current,1.6,low.canvas.w/2,low.canvas.h/2);
+    await toggleTools(false);
     await evaluate("document.getElementById('cv').focus();true");
     const keyboardBefore=await state();
     await key('+','Equal',187);await delay(350);
