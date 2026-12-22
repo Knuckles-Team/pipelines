@@ -43,6 +43,8 @@ KNOWN_SETTINGS = {
     "PIPELINES_SPEC_STATUS_ENDPOINT": "URL of the served spec.status answer spec-status compares generated state with (unset: no comparison)",
     "PIPELINES_RESULT_REUSE": "0 runs every declared check even when a trusted green result exists (PIPE-GATES-R110.3)",
     "GITHUB_STEP_SUMMARY": "GitHub Actions step-summary file that run-check and stage-budget append their totals to",
+    "PLAYWRIGHT_BROWSERS_PATH": "directory of the playwright-managed browsers the browser search reads first",
+    "CI_CACHE_ROOT": "persistent cache directory of a self-hosted runner; the browser search reads its ms-playwright directory",
     "PIPELINES_WORKSPACE_ROOT": "root of the operator's multi-repository workspace (default ~/workspace)",
 }
 

@@ -16,13 +16,11 @@ from __future__ import annotations
 
 import argparse
 import functools
-import glob
 import hashlib
 import http.server
 import json
 import posixpath
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,6 +31,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from pipelines_hooks.core.browser import find_browsers
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import process_environment
@@ -372,19 +371,6 @@ def site_digest(site: Path) -> str:
     return h.hexdigest()[:16]
 
 
-def find_browsers() -> list[str]:
-    found = [shutil.which(n) for n in ("google-chrome", "chromium", "chromium-browser")]
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found += sorted(glob.glob(pattern))[-1:]
-    return [b for b in found if b]
-
-
 def _serve(site: Path) -> Iterator[str]:
     class Handler(http.server.SimpleHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:  # noqa: A002
@@ -432,7 +418,8 @@ def _browse(browser: str, url: str, mode: str, shot: Path) -> dict:
         "--virtual-time-budget=6000",
     ]
     if mode == "dark":
-        flags.append("--force-dark-mode")
+        # The headless shell ignores --force-dark-mode; this setting works in it and in Chrome.
+        flags.append("--blink-settings=preferredColorScheme=0")
     try:
         done = subprocess.run(
             [browser, *flags, f"--screenshot={shot}", "--dump-dom", url],
