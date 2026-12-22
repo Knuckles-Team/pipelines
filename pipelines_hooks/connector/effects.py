@@ -68,6 +68,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from pipelines_hooks.connector.docs_only import documentation_only
 from pipelines_hooks.connector.offline_start import (
     OFFLINE_START,
     connector_python,
@@ -841,10 +842,14 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="connector-effects", description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument("--full", action="store_true", help="check also when only documentation changed")
     args, _ = parser.parse_known_args(argv)
     package = connector_package(args.root)
     if package is None:
         print("connector-effects: no scion_sdk.connector entry point; not a connector, pass")
+        return 0
+    if not (args.full or args.as_json) and documentation_only(args.root):
+        print("connector-effects: only documentation changed, so the served tools did not; pass")
         return 0
     tools, effects, effects_error = served_effects(args.root, package)
     started, unreadable = started_effects(args.root, package)
