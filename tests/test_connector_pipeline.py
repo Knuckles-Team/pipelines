@@ -186,7 +186,7 @@ def test_publish_stamps_the_tag_version_before_any_release_check() -> None:
     assert jobs["publish-pypi"]["with"]["stamp-version-from-tag"] is True
     assert jobs["publish-docker"]["with"]["stamp_version_from_tag"] is True
     for workflow, key, anchor in (
-        ("python_pipeline.yml", "publish-pypi", "Verify release version"),
+        ("package_release.yml", "build", "Verify release version"),
         ("container_pipeline.yml", "publish-docker", "Validate reviewed release repair request"),
     ):
         steps = _load(ROOT / ".github/workflows" / workflow)["jobs"][key]["steps"]
@@ -231,7 +231,9 @@ def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
     assert jobs["publish-docker"]["with"]["release_tag"] == "${{ needs.release-plan.outputs.tag }}"
     python = _load(ROOT / ".github/workflows/python_pipeline.yml")
     assert _on(python)["workflow_call"]["inputs"]["release-tag"]["default"] == ""
-    steps = {step.get("name"): step for step in python["jobs"]["publish-pypi"]["steps"]}
+    package = _load(ROOT / ".github/workflows/package_release.yml")
+    assert python["jobs"]["publish-pypi"]["with"]["release-tag"] == "${{ inputs.release-tag }}"
+    steps = {step.get("name"): step for step in package["jobs"]["build"]["steps"]}
     assert "inputs.release-tag" in steps["Require a release tag"]["env"]["REF"]
     assert steps["Stamp the tag version"]["env"]["REF_NAME"] == "${{ inputs.release-tag || github.ref_name }}"
     assert "inputs.release-tag" in steps["Verify release version"]["with"]["ref"]

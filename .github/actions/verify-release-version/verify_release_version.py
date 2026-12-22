@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import argparse
 import ast
-import json
+import importlib.util
 import os
 import re
 import subprocess
@@ -20,8 +20,11 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+_READER = Path(__file__).resolve().with_name("pypi_index.py")
+_spec = importlib.util.spec_from_file_location("pypi_index", _READER)
+pypi_index = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pypi_index)
 
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc)[0-9]+)?(?:\.post[0-9]+)?(?:\.dev[0-9]+)?")
 PYPI = "https://pypi.org"
@@ -37,11 +40,6 @@ class AlreadyOnIndex(GuardError):
 
 class AlreadyPublished(GuardError):
     """The tagged commit's version was published after that commit: a local release, not a stale tag."""
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise GuardError("PyPI redirect refused")
 
 
 def read_toml(path: Path) -> dict:
@@ -103,32 +101,32 @@ def package_identity(root: Path) -> tuple[str, str, str]:
     return name, cargo, f"{manifest} [package].version"
 
 
-def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
-    """False when the version is absent; else its earliest file upload time (ISO 8601), or True with no files."""
-    url = f"{base.rstrip('/')}/pypi/{quote(name.lower(), safe='')}/{quote(version, safe='')}/json"
+def pypi_document(name: str, version: str, base: str) -> dict | None:
+    """The index document of one version, None when it is absent; any other failure blocks the release."""
     try:
-        with build_opener(NoRedirect()).open(Request(url), timeout=20) as response:
-            document = json.loads(response.read(4 * 1024 * 1024))
-        times = sorted(str(f.get("upload_time_iso_8601") or "") for f in document.get("urls") or [])
-        times = [t for t in times if t]
-        return times[0] if times else True
+        return pypi_index.read(name, version, base=base)
     except HTTPError as error:
-        if error.code == 404:
-            return False
         raise GuardError(f"PyPI lookup failed (HTTP {error.code}); refusing to release unverified") from error
     except (URLError, TimeoutError, ValueError) as error:
         raise GuardError(f"PyPI lookup failed ({error}); refusing to release unverified") from error
 
 
+def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
+    """False when the version is absent; else its earliest file upload time (ISO 8601), or True with no files."""
+    document = pypi_document(name, version, base)
+    if document is None:
+        return False
+    times = sorted(str(f.get("upload_time_iso_8601") or "") for f in document.get("urls") or [])
+    times = [t for t in times if t]
+    return times[0] if times else True
+
+
 def pypi_lacks(name: str, version: str, base: str = PYPI) -> list[str]:
     """The kinds of file (wheel, source distribution) the index does not serve for a version it knows."""
-    url = f"{base.rstrip('/')}/pypi/{quote(name.lower(), safe='')}/{quote(version, safe='')}/json"
-    try:
-        with build_opener(NoRedirect()).open(Request(url), timeout=20) as response:
-            kinds = {item.get("packagetype") for item in json.loads(response.read(4 * 1024 * 1024))["urls"]}
-    except (HTTPError, URLError, TimeoutError, ValueError, KeyError) as error:
-        raise GuardError(f"PyPI lookup failed ({error}); refusing to release unverified") from error
-    return sorted({"bdist_wheel", "sdist"} - kinds)
+    document = pypi_document(name, version, base)
+    if document is None or not isinstance(document.get("urls"), list):
+        raise GuardError("PyPI lookup failed (no file list); refusing to release unverified")
+    return sorted({"bdist_wheel", "sdist"} - {item.get("packagetype") for item in document["urls"]})
 
 
 def instant(text: str) -> datetime | None:

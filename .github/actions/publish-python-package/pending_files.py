@@ -10,26 +10,21 @@ The project name is read from ``pyproject.toml`` in the working directory.
 from __future__ import annotations
 
 import hashlib
-import json
-import re
+import importlib.util
 import sys
 import tomllib
-import urllib.error
-import urllib.request
 from pathlib import Path
+
+_READER = Path(__file__).resolve().parents[1] / "verify-release-version" / "pypi_index.py"
+_spec = importlib.util.spec_from_file_location("pypi_index", _READER)
+pypi_index = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pypi_index)
 
 
 def served(name: str, version: str) -> dict[str, str]:
     """File name to SHA-256 of one version on the index; empty when the index has no such version."""
-    project = re.sub(r"[-_.]+", "-", name).lower()
-    try:
-        with urllib.request.urlopen(f"https://pypi.org/pypi/{project}/{version}/json", timeout=60) as response:  # noqa: S310 - fixed https host
-            document = json.load(response)
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return {}
-        raise
-    return {item["filename"]: item["digests"]["sha256"] for item in document["urls"]}
+    document = pypi_index.read(name, version, timeout=60)
+    return {item["filename"]: item["digests"]["sha256"] for item in document["urls"]} if document else {}
 
 
 def pending(files: list[Path], index: dict[str, str]) -> list[Path]:
@@ -54,7 +49,7 @@ def main(argv: list[str]) -> int:
     try:
         for path in pending([Path(item) for item in argv[1:]], served(name, argv[0])):
             print(path)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError) as error:
         print(f"::error::cannot tell which files to upload: {error}", file=sys.stderr)
         return 1
     return 0

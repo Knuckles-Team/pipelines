@@ -13,6 +13,12 @@ inputs:
     description: Additional runtime extras as JSON; base and declared mcp/agent/all are always proven.
     required: false
     default: '[]'
+  wheel-proof:
+    description: >-
+      Verify the readiness proof of the wheel in this job. The Python release compares the files with the
+      digests of its build job instead.
+    required: false
+    default: 'true'
   files:
     description: Glob of release asset files to attach.
     required: false
@@ -21,6 +27,7 @@ runs:
   using: composite
   steps:
     - name: Verify release wheel proof
+      if: inputs.wheel-proof == 'true'
       shell: bash
       env:
         RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}

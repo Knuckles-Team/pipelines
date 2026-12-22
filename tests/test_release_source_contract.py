@@ -42,8 +42,8 @@ def test_every_publisher_checks_tag_before_external_upload():
     verifier = yaml.safe_load((ACTION / "action.yml").read_text())
     assert verifier["outputs"]["commit"]["value"] == "${{ steps.verify.outputs.commit }}"
     assert verifier["runs"]["steps"][0]["env"]["EXPECTED_COMMIT"] == "${{ github.sha }}"
-    workflow = yaml.safe_load((ROOT / ".github/workflows/python_pipeline.yml").read_text())
-    assert workflow["jobs"]["publish-pypi"]["steps"][0]["with"]["ref"] == "${{ github.sha }}"
+    workflow = yaml.safe_load((ROOT / ".github/workflows/package_release.yml").read_text())
+    assert workflow["jobs"]["publish"]["steps"][0]["with"]["ref"] == "${{ github.sha }}"
 
 
 @pytest.mark.parametrize(

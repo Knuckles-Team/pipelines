@@ -12,12 +12,14 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[1]
+BUILDER = ROOT / ".github/actions/build-python-package/action.yml"
 PUBLISHER = ROOT / ".github/actions/publish-python-package/action.yml"
 READINESS = ROOT / ".github/actions/wheel-readiness/action.yml"
 
 
 def _steps() -> list[dict]:
-    return yaml.safe_load(PUBLISHER.read_text())["runs"]["steps"]
+    """The steps of the build job and then of the publish job, in the order they run."""
+    return [step for path in (BUILDER, PUBLISHER) for step in yaml.safe_load(path.read_text())["runs"]["steps"]]
 
 
 def _step(name: str) -> dict:
