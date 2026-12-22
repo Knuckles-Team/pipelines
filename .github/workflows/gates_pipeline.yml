@@ -811,8 +811,11 @@ jobs:
           source: git+https://github.com/${{ job.workflow_repository }}@${{ job.workflow_sha }}
 
       # PIPE-RELEASE-R007.19: the persistent cache root stays inside its size bound; the step
-      # runs after a failed job too, so a red run cannot grow the root unchecked.
+      # runs after a failed job too, so a red run cannot grow the root unchecked. Tidying is no
+      # check: the script stops itself after a minute, and the step never fails or cancels the gates.
       - name: Prune the runner's persistent caches
+        timeout-minutes: 2
+        continue-on-error: true
         if: always() && steps.persist.outputs.enabled == 'true'
         env:
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
