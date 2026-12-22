@@ -99,7 +99,7 @@ def _assert_exited(pids):
 
 
 @pytest.mark.spec("PIPE-VALIDATION-R001.4")
-@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT])
+@pytest.mark.parametrize("signum", [signal.SIGTERM, signal.SIGINT, signal.SIGHUP])
 def test_runner_signal_cleans_worker_group_and_keeps_signal_exit(tmp_path, signum):
     pids_path = tmp_path / "worker-pids.json"
     worker = (
@@ -111,7 +111,7 @@ def test_runner_signal_cleans_worker_group_and_keeps_signal_exit(tmp_path, signu
     code = (
         "from pathlib import Path; import signal; "
         "from pipelines_hooks.validation.runner import execute; "
-        "signal.signal(signal.SIGTERM, signal.SIG_DFL); "
+        "signal.signal(signal.SIGTERM, signal.SIG_DFL); signal.signal(signal.SIGHUP, signal.SIG_DFL); "
         # CI launchers (nohup/background jobs) start us with SIGINT ignored, in which case
         # Python never installs its KeyboardInterrupt handler; make the precondition explicit.
         "signal.signal(signal.SIGINT, signal.default_int_handler); "

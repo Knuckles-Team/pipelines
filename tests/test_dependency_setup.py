@@ -179,7 +179,7 @@ def test_every_caller_setup_step_receives_the_identity_catalog() -> None:
         steps = workflow.split("- name: Caller setup")[1:]
         assert steps, name
         for step in steps:
-            passed = "${{ secrets.PROHIBITED_IDENTITY_CATALOG || vars.PROHIBITED_IDENTITY_CATALOG }}"
+            passed = "${{ secrets.PROHIBITED_IDENTITY_CATALOG }}"
             assert f"PROHIBITED_IDENTITY_CATALOG: {passed}" in step.split("run:")[0], name
 
 

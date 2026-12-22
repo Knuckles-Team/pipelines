@@ -25,6 +25,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       src-root: pipelines_hooks
       # Hosted by default. The explicit group JSON keeps this caller compatible
@@ -32,8 +34,8 @@ jobs:
       # forces fork events to ubuntu-latest.
       runner: ${{ vars.ARBORA_TRUSTED_CI_RUNNER == 'true' && '{"group":"arbora-ci-trusted","labels":["self-hosted","linux","x64","homelab","rust-1.96"]}' || '"ubuntu-latest"' }}
       # tracked-privacy reads the operator's identity catalog from the
-      # PROHIBITED_IDENTITY_CATALOG Actions variable; the setup fails closed without
-      # it (PIPE-GATES-R016.42). A fork pull request cannot read the variable.
+      # PROHIBITED_IDENTITY_CATALOG secret; the setup fails closed without
+      # it (PIPE-GATES-R016.42). A fork pull request cannot read it.
       setup-command: bash scripts/ci_setup.sh
       skip-hooks: ${{ github.event.pull_request.head.repo.fork && 'tracked-privacy' || '' }}
       # The suite's scanner-marked tests run the pinned binaries and fail when
@@ -49,6 +51,8 @@ jobs:
     permissions:
       contents: read
     uses: Knuckles-Team/pipelines/.github/workflows/main_pipeline.yml@main
+    secrets:
+      PROHIBITED_IDENTITY_CATALOG: ${{ secrets.PROHIBITED_IDENTITY_CATALOG }}
     with:
       # Keep required main checks hosted until the dedicated pool is live.
       runner: ${{ vars.ARBORA_TRUSTED_CI_RUNNER == 'true' && '{"group":"arbora-ci-trusted","labels":["self-hosted","linux","x64","homelab","rust-1.96"]}' || '"ubuntu-latest"' }}

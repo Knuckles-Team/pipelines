@@ -18,38 +18,58 @@ from pipelines_hooks.core.settings import process_environment
 from pipelines_hooks.validation.policy import GATES, Policy
 
 
+GROUP_END_SECONDS = 5.0
+
+
+def _group_ended(group: int) -> bool:
+    """Whether no member of the killed group is left; the kernel needs a moment to remove the last ones."""
+    deadline = time.monotonic() + GROUP_END_SECONDS
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(group, 0)
+        except ProcessLookupError:
+            return True
+        time.sleep(0.02)
+    return False
+
+
 def _terminate(process: subprocess.Popen, output) -> None:
     try:
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError as exc:
         output.write(f"Process group already exited: {exc}\n".encode())
     process.wait()
+    if not _group_ended(process.pid):
+        output.write(f"Process group {process.pid} still has members after it was killed\n".encode())
 
 
 @contextmanager
 def _termination_guard():
-    previous = signal.getsignal(signal.SIGTERM)
-    interrupted = [False]
+    """Note a request to stop, so that the child's group ends first; a caller's own handler stays."""
+    previous = {signum: signal.getsignal(signum) for signum in (signal.SIGTERM, signal.SIGHUP)}
+    guarded = [signum for signum, handler in previous.items() if handler == signal.SIG_DFL]
+    interrupted: list[int] = []
 
-    def notice(_signum, _frame):
-        interrupted[0] = True
+    def notice(signum, _frame):
+        interrupted.append(signum)
 
-    if previous == signal.SIG_DFL:
-        signal.signal(signal.SIGTERM, notice)
+    for signum in guarded:
+        signal.signal(signum, notice)
     try:
         yield interrupted
     finally:
-        signal.signal(signal.SIGTERM, previous)
-        if interrupted[0]:
+        for signum in guarded:
+            signal.signal(signum, previous[signum])
+        if interrupted:
             # Cleanup has finished; retain the caller-visible signal exit status.
-            signal.raise_signal(signal.SIGTERM)
+            signal.raise_signal(interrupted[0])
 
 
 def _wait(process, timeout, interrupted):
     deadline = time.monotonic() + timeout
     while process.poll() is None:
-        if interrupted[0]:
-            raise SystemExit(128 + signal.SIGTERM)
+        if interrupted:
+            raise SystemExit(128 + interrupted[0])
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise subprocess.TimeoutExpired(process.args, timeout)
