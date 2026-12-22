@@ -54,7 +54,7 @@ runtime extras must still be explicitly supplied. Test/development extras are
 not inferred. Each selected profile installs in a separate fresh environment.
 Verification recomputes the profile set from those same digest-bound wheel bytes.
 
-The reusable `publish-python-package` action also exposes an optional
+The reusable `build-python-package` action also exposes an optional
 `role-contract` path for packaging role closure. The default is empty, so existing
 publishers keep their current path. An adopting publisher supplies a tracked JSON
 contract with an explicit base/extra role inventory; after wheel readiness succeeds,
@@ -146,6 +146,10 @@ Otherwise fix main and release the next version.
 A connector release builds the files, runs every check on them, installs and imports the wheel, stores the files, tags
 the commit and uploads the stored files (PIPE-RELEASE-R018.6). A refused file leaves no tag, so the fix keeps the same
 version. "Re-run failed jobs" publishes the stored files again without a new version.
+
+Three jobs share this work (PIPE-RELEASE-R018.9). `build` and `import` run code of the package and its dependencies,
+with `contents: read` and no secret. `publish` holds the write permission and the upload token, compares the stored
+files with the SHA-256 that `build` recorded, and runs none of that code.
 
 ### First releases of new projects
 

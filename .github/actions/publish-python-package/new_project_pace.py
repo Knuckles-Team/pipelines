@@ -12,17 +12,19 @@ in the working directory; the account is the owner of ``REFERENCE_PROJECT``, whi
 
 from __future__ import annotations
 
-import json
-import re
+import importlib.util
 import sys
 import tomllib
-import urllib.error
-import urllib.request
 import xmlrpc.client
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+_READER = Path(__file__).resolve().parents[1] / "verify-release-version" / "pypi_index.py"
+_spec = importlib.util.spec_from_file_location("pypi_index", _READER)
+pypi_index = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pypi_index)
 
 INDEX = "https://pypi.org/pypi"
 LIMIT = 4
@@ -32,21 +34,21 @@ REFERENCE_PROJECT = "scion-sdk"
 
 def document(name: str) -> dict | None:
     """The index document of one project; None when the index has no such project."""
-    project = re.sub(r"[-_.]+", "-", name).lower()
-    try:
-        with urllib.request.urlopen(f"{INDEX}/{project}/json", timeout=60) as response:  # noqa: S310 - fixed https host
-            return json.load(response)
-    except urllib.error.HTTPError as error:
-        if error.code == 404:
-            return None
-        raise
+    return pypi_index.read(name, timeout=60)
 
 
 def owned(user: str) -> set[str]:
     """Every project one account may publish to."""
     with xmlrpc.client.ServerProxy(INDEX) as index:
         rows = index.user_packages(user)
-    return {str(row[1]) for row in rows}  # type: ignore[index,union-attr]
+    if not isinstance(rows, list):
+        raise ValueError("the index answered no list of projects")
+    names = set()
+    for row in rows:
+        if not (isinstance(row, (list, tuple)) and len(row) == 2 and isinstance(row[1], str)):
+            raise ValueError("the index answered a project in an unknown form")
+        names.add(row[1])
+    return names
 
 
 def created(found: dict | None, now: datetime) -> datetime | None:
@@ -88,7 +90,11 @@ def main() -> int:
     name = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["name"]
     try:
         until = check(name, datetime.now(UTC))
-    except (OSError, ValueError, KeyError, xmlrpc.client.Error) as error:
+    except xmlrpc.client.Error as error:
+        # The text of a fault can repeat the request, which names the account.
+        print(f"::error::cannot count the new projects of the account: {type(error).__name__}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, KeyError) as error:
         print(f"::error::cannot count the new projects of the account: {error}", file=sys.stderr)
         return 1
     if until is not None:

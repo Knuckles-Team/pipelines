@@ -330,22 +330,20 @@ def test_the_readiness_check_enforces_the_commit_only_when_required(
 
 @pytest.mark.spec("PIPE-RELEASE-R019.2")
 def test_every_connector_release_step_requires_the_commit_and_stamps_before_the_build() -> None:
-    pipeline = yaml.safe_load((ROOT / ".github/workflows/python_pipeline.yml").read_text(encoding="utf-8"))
-    steps = pipeline["jobs"]["publish-pypi"]["steps"]
+    pipeline = yaml.safe_load((ROOT / ".github/workflows/package_release.yml").read_text(encoding="utf-8"))
+    steps = pipeline["jobs"]["build"]["steps"]
     names = [step.get("name") for step in steps]
     stamp_step = steps[names.index("Stamp the source commit")]
     assert stamp_step["if"] == "inputs.connector" and "pipelines-connector stamp-source" in stamp_step["run"]
     assert names.index("Stamp the source commit") < names.index("Verify release version")
-    assert names.index("Stamp the source commit") < names.index("Build, publish and release")
-    publish = steps[names.index("Build, publish and release")]
-    assert publish["with"]["require-source-commit"] == "${{ inputs.connector && matrix.package.root }}"
-    action = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text(encoding="utf-8"))
+    assert names.index("Stamp the source commit") < names.index("Build and check the package")
+    publish = steps[names.index("Build and check the package")]
+    assert publish["with"]["require-source-commit"] == "${{ inputs.connector && fromJSON(inputs.package).root }}"
+    action = yaml.safe_load((ROOT / ".github/actions/build-python-package/action.yml").read_text(encoding="utf-8"))
     readiness_steps = [s for s in action["runs"]["steps"] if str(s.get("uses", "")).endswith("wheel-readiness")]
     assert len(readiness_steps) == 2
     for step in readiness_steps:
         assert step["with"]["require-source-commit"] == "${{ inputs.require-source-commit }}"
-    verify = next(s for s in action["runs"]["steps"] if s.get("name") == "Publish package")
-    assert verify["env"]["READINESS_REQUIRE_SOURCE_COMMIT"]
     shared = yaml.safe_load((READINESS / "action.yml").read_text(encoding="utf-8"))
     assert "READINESS_REQUIRE_SOURCE_COMMIT" in shared["runs"]["steps"][1]["env"]
 
@@ -363,8 +361,8 @@ def test_one_script_writes_the_stamp_and_the_hosted_release_calls_it_once() -> N
         if "[project.urls]" in path.read_text(encoding="utf-8")
     ]
     assert writers == ["pipelines_hooks/connector/source_stamp.py"]
-    workflow = (ROOT / ".github/workflows/python_pipeline.yml").read_text(encoding="utf-8")
-    assert workflow.count("pipelines-connector stamp-source") == 1
+    workflows = [path.read_text(encoding="utf-8") for path in ROOT.glob(".github/**/*.yml")]
+    assert sum(text.count("pipelines-connector stamp-source") for text in workflows) == 1
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.3")
@@ -536,7 +534,9 @@ def test_a_package_in_a_subdirectory_stamps_twice_and_after_version_set(package_
 
 
 @pytest.mark.spec("PIPE-RELEASE-R019.1")
-def test_a_stray_change_below_the_subdirectory_is_refused_and_one_elsewhere_is_not_this_package(package_in_subdirectory: Path) -> None:
+def test_a_stray_change_below_the_subdirectory_is_refused_and_one_elsewhere_is_not_this_package(
+    package_in_subdirectory: Path,
+) -> None:
     root = package_in_subdirectory
     (root.parent.parent / "README.md").write_text("another package changed\n", encoding="utf-8")
     run(root)  # a change outside this package is not part of this build

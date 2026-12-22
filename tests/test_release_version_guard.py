@@ -119,7 +119,7 @@ def test_pypi_outage_fails_closed(guard, monkeypatch):
     class Opener:
         open = staticmethod(boom)
 
-    monkeypatch.setattr(guard, "build_opener", lambda *a: Opener)
+    monkeypatch.setattr(guard.pypi_index, "build_opener", lambda *a: Opener)
     with pytest.raises(guard.GuardError, match="refusing to release unverified"):
         guard.pypi_has_version("demo", "1.0.0")
 
@@ -134,10 +134,10 @@ def test_main_reports_mismatch(guard, tmp_path, capsys):
 
 @pytest.mark.spec("PIPE-RELEASE-R002")
 def test_every_shared_release_path_runs_the_guard_before_building():
-    python = yaml.safe_load((ROOT / ".github/workflows/python_pipeline.yml").read_text())
-    steps = python["jobs"]["publish-pypi"]["steps"]
+    python = yaml.safe_load((ROOT / ".github/workflows/package_release.yml").read_text())
+    steps = python["jobs"]["build"]["steps"]
     guard_at = next(i for i, s in enumerate(steps) if s.get("uses") == REFERENCE)
-    build_at = next(i for i, s in enumerate(steps) if s.get("name") == "Build, publish and release")
+    build_at = next(i for i, s in enumerate(steps) if s.get("name") == "Build and check the package")
     contract_at = next(i for i, s in enumerate(steps) if s.get("name") == "Checkout pipeline contract")
     assert contract_at < guard_at < build_at
     native = yaml.safe_load((ROOT / ".github/workflows/maturin_pipeline.yml").read_text())["jobs"]
@@ -206,8 +206,8 @@ def test_main_writes_published_for_a_local_release(guard, tmp_path, monkeypatch,
 
 @pytest.mark.spec("PIPE-RELEASE-R029.3")
 def test_hosted_release_skips_the_upload_of_a_locally_published_version():
-    python = yaml.safe_load((ROOT / ".github/workflows/python_pipeline.yml").read_text())
-    steps = python["jobs"]["publish-pypi"]["steps"]
+    python = yaml.safe_load((ROOT / ".github/workflows/package_release.yml").read_text())
+    steps = python["jobs"]["build"]["steps"]
     guard_at = next(i for i, s in enumerate(steps) if s.get("uses") == REFERENCE)
     assert steps[guard_at]["id"] == "version"
     for step in steps[guard_at + 1 :]:

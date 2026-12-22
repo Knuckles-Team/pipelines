@@ -15,6 +15,8 @@ import yaml
 
 
 ACTION = Path(__file__).parents[1] / ".github/actions/publish-python-package/action.yml"
+BUILD_ACTION = Path(__file__).parents[1] / ".github/actions/build-python-package/action.yml"
+PACKAGE_WORKFLOW = Path(__file__).parents[1] / ".github/workflows/package_release.yml"
 RELEASE_ACTION = Path(__file__).parents[1] / ".github/actions/create-version-release/action.yml"
 WORKFLOW = Path(__file__).parents[1] / ".github/workflows/python_pipeline.yml"
 ROOT = Path(__file__).parents[1]
@@ -23,10 +25,10 @@ ROOT = Path(__file__).parents[1]
 def test_release_body_has_an_unambiguous_commit_identity() -> None:
     text = ACTION.read_text(encoding="utf-8")
 
-    assert "uv pip install --require-hashes -r" in text
+    assert "--no-cache-dir" in text and "--require-hashes -r" in text
     assert "twine-requirements.txt" in text
     assert ".venv/bin/twine upload" in text
-    assert "./.pipeline-contract/.github/actions/verify-source-commit" in text
+    assert "verify-source-commit/verify_source_commit.py before" in text
     assert 'LATEST_COMMIT="$SOURCE_COMMIT"' in text
     assert 'COMMIT_MESSAGE=$(git log -1 --format=%B "$LATEST_COMMIT"' in text
     assert 'echo "LATEST_COMMIT=$LATEST_COMMIT"' in text
@@ -44,10 +46,10 @@ def test_release_metadata_does_not_depend_on_an_undefined_tag_variable() -> None
 
 
 def test_python_workflow_bootstraps_contract_before_external_local_action() -> None:
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-    steps = document["jobs"]["publish-pypi"]["steps"]
+    document = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))
+    steps = document["jobs"]["build"]["steps"]
     contract = next(step for step in steps if step.get("name") == "Checkout pipeline contract")
-    publisher = next(step for step in steps if step.get("name") == "Build, publish and release")
+    publisher = next(step for step in steps if step.get("name") == "Build and check the package")
     trigger = document.get("on", document.get(True))
     role_contract = trigger["workflow_call"]["inputs"]["role-contract"]
 
@@ -70,7 +72,7 @@ def test_python_workflow_bootstraps_contract_before_external_local_action() -> N
         "path": ".pipeline-contract",
         "persist-credentials": False,
     }
-    assert publisher["uses"] == "./.pipeline-contract/.github/actions/publish-python-package"
+    assert publisher["uses"] == "./.pipeline-contract/.github/actions/build-python-package"
     assert role_contract["required"] is False
     assert role_contract["default"] == ""
     assert role_contract["type"] == "string"
@@ -92,32 +94,34 @@ def _actions_reached(workflow: Path, job: str) -> set[str]:
 
 
 @pytest.mark.spec("PIPE-RELEASE-R012.3")
-def test_the_publish_checkout_holds_every_script_its_actions_run() -> None:
+@pytest.mark.parametrize("job", ["build", "import", "publish"])
+def test_the_publish_checkout_holds_every_script_its_actions_run(job: str) -> None:
     """A script an action runs from outside its own directory must be in the job's sparse checkout."""
-    steps = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish-pypi"]["steps"]
+    steps = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))["jobs"][job]["steps"]
     checkout = next(step for step in steps if step.get("name") == "Checkout pipeline contract")
     sparse = checkout["with"]["sparse-checkout"].splitlines()
     outside = re.compile(
         r"(?:GITHUB_ACTION_PATH/\.\./\.\./\.\./|\.pipeline-contract/)((?:scripts|pipelines_hooks)/[\w./-]+)"
     )
-    reached = _actions_reached(WORKFLOW, "publish-pypi")
+    reached = _actions_reached(PACKAGE_WORKFLOW, job)
     used = {
         path
         for name in reached
         for path in outside.findall((ROOT / ".github/actions" / name / "action.yml").read_text(encoding="utf-8"))
     }
 
-    assert "wait-for-pypi-version" in reached
-    assert "scripts/wait_for_pypi_version.py" in used
+    if job == "publish":
+        assert "wait-for-pypi-version" in reached
+        assert "scripts/wait_for_pypi_version.py" in used
     assert sorted(path for path in used if f"/{path}" not in sparse) == []
 
 
 def test_python_workflow_sparse_contract_keeps_readiness_validator_importable(tmp_path: Path) -> None:
     """The hosted sparse checkout contains the canonical readiness import closure."""
 
-    document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    document = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))
     checkout = next(
-        step for step in document["jobs"]["publish-pypi"]["steps"] if step.get("name") == "Checkout pipeline contract"
+        step for step in document["jobs"]["build"]["steps"] if step.get("name") == "Checkout pipeline contract"
     )
     sparse = checkout["with"]["sparse-checkout"].splitlines()
     closure = (
@@ -172,7 +176,7 @@ def test_python_workflow_sparse_contract_keeps_readiness_validator_importable(tm
 
 def test_publish_action_persists_uv_cache_in_tool_cache() -> None:
     # spec: PIPE-RELEASE-R016
-    steps = yaml.safe_load(ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
+    steps = yaml.safe_load(BUILD_ACTION.read_text(encoding="utf-8"))["runs"]["steps"]
     cache = next(step for step in steps if step["name"] == "Persist uv downloads across runs")
     assert steps.index(cache) == 0  # before any step that runs uv
     assert 'echo "UV_CACHE_DIR=$root/uv-cache"' in cache["run"]
@@ -188,18 +192,17 @@ def test_connector_release_pins_digests_before_publication_and_holds_no_key() ->
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "connector-release-sign" not in text and "release_sign_plan" not in text
     assert "connector-release.lock" not in text
-    step = next(
-        step for step in document["jobs"]["publish-pypi"]["steps"] if step.get("name") == "Build, publish and release"
-    )
+    jobs = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    step = next(step for step in jobs["build"]["steps"] if step.get("name") == "Build and check the package")
     assert step["with"]["release-digests"] == "${{ inputs.connector && 'release-digests.json' || '' }}"
-    steps = document["jobs"]["publish-pypi"]["steps"]
+    steps = [step for job in jobs.values() for step in job["steps"]]
     assert "Record the release" not in [s.get("name") for s in steps]
     assert "release-record-url" not in inputs and "release_record" not in text
     assert not (ROOT / "scripts/release_record.py").exists()
-    action = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text(encoding="utf-8"))
+    action = yaml.safe_load(BUILD_ACTION.read_text(encoding="utf-8"))
     names = [s.get("name") for s in action["runs"]["steps"]]
     compute = action["runs"]["steps"][names.index("Compute the release digests")]
-    assert names.index("Compute the release digests") < names.index("Publish package")
+    assert names.index("Compute the release digests") < names.index("Upload Artifact")
     assert compute["if"] == "inputs.release-digests != ''"
     assert "connector-release-digest" in compute["run"] and "--sdist" in compute["run"]
     assert "GITHUB_STEP_SUMMARY" in compute["run"]
