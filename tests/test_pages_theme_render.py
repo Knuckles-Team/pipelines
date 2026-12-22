@@ -25,11 +25,12 @@ from __future__ import annotations
 
 import html as html_mod
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+
+from pipelines_hooks.core.browser import find_browser
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "build" / "render-shots"
@@ -111,27 +112,7 @@ PROBE = """<script>
 </script>"""
 
 
-def _chrome() -> str | None:
-    import glob
-
-    for name in ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser"):
-        found = shutil.which(name)
-        if found:
-            return found
-    for pattern in (
-        "/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell",
-        str(
-            Path.home()
-            / ".cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell"
-        ),
-    ):
-        found = sorted(glob.glob(pattern))
-        if found:
-            return found[-1]
-    return None
-
-
-_CHROME = _chrome()
+_CHROME = find_browser()
 
 _NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 

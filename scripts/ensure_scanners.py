@@ -1,4 +1,4 @@
-"""Ensure the pinned native scanners the scanner-marked suite tests run resolve (PIPE-GATES-R133).
+"""Ensure the pinned native scanners the scanner-marked suite tests run resolve (PIPE-GATES-R136).
 
 The pre-push setup hook runs this. A scanner that resolves from any of the
 repository's install locations — a previous ``scripts/bootstrap.sh --scanners``,

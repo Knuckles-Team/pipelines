@@ -8,12 +8,13 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 import zipfile
 from urllib.request import urlopen
 from xml.etree import ElementTree
+
+from pipelines_hooks.core.browser import find_browser
 
 from .build import DOC_HEAD, DOC_TAIL, HERE, template_with_stories
 
@@ -255,7 +256,7 @@ def main() -> None:
     prepare_preview(source, output, candidate, source_url=str(args.source_file) if args.source_file else SOURCE)
     if args.prepare_only:
         return
-    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    chrome = find_browser()
     if not chrome:
         raise RuntimeError("Runner Chrome missing; no browser download is permitted by this job")
     (output / "chrome-version.txt").write_text(subprocess.check_output([chrome, "--version"], text=True))

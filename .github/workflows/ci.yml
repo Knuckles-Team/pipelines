@@ -37,7 +37,7 @@ jobs:
       setup-command: bash scripts/ci_setup.sh
       skip-hooks: ${{ github.event.pull_request.head.repo.fork && 'tracked-privacy' || '' }}
       # The suite's scanner-marked tests run the pinned binaries and fail when
-      # one is absent (PIPE-GATES-R133), so every scanner the suite names is
+      # one is absent (PIPE-GATES-R136), so every scanner the suite names is
       # built here.
       scanners: cccc kiss dupehound jscpd
       # A change to pyproject.toml or uv.lock runs the whole suite; five shards keep each
@@ -54,7 +54,7 @@ jobs:
       runner: ${{ vars.ARBORA_TRUSTED_CI_RUNNER == 'true' && '{"group":"arbora-ci-trusted","labels":["self-hosted","linux","x64","homelab","rust-1.96"]}' || '"ubuntu-latest"' }}
       # The full suite runs here: the node dependencies and the browser assertion
       # come from the setup command, the pinned scanners from the input
-      # (PIPE-GATES-R133).
+      # (PIPE-GATES-R136).
       setup-command: bash scripts/ci_setup.sh
       scanners: cccc kiss dupehound jscpd
 

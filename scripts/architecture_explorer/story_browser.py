@@ -6,8 +6,9 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
+
+from pipelines_hooks.core.browser import find_browser
 
 from .story_build import verify_chart_receipt
 from .story_contract import require
@@ -55,7 +56,7 @@ def main():
     prepare_pair(args.source.read_text(), args.output)
     if args.prepare_only:
         return
-    chrome = shutil.which("google-chrome") or shutil.which("chromium")
+    chrome = find_browser()
     require(chrome is not None, "runner browser required; no download fallback")
     subprocess.run(
         ["node", str(Path(__file__).with_name("story_capture.cjs")), chrome, str(args.output.resolve())],

@@ -56,7 +56,7 @@ def browse(url: str, *, scheme: str = "light", budget: int = 6000) -> str:
         "--dump-dom",
     ]
     if scheme == "dark":
-        flags.append("--force-dark-mode")
+        flags.append("--blink-settings=preferredColorScheme=0")
     done = subprocess.run([chrome(), *flags, url], capture_output=True, text=True, timeout=240, check=True)
     return done.stdout
 

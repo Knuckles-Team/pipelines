@@ -1,4 +1,4 @@
-"""Canopy declutter: the dependency lens, no filler text, the row chain and the phone outline (PIPE-PAGES-R105 to R110)."""
+"""Canopy declutter: the dependency lens, no filler text, the row chain and the phone outline (PIPE-PAGES-R106 to R108, R110 and R125)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def _run(monkeypatch, tmp_path: Path, script: str, **kw) -> dict:
 
 
 @NEEDS_BROWSER
-@pytest.mark.spec("PIPE-PAGES-R105")
+@pytest.mark.spec("PIPE-PAGES-R125")
 def test_the_dependency_view_draws_selected_connections_only_until_asked(monkeypatch, tmp_path: Path) -> None:
     site = build_site(monkeypatch, tmp_path)
     target = node_of(site, f"{PREFIX}-R030")

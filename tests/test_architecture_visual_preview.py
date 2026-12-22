@@ -49,7 +49,7 @@ def test_visual_preview_is_read_only_pr_job_with_retained_evidence() -> None:
     assert "secrets." not in workflow and "deploy" not in workflow.replace("deployment", "")
     assert "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a" in workflow
     assert "test_architecture_explorer.py" in workflow
-    assert "command -v google-chrome || command -v chromium" in workflow
+    assert "python3 -m pipelines_hooks.core.browser" in workflow
     assert "playwright install" not in workflow
 
 

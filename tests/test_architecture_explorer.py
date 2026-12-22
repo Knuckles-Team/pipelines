@@ -801,7 +801,7 @@ def _assert_browser_document(output: str) -> None:
 
 
 def _chrome() -> str | None:
-    """The headless Chromium binary, or None: the suite's one search order (PIPE-GATES-R133)."""
+    """The headless Chromium binary, or None: the suite's one search order (PIPE-GATES-R136)."""
     from tests import dependency_setup
 
     return dependency_setup.find_chromium()

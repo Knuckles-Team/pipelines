@@ -34,7 +34,7 @@ jobs:
           python-version: '3.14'
       - name: Use runner browser and existing locked test dependencies
         run: |
-          command -v google-chrome || command -v chromium
+          python3 -m pipelines_hooks.core.browser
           uv sync --frozen
           npm ci --prefix scripts/architecture_explorer --ignore-scripts
       - name: Build current frozen source data with existing token

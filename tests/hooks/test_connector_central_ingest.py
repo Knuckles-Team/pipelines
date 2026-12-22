@@ -3,7 +3,7 @@
 The i6 rule compares a connector's local helper against the sibling SDK's mapping
 module. The SDK checkout is an operator-owned dependency that cannot exist
 everywhere, so those tests build a stand-in checkout with the ``sdk_checkout``
-fixture (PIPE-GATES-R133) and the comparison runs for real.
+fixture (PIPE-GATES-R136) and the comparison runs for real.
 """
 
 from __future__ import annotations

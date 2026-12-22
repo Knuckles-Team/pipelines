@@ -154,7 +154,7 @@ jobs:
 
       # Pinned native scanners (inputs.scanners), built from the pipelines revision that
       # defines this workflow and cached on the installer's content. A suite test that
-      # runs a scanner fails when it is absent (PIPE-GATES-R133), so a caller whose
+      # runs a scanner fails when it is absent (PIPE-GATES-R136), so a caller whose
       # suite runs one lists it here.
       - name: Fetch the scanner recipes
         id: scanner-src
@@ -197,6 +197,7 @@ jobs:
         if: inputs.setup-command != ''
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
+          PROHIBITED_IDENTITY_CATALOG: ${{ vars.PROHIBITED_IDENTITY_CATALOG }}
         run: bash -c "$SETUP_COMMAND"
 
       - name: Full test suite
@@ -258,6 +259,7 @@ jobs:
         if: inputs.setup-command != ''
         env:
           SETUP_COMMAND: ${{ inputs.setup-command }}
+          PROHIBITED_IDENTITY_CATALOG: ${{ vars.PROHIBITED_IDENTITY_CATALOG }}
         run: bash -c "$SETUP_COMMAND"
 
       - name: Backward-support install smoke

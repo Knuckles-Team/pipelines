@@ -4,8 +4,8 @@
 
 - `PIPE-PAGES-R073` (every page states its reader): the publish workflow deploys through the artifact upload at `.github/workflows/pages_pipeline.yml:439` and the pre-publish gate sits before it; the tracked-file listing reuses `tracked_paths` at `pipelines_hooks/core/tracked.py:19`; the name check reuses PIPE-GATES-R120; the rendered-content gate it generalises org-wide is ORG-CATALOGUE-R015 and the seam is `specs/ecosystem-pages-parity/contracts/catalog-pre-publish-gate.md`; the glossary provider is MEDULLA-TYPED-PACKS-R801.8 and the seam is `specs/ecosystem-pages-parity/contracts/ontology-glossary.md`.
 - `PIPE-PAGES-R105.1`: the page build reuses `check_tree` in `scripts/site_links.py:1` for its link check and follows the nav layout of `mkdocs.yml:1`.
-- `PIPE-PAGES-R106`: the gate follows the standard-library script pattern of `scripts/site_links.py:1` and adds no hook package dependency.
-- `PIPE-PAGES-R107`: the weekly job follows the schedule pattern of `.github/workflows/nightly_health.yml:1`.
+- `PIPE-PAGES-R126`: the gate follows the standard-library script pattern of `scripts/site_links.py:1` and adds no hook package dependency.
+- `PIPE-PAGES-R127`: the weekly job follows the schedule pattern of `.github/workflows/nightly_health.yml:1`.
 
 ## Competitive techniques for evidence pages
 
@@ -63,19 +63,19 @@ none
 
 - A-1: Benchmark receipts exist as files before the page builds. Status: decided D-1. Decision: the build takes a receipt directory as input and treats an empty directory as all cases `not run`.
 - A-2: A timing target depends on the machine. Status: decided D-2. Decision: each target is a starting default, each receipt records the hardware class, and a measurement on this platform replaces the number.
-- A-3: The cold-start eval writes a transcript. Status: decided D-3. Decision: the transcript format is stated in PIPE-PAGES-R107 and the flag that writes it is a row of the front door site's repository.
+- A-3: The cold-start eval writes a transcript. Status: decided D-3. Decision: the transcript format is stated in PIPE-PAGES-R127 and the flag that writes it is a row of the front door site's repository.
 
 ## Gap sweep
 
-- crud: PIPE-PAGES-R106
+- crud: PIPE-PAGES-R126
 - consumers: PIPE-PAGES-R105.2
 - config: PIPE-PAGES-R105.1
-- docs: PIPE-PAGES-R106
-- observability: PIPE-PAGES-R107
+- docs: PIPE-PAGES-R126
+- observability: PIPE-PAGES-R127
 - security-privacy: PIPE-PAGES-R105.1
 - performance: PIPE-PAGES-R105.1
-- deploy: PIPE-PAGES-R107
-- non-goals: PIPE-PAGES-R106
+- deploy: PIPE-PAGES-R127
+- non-goals: PIPE-PAGES-R126
 
 ## Contradictions
 
