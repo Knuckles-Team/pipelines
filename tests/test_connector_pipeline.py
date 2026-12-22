@@ -283,8 +283,8 @@ def test_no_job_asks_for_a_permission_the_caller_does_not_grant() -> None:
                 check(nested[1], asked, depth + 1)
 
     check("connector_pipeline.yml", caller["jobs"]["pipeline"]["permissions"], 2)
-    # Caller, connector_pipeline, python_pipeline, package_release; GitHub allows ten levels.
-    assert deepest == 4
+    # Caller, connector_pipeline, connector_pr_pipeline, gates_pipeline, privacy_pipeline; GitHub allows ten levels.
+    assert deepest == 5
 
 
 @pytest.mark.spec("PIPE-RELEASE-R018.4")
