@@ -70,7 +70,8 @@ def test_a_rebased_push_runs_the_tests_of_its_own_commits(repo: Repo, pushing: p
     repo.git("cherry-pick", pushed)
     pushing.setenv("PRE_COMMIT_FROM_REF", pushed)
     assert repo.run("fast-tests", "--src-root", "pkg") == 0
-    repo.commit({"pkg/own.py": "VALUE = 3\n"}, "break the own change")
+    # Another size: Python reuses the bytecode of a file with the same size and the same whole second.
+    repo.commit({"pkg/own.py": "VALUE = 1000\n"}, "break the own change")
     assert repo.run("fast-tests", "--src-root", "pkg") == 1
 
 
