@@ -1,4 +1,4 @@
-"""connector-standard: no standard file is committed; codespell, the shared security checks, API parity, the skill gates, the connector surface standard and the served effect + closed-schema rules hold."""
+"""connector-standard: no standard file is committed; codespell, the shared security checks, API parity, the skill gates, the connector surface standard and the served effect + closed-schema rules hold and install commands name only our packages."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import sys
 from types import SimpleNamespace
 from typing import Any
 
+from pipelines_hooks.docs import install_names
 from pipelines_hooks.core.errors import Unavailable
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.connector import (
@@ -38,6 +39,7 @@ MEMBERS = {
     "skills": skills,
     "surface": surface,
     "effects": effects,
+    "install-names": install_names,
     "pages": SimpleNamespace(main=_pages_member),
 }
 

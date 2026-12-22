@@ -128,6 +128,7 @@ GATES: dict[str, str] = {
     "connector-standard": "pipelines_hooks.connector.standard",
     "connector-effects": "pipelines_hooks.connector.effects",
     "connector-pack-import": "pipelines_hooks.connector.pack_import",
+    "install-names": "pipelines_hooks.docs.install_names",
     "secret-fields": "pipelines_hooks.connector.secret_fields",
     "crates-io-only": "pipelines_hooks.rust.crates_io_only",
     "rustfmt-scope": "pipelines_hooks.rust.rustfmt_scope",

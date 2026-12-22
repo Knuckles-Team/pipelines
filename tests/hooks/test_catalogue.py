@@ -35,6 +35,7 @@ KEPT = {
     "connector-standard",
     "connector-effects",
     "connector-pack-import",
+    "install-names",
     "secret-fields",
     "sql-interpolation",
     "select-star",
