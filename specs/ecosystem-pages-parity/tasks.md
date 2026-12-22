@@ -367,8 +367,8 @@
 - [ ] T540 [US1] PIPE-PAGES-R118 One metrics document names the source of every number and never invents one.: build it, bind the tests named on the row and run them.
 - [ ] T541 [US1] PIPE-PAGES-R119 Lead time from spec to verified is computed from history.: build it, bind the tests named on the row and run them.
 - [ ] T542 [US1] PIPE-PAGES-R125 The dependency view draws edges for the selection only.: build it, bind the tests named on the row and run them.
-- [ ] T543 [US1] PIPE-PAGES-R126 A part shows its authored description or none, and the page counts how many have text.: build it, bind the tests named on the row and run them.
-- [ ] T544 [US1] PIPE-PAGES-R127 A selected row shows its chain from requirement to proven status.: build it, bind the tests named on the row and run them.
+- [ ] T543 [US1] PIPE-PAGES-R106 A part shows its authored description or none, and the page counts how many have text.: build it, bind the tests named on the row and run them.
+- [ ] T544 [US1] PIPE-PAGES-R107 A selected row shows its chain from requirement to proven status.: build it, bind the tests named on the row and run them.
 - [ ] T545 [US1] PIPE-PAGES-R108 Canopy names its levels and plays authored flows.: build it, bind the tests named on the row and run them.
 - [ ] T546 [US1] PIPE-PAGES-R109 Canopy can replay how the specification grew.: build it, bind the tests named on the row and run them.
 - [ ] T547 [US1] PIPE-PAGES-R110 Canopy opens on an outline on a phone and stays short.: build it, bind the tests named on the row and run them.
@@ -398,7 +398,7 @@
   - Limits: a receipt at most 65,536 bytes and at most 500 receipts per build; the page build (script, strict site build and link check) at most 30 s for 12 receipts on a 4-core x86 host. These targets are starting defaults; a measurement on this platform replaces them.
   - Observability: stdout line `benchmarks_page_done` as one JSON object with `receipts`, `rendered`, `not_run` and `wall_clock_s`; the Pages workflow keeps the line in its log.
   - Security: public release data only; a receipt carries a hardware class and never a host name, which the `hardware_class` pattern enforces, and no tenant data or credential is read or written.
-  - Out of scope: producing the receipts (MEDULLA-DURABLE-KERNEL-R042.9 and the benchmark rows it lists), the case-study pages (PIPE-PAGES-R106) and the time-to-first-agent receipt (PIPE-PAGES-R107).
+  - Out of scope: producing the receipts (MEDULLA-DURABLE-KERNEL-R042.9 and the benchmark rows it lists), the case-study pages (PIPE-PAGES-R126) and the time-to-first-agent receipt (PIPE-PAGES-R127).
   - Docs: n/a: the case list file documents the cases and the page documents itself.
   - Accept: `uv run pytest tests/test_benchmarks_page.py -q`.
 - [ ] T539 [US1] PIPE-PAGES-R105.2 Build the connector coverage page generator and its build step.
@@ -416,7 +416,7 @@
   - Out of scope: producing the report and grading connectors (SCION-CONNECTOR-CONTROL-R954 and the surface rules it applies) and the benchmarks page (PIPE-PAGES-R105.1).
   - Docs: n/a: the page documents its own columns.
   - Accept: `uv run pytest tests/test_connector_coverage_page.py -q`.
-- [ ] T540 [US1] PIPE-PAGES-R106 Build the case-study template and its gate, and bind the positive and the negative fixtures.
+- [ ] T540 [US1] PIPE-PAGES-R126 Build the case-study template and its gate, and bind the positive and the negative fixtures.
   - Files: new: `scripts/case_study_gate.py`, new: `templates/case-study.md`, new: `tests/test_case_study_gate.py`, new: `tests/fixtures/case_study_positive.md`, new: `tests/fixtures/case_study_no_receipt.md`, new: `tests/fixtures/case_study_mismatch.md`, new: `tests/fixtures/case_study_empty_limits.md`, new: `tests/fixtures/case_study_receipt.json`.
   - Types: `@dataclass(frozen=True) class Finding: code: str; page: str; detail: str`; `check_case_study(page: Path) -> list[Finding]`; `main(argv: Sequence[str] | None = None) -> int`.
   - Wire: command line: `python scripts/case_study_gate.py [--root pages/case-studies]`; exit 0 when there is no finding, 1 with one line `<code> <page>: <detail>` per finding on stderr, 2 on a usage error. Wire change: no.
@@ -431,7 +431,7 @@
   - Out of scope: writing the case studies themselves, producing receipts (the benchmark rows) and rendering the benchmarks page (PIPE-PAGES-R105.1).
   - Docs: `templates/case-study.md` (the template is its own documentation).
   - Accept: `uv run pytest tests/test_case_study_gate.py -q`.
-- [ ] T541 [US1] PIPE-PAGES-R107 Build the transcript summary, the target and regression checks, the receipt and the weekly workflow.
+- [ ] T541 [US1] PIPE-PAGES-R127 Build the transcript summary, the target and regression checks, the receipt and the weekly workflow.
   - Files: new: `scripts/time_to_first_agent.py`, new: `.github/workflows/time_to_first_agent.yml`, new: `tests/test_time_to_first_agent.py`, new: `tests/fixtures/ttfa_runs.json`.
   - Types: `@dataclass(frozen=True) class RunSummary: wall_clock_s: float; steps: int; errors: int; answered: bool`; `summarize(transcripts: Sequence[Path]) -> list[RunSummary]`; `check_targets(runs: Sequence[RunSummary], previous_median_s: float | None) -> list[str]`; `main(argv: Sequence[str] | None = None) -> int`.
   - Wire: command line: `python scripts/time_to_first_agent.py --transcripts <dir> --previous <receipt> --out <file>`; the transcript is JSON lines `{t_ms, kind, url?, grounded?}`; the output is a PIPE-PAGES-R105.1 receipt; exit 0 when targets and regression bound hold, 1 with `<code>: <detail>` on stderr, 2 on a usage error. Wire change: no.

@@ -718,7 +718,7 @@ extrema across the 128-second longest alternating cycle. These diagnostics are
 actual browser pixels, not a claim of elapsed full-cycle video. Require the new
 exact-head hosted receipts and pixel review before production promotion.
 
-### Benchmarks, case studies and first-agent time (PIPE-PAGES-R105 to PIPE-PAGES-R107)
+### Benchmarks, case studies and first-agent time (PIPE-PAGES-R105, PIPE-PAGES-R126 and PIPE-PAGES-R127)
 
 Pre-untangled design, one line per answer.
 
@@ -804,7 +804,7 @@ none
 
 - Coverage evidence for proposal admission: PIPE-PAGES-R040.2 judges the evidence that MERISTEM-HARNESS-CYCLE-R001.13 admits proposals on. The contract is [coverage-admission.md](contracts/coverage-admission.md).
 
-#### 2026-12-15 — the render-proof floors are per surface 
+#### 2026-12-15 — the render-proof floors are per surface
 
 The row as first filed required one shared font floor ("no visible text below
 the token meta size") and one shared multi-column layout at 2560 for both
