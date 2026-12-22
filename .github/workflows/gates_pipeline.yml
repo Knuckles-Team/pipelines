@@ -920,6 +920,7 @@ jobs:
           PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
           PIPELINES_SHA: ${{ job.workflow_sha }}
           SCANNERS: ${{ inputs.scanners }}
+          PERSIST: ${{ steps.persist.outputs.enabled }}
         run: |
           set -euo pipefail
           src="$RUNNER_TEMP/pipelines-src"
@@ -928,11 +929,19 @@ jobs:
           git -C "$src" checkout -q FETCH_HEAD
           key="$(cd "$src" && cat scripts/install_scanners.sh scripts/install_jscpd.py | sha256sum | cut -c1-64)"
           echo "src=$src" >> "$GITHUB_OUTPUT"
-          echo "root=$RUNNER_TEMP/pipelines-scanners" >> "$GITHUB_OUTPUT"
-          echo "key=${key}-${SCANNERS// /-}" >> "$GITHUB_OUTPUT"
+          key="${key}-${SCANNERS// /-}"
+          root="$RUNNER_TEMP/pipelines-scanners"
+          # The `gates` job of this run already built them in the persistent cache (PIPE-RELEASE-R007.19).
+          if [[ "$PERSIST" == "true" ]]; then
+            root="$CI_CACHE_ROOT/scanners/$key"
+            mkdir -p "$root"
+            touch "$root"
+          fi
+          echo "root=$root" >> "$GITHUB_OUTPUT"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - name: Restore the scanner toolchain
-        if: inputs.scanners != ''
+        if: steps.persist.outputs.enabled != 'true' && inputs.scanners != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.scanner-src.outputs.root }}
