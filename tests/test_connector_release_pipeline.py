@@ -21,7 +21,10 @@ def _on(document: dict) -> dict:
 @pytest.mark.spec("PIPE-RELEASE-R011")
 def test_connector_pr_workflow_is_fast_commit_stage_and_never_publishes() -> None:
     document = yaml.safe_load((WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8"))
-    assert set(_on(document)["workflow_call"]["inputs"]) == {"runner", "test-scope", "sync-args", "skip-hooks"}
+    inputs = _on(document)["workflow_call"]["inputs"]
+    assert set(inputs) == {"runner", "test-scope", "sync-args", "skip-hooks", "all-files"}
+    # A pull request looks at the changed files; only the release gates ask for all of them (PIPE-RELEASE-R018.4).
+    assert inputs["all-files"]["default"] is False
     assert document["permissions"] == {"contents": "read"}
     job = document["jobs"]["gates"]
     assert job["uses"] == "Knuckles-Team/pipelines/.github/workflows/gates_pipeline.yml@main"
