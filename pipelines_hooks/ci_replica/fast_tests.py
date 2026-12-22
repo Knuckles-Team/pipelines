@@ -5,7 +5,9 @@ Wraps ``pr-test-scope`` (CI-STANDARD pre-push): the base is the hook's
 is given. ``NONE`` and ``FULL`` run nothing locally -- the full suite belongs to
 main CI -- and say so. A selected subset runs under the repository's declared
 marker expression plus ``not browser``, under ``--timeout`` seconds (default
-120); exceeding it fails the hook (exit 1) rather than hanging a push.
+120); exceeding it fails the hook (exit 1) rather than hanging a push. The run
+has its own process group, and the whole group ends with the hook: at the cap,
+on an interruption and after a normal end.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from pipelines_hooks.clones.dupehound import changed_paths
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import repo_root
 from pipelines_hooks.core.settings import setting
+from pipelines_hooks.validation.runner import execute
 
 DEFAULT_TIMEOUT_SECONDS = 120
 
@@ -132,13 +135,20 @@ def marker_expression(root: Path) -> str:
 WORKER_CAP = 8
 
 
+def _workers() -> int:
+    """Workers for this moment: the idle cores, at most a quarter of all (several pushes share one host)."""
+    cores = os.cpu_count() or 1
+    idle = cores - int(os.getloadavg()[0])
+    return max(1, min(idle, cores // 4, WORKER_CAP))
+
+
 def _parallel(root: Path) -> list[str]:
-    """``-n`` for a repository whose environment carries pytest-xdist: the selection is spread over the CPUs, capped."""
+    """``-n`` for a repository whose environment carries pytest-xdist: the selection is spread over the free CPUs."""
     if not (root / "uv.lock").is_file() or "pytest-xdist" not in (root / "uv.lock").read_text(
         encoding="utf-8", errors="ignore"
     ):
         return []
-    return ["-n", str(max(1, min(os.cpu_count() or 1, WORKER_CAP)))]
+    return ["-n", str(_workers())]
 
 
 def _pytest_command(root: Path, tests: list[str], marker: str) -> list[str]:
@@ -189,16 +199,18 @@ def main(argv: list[str]) -> int:
         return 0
     marker = marker_expression(root)
     command = _pytest_command(root, scope, marker)
-    try:
-        with tempfile.TemporaryDirectory(prefix="fast-tests-") as tmp:
-            report = Path(tmp) / "junit.xml"
-            code = subprocess.run(
-                [*command, f"--junitxml={report}"], cwd=root, timeout=args.timeout, check=False
-            ).returncode
-            if code == 5 and _only_browser_tests(command, root, marker):
-                print("fast-tests: only browser tests are affected; the repository's browser workflow proves them")
-                return 0
-            return require_suites(command, code, _suites_run(report))
-    except subprocess.TimeoutExpired:
-        print(f"fast-tests: exceeded {args.timeout}s; narrow the change or run the suite in CI", file=sys.stderr)
-        return 1
+    with tempfile.TemporaryDirectory(prefix="fast-tests-") as tmp:
+        report = Path(tmp) / "junit.xml"
+        result = execute([*command, f"--junitxml={report}"], root, None, timeout=args.timeout)
+        if result["outcome"] == "timeout":
+            print(
+                f"fast-tests: exceeded {args.timeout}s; the run was stopped and the push is refused; "
+                "narrow the change or run the suite in CI",
+                file=sys.stderr,
+            )
+            return 1
+        code = result["exit_code"]
+        if code == 5 and _only_browser_tests(command, root, marker):
+            print("fast-tests: only browser tests are affected; the repository's browser workflow proves them")
+            return 0
+        return require_suites(command, code, _suites_run(report))

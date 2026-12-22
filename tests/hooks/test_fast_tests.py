@@ -53,6 +53,7 @@ def test_fast_tests_rejects_a_non_positive_timeout(repo: Repo, capsys: pytest.Ca
     assert "positive" in capsys.readouterr().err
 
 
+# spec: PIPE-RELEASE-R007.20
 def test_fast_tests_timeout_fails_the_hook(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
     base = repo.commit(
         {
@@ -63,7 +64,59 @@ def test_fast_tests_timeout_fails_the_hook(repo: Repo, capsys: pytest.CaptureFix
     )
     repo.commit({"pkg/slow.py": "VALUE = 2\n"}, "change")
     assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg", "--timeout", "2") == 1
-    assert "exceeded 2s" in capsys.readouterr().err
+    refusal = capsys.readouterr().err
+    assert "exceeded 2s" in refusal
+    assert "the push is refused" in refusal
+
+
+def _alive(pid: int) -> bool:
+    """Whether the process still runs; a zombie that waits for its parent has ended."""
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+# spec: PIPE-RELEASE-R007.20
+@pytest.mark.parametrize("ending", ["the cap", "a normal end"])
+def test_no_process_of_the_run_outlives_the_hook(repo: Repo, tmp_path: Path, ending: str) -> None:
+    """The test starts a child that starts a child of its own, as a runner with workers does."""
+    pids = tmp_path / "pids"
+    grandchild = "import time; time.sleep(60)"
+    child = (
+        "import os, pathlib, subprocess, sys, time; "
+        f"inner = subprocess.Popen([sys.executable, '-c', {grandchild!r}]); "
+        f"part = pathlib.Path({str(pids) + '.part'!r}); "
+        f"part.write_text(f'{{os.getpid()}} {{inner.pid}}'); part.rename({str(pids)!r}); time.sleep(60)"
+    )
+    test = (
+        "import pathlib, subprocess, sys, time\nfrom pkg import tree\n\n\ndef test_tree() -> None:\n"
+        f"    subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+        f"    while not pathlib.Path({str(pids)!r}).exists():\n        time.sleep(0.01)\n"
+        f"    time.sleep({60 if ending == 'the cap' else 0})\n    assert tree.VALUE\n"
+    )
+    base = repo.commit({"pkg/tree.py": "VALUE = 1\n", "tests/test_tree.py": test}, "baseline")
+    repo.commit({"pkg/tree.py": "VALUE = 2\n"}, "change")
+    expected, cap = (1, "10") if ending == "the cap" else (0, "60")
+    assert repo.run("fast-tests", "--base-ref", base, "--src-root", "pkg", "--timeout", cap) == expected
+    started = [int(pid) for pid in pids.read_text().split()]
+    assert len(started) == 2
+    assert [pid for pid in started if _alive(pid)] == []
+
+
+# spec: PIPE-RELEASE-R007.20
+@pytest.mark.parametrize(
+    ("cores", "load", "workers"),
+    [(24, 0.5, 6), (24, 20.0, 4), (24, 52.0, 1), (64, 3.0, 8), (4, 0.0, 1), (None, 0.0, 1)],
+)
+def test_the_workers_follow_the_free_cores(
+    monkeypatch: pytest.MonkeyPatch, cores: int | None, load: float, workers: int
+) -> None:
+    from pipelines_hooks.ci_replica import fast_tests
+
+    monkeypatch.setattr(fast_tests.os, "cpu_count", lambda: cores)
+    monkeypatch.setattr(fast_tests.os, "getloadavg", lambda: (load, load, load))
+    assert fast_tests._workers() == workers
 
 
 # spec: PIPE-GATES-R065
