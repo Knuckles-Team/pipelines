@@ -48,7 +48,8 @@ def test_gates_workflow_inputs_all_default() -> None:
     inputs = _on(GATES_WORKFLOW)["workflow_call"]["inputs"]
     assert set(inputs) == EXPECTED_INPUTS
     assert all(not spec["required"] and "default" in spec for spec in inputs.values())
-    assert _on(GATES_WORKFLOW)["workflow_call"].get("secrets") is None
+    # The identity catalog is the one secret of the gate workflow (PIPE-GATES-R016.42), and it is optional.
+    assert _on(GATES_WORKFLOW)["workflow_call"]["secrets"] == {"PROHIBITED_IDENTITY_CATALOG": {"required": False}}
 
 
 # spec: PIPE-RELEASE-R007.1

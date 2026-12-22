@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -35,7 +36,12 @@ def test_connector_pr_workflow_is_fast_commit_stage_and_never_publishes() -> Non
     assert job["with"]["config"] == ".pre-commit-config.yaml"
     assert job["with"]["timeout-minutes"] <= 10
     text = (WORKFLOWS / "connector_pr_pipeline.yml").read_text(encoding="utf-8")
-    assert "secrets" not in text and "pypi" not in text.lower()
+    # The identity catalog is the one secret it may name (PIPE-GATES-R016.42): no release credential, no inherited set.
+    optional = {"PROHIBITED_IDENTITY_CATALOG": {"required": False}}
+    assert _on(document)["workflow_call"]["secrets"] == optional
+    assert job["secrets"] == {name: f"${{{{ secrets.{name} }}}}" for name in optional}
+    assert set(re.findall(r"secrets[.\[]\W*(\w+)", text)) == set(optional)
+    assert "pypi" not in text.lower()
 
 
 # spec: PIPE-RELEASE-R011
