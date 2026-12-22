@@ -29,13 +29,6 @@ import sys
 RELEASE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 SUBJECT = re.compile(r"^(?P<type>[A-Za-z]+)(\([^)]*\))?(?P<breaking>!?):")
 BREAKING_MARKERS = ("BREAKING CHANGE:", "BREAKING-CHANGE:")
-#: The dev parse accepts both spellings of the same dev suffix: the PEP 440 ``.devN`` the
-#: lane carries and the semver ``-devN`` the package manifests require.
-DEV_PARSE = r"(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:[-.]dev(?P<dev>\d+))?"
-#: The dev serialize writes the semver ``-devN`` spelling into the files, because a package
-#: manifest refuses the PEP 440 dot form; the plain line stays last, so a version without a
-#: dev suffix still serializes plain (bump2version keeps the last complete format).
-DEV_SERIALIZE = ["{major}.{minor}.{patch}-dev{dev}", "{major}.{minor}.{patch}"]
 #: The bump kinds, ranked. ``none`` ranks below every bumping kind.
 RANK = {"none": 0, "major": 3, "minor": 2, "patch": 1}
 

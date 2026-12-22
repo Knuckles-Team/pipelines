@@ -360,7 +360,7 @@ jobs:
           python3 -m pip install --quiet uv
           uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector stamp-source --root "$PACKAGE_DIRECTORY" --expect "$SOURCE_SHA" --tag "$RELEASE_TAG"
 
-      # PIPE-RELEASE-R002: refuse a stale-version tag, a bumpversion mismatch or an
+      # PIPE-RELEASE-R002: refuse a stale-version tag, a version mismatch or an
       # already-published version before any build time is spent. A version a maintainer
       # already published from this commit (local release, PIPE-RELEASE-R029.3) skips the rest.
       - name: Verify release version

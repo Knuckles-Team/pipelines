@@ -141,7 +141,8 @@ An exclude map in the script names each skipped repository and its reason.
 
 1. Bump the version first with `autoversioner bump <part>`, which changes
    `pyproject.toml`, the lock file and every other place that carries the
-   version together. Refresh every recorded fixture that embeds the version.
+   version together. `autoversioner check --released` then confirms that every
+   place agrees and that the version is higher than every published release. Refresh every recorded fixture that embeds the version.
 2. Merge the bump.
 3. On the merged commit, verify that the package version equals the intended tag
    and that the version is not on PyPI (the command above).

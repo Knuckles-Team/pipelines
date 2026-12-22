@@ -184,7 +184,7 @@ next cleanup, not a blocked merge.
   `pre-commit-patch-safety`.
 - Workflow and dependency pinning: `supply-chain` (the pipelines pin check,
   distinct from the blocking dependency audit).
-- Architecture scanners, bumpversion checks, `hadolint`, license and SBOM
+- Architecture scanners, version checks (`autoversioner check`), `hadolint`, license and SBOM
   checks, and repository-specific contract or "gate replica" checks, through
   the workflow's `extra-commands` input.
 
