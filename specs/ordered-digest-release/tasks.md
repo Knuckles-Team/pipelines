@@ -162,6 +162,7 @@ commit).
 - [x] T171 PIPE-RELEASE-R018.7 The nightly reports a release tag the index does not serve.
 - [x] T172 PIPE-RELEASE-R018.8 The first release of a new project waits for the account's limit.
 - [x] T173 PIPE-RELEASE-R018.9 Foreign code never runs beside the release credentials.
+- [x] T175 PIPE-RELEASE-R018.10 A published version always gets its GitHub release.
 - [ ] T074 PIPE-RELEASE-R019 Connector release pins the wheel digests.
 - [ ] T146 [US1] PIPE-RELEASE-R019.1 A connector wheel names the exact source commit that built it.
 - [ ] T147 [US1] PIPE-RELEASE-R019.2 Wheel readiness fails a connector wheel without a valid Commit entry.

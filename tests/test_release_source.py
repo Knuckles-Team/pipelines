@@ -116,7 +116,8 @@ def test_default_branch_advance_cannot_retarget_release(guard, case, monkeypatch
     assert guard.main() == 0
     verified = (tmp_path / "output").read_text().strip().split("=", 1)[1]
     release = yaml.safe_load(RELEASE.read_text())["runs"]["steps"][-1]
-    assert release["with"]["target_commitish"] == "${{ steps.release_source.outputs.commit }}"
+    # GitHub refuses a job token that names a commit with other workflow files than the default branch.
+    assert "target_commitish" not in release["with"]
     subprocess.run(["git", "tag", "v1.2.3", verified], check=True, env=sanitized_env())
     tagged = subprocess.check_output(["git", "rev-parse", "v1.2.3"], text=True).strip()
     assert tagged == source != advanced
@@ -144,6 +145,18 @@ def test_existing_tag_is_compared_to_frozen_source(guard, case, monkeypatch, ann
         assert not Path(case["GITHUB_OUTPUT"]).exists()
     else:
         assert guard.verify(case) == expected
+
+
+@pytest.mark.spec("PIPE-RELEASE-R018.10")
+def test_a_required_tag_that_is_absent_is_refused(guard, case, monkeypatch):
+    absent = {
+        "/repos/Example/package": {"full_name": "Example/package"},
+        "/repos/Example/package/git/ref/tags/v1.2.3": 404,
+    }
+    serve(monkeypatch, guard, absent)
+    assert guard.verify(case) == case["SOURCE_COMMIT"]
+    with pytest.raises(ValueError, match="tag does not exist"):
+        guard.verify({**case, "REQUIRE_TAG": "true"})
 
 
 def test_renamed_repository_reference_uses_canonical_metadata_endpoint(guard, case, monkeypatch):

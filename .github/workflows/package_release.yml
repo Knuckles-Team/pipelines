@@ -374,3 +374,50 @@ jobs:
           create-release: ${{ fromJSON(inputs.package).root }}
           create-tag: ${{ fromJSON(inputs.package).root && inputs.release-tag || '' }}
           release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}
+
+  # PIPE-RELEASE-R018.10: a run that finds the version already published builds and uploads nothing. When an earlier
+  # run stopped after the upload, the GitHub release is still missing; it is created here.
+  complete:
+    needs: [build]
+    if: needs.build.outputs.published == 'true' && fromJSON(inputs.package).root
+    runs-on: self-hosted
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # A called workflow executes in the caller's checkout.  Fetch this
+      # workflow's own action bytes at the exact resolved workflow commit
+      # before any local composite action is loaded.
+      - name: Checkout pipeline contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          # wheel-readiness imports the canonical source-build policy validator
+          # from the package below. Keep the checkout sparse, but include that
+          # exact import closure; readiness.py adds this contract root to
+          # sys.path while retaining isolated (-I) execution.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/
+            /pipelines_hooks/__init__.py
+            /pipelines_hooks/connector/__init__.py
+            /pipelines_hooks/connector/project.py
+            /pipelines_hooks/connector/targets.py
+            /pipelines_hooks/core/__init__.py
+            /pipelines_hooks/core/errors.py
+            /scripts/release_autotag.py
+            /scripts/wait_for_pypi_version.py
+          path: .pipeline-contract
+          persist-credentials: false
+
+      - name: Complete the GitHub release
+        uses: ./.pipeline-contract/.github/actions/complete-version-release
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ inputs.release-tag || github.ref_name }}

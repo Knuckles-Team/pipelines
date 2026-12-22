@@ -120,6 +120,7 @@ def verify(environment: dict) -> str:
     require(_repository_matches(metadata.get("full_name", ""), repository), "GitHub repository identity mismatch")
     tag = release_tag(environment)
     document = api_get(prefix + "/git/ref/" + tag.removeprefix("refs/"), environment, missing=True)
+    require(document is not None or environment.get("REQUIRE_TAG") != "true", "the release tag does not exist")
     if document is not None:
         require(document.get("ref") == tag, "GitHub returned a different tag")
         require(
