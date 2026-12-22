@@ -363,3 +363,8 @@ commit).
   - Outcome: The test must sign off a full proof, one without a platform, one with a failed part and one with other digests.
   - Refusal triggers: PLATFORM_PROOF_MISSING.
   - Accept: `pytest tests/release/test_candidate_machine.py::test_a_missing_platform_stops_the_sign_off -q`.
+- [ ] T194 [US1] PIPE-RELEASE-R035.12 Take each file name once and compare its digest at every step.
+  - Files: `pipelines_hooks/release/publish.py`, new: `tests/release/test_collected_files.py`.
+  - Outcome: Both doubled sets are refused with the name and the two jobs; a clean set passes each step, and a byte changed before any step is found there.
+  - Refusal triggers: RELEASE_FILE_DOUBLED, RELEASE_DIGEST_CHANGED.
+  - Accept: `pytest tests/release/test_collected_files.py::test_a_doubled_name_and_a_changed_digest_stop_the_release -q`.
