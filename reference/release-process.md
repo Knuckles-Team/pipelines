@@ -34,9 +34,11 @@ One command does it, with one candidate set and one evidence file. `PIPE-RELEASE
 | Look | `pipelines-hook release-publish run --set DIR --evidence evidence.json` | Prints each step as "already done" or "would do" and changes nothing |
 | Publish | the same command with `--execute` | The package index, then the image tags, then the GitHub release |
 
-Images and the GitHub release are optional parts of the candidate set. Every step reads its result back. A run that
-stopped is repeated with the same command: finished steps are left as they are, and other bytes under a name of the
-set stop everything. The credentials are `PYPI_API_TOKEN`, `DOCKER_USERNAME`, `DOCKER_PASSWORD` and `GH_TOKEN`.
+Images and the GitHub release are optional parts of the candidate set. A set may announce files that follow later for
+the same version. `record` then needs `--follows FILE=DATE` for each of them, and every later step prints them. Every
+step reads its result back. A run that stopped is repeated with the same command: finished steps are left as they are,
+and other bytes under a name of the set stop everything. The credentials are `PYPI_API_TOKEN`, `DOCKER_USERNAME`,
+`DOCKER_PASSWORD` and `GH_TOKEN`.
 
 ## The release train
 

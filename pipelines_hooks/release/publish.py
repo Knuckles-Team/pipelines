@@ -1,12 +1,13 @@
 """release-publish: publish one signed-off candidate set, byte for byte, and build nothing (PIPE-RELEASE-R029.7).
 
-    pipelines-hook release-publish record   --set DIR --smoke smoke.json --out evidence.json
+    pipelines-hook release-publish record   --set DIR --smoke smoke.json --out evidence.json [--follows FILE=DATE]
     pipelines-hook release-publish sign-off --set DIR --evidence evidence.json --by NAME
     pipelines-hook release-publish run      --set DIR --evidence evidence.json [--execute]
 
 The candidate set is one directory. ``SHA256SUMS`` lists every other file in it, and the SHA-256 of ``SHA256SUMS``
 is the digest of the set. ``candidate.json`` names the commit and the version, and optionally the server image, the
-GitHub release and the start proofs of the native build jobs. The evidence names the digest of the set, the smoke result and the sign-off.
+GitHub release, the start proofs of the native build jobs and the files that follow later for the same version.
+``record`` accepts such a set only when each of these files is also named by hand, with its date. The evidence names the digest of the set, the smoke result and the sign-off.
 
 ``run`` contacts nothing until the evidence vouches for this exact set. It then reads the state of every part and
 prints each step as "already done" or "would do". With ``--execute`` it does the open steps in one fixed order: the
@@ -35,11 +36,12 @@ import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 from packaging.utils import InvalidSdistFilename, InvalidWheelFilename, parse_sdist_filename, parse_wheel_filename
+from packaging.version import InvalidVersion, Version
 
 from pipelines_hooks.core.errors import CannotRun
 
@@ -89,6 +91,7 @@ class CandidateSet:
     images: Mapping[str, Any] | None
     github: Mapping[str, str] | None
     starts: Mapping[str, str]
+    follows: Mapping[str, Mapping[str, str]]
 
     def packages(self) -> list[str]:
         """The files for the index: wheels first, so that an installer never meets the source archive alone."""
@@ -161,9 +164,13 @@ def load_set(directory: Path) -> CandidateSet:
 
     data = _json_object(directory / CANDIDATE, code)
     _require(
-        _keys(data, {"commit", "version", "latest"}, {"images", "github_release", "starts"}), code, f"{CANDIDATE}: keys"
+        _keys(data, {"commit", "version", "latest"}, {"images", "github_release", "starts", "follows"}),
+        code,
+        f"{CANDIDATE}: keys",
     )
-    _require(COMMIT.fullmatch(str(data["commit"])) and _text(data["version"]), code, f"{CANDIDATE}: commit or version")
+    _require(
+        COMMIT.fullmatch(str(data["commit"])) and _version(data["version"]), code, f"{CANDIDATE}: commit or version"
+    )
     _require(isinstance(data["latest"], bool), code, f"{CANDIDATE}: latest")
     images, github = data.get("images"), data.get("github_release")
     if images is not None:
@@ -181,14 +188,14 @@ def load_set(directory: Path) -> CandidateSet:
         _require(re.fullmatch(r"[\w.-]+/[\w.-]+", str(github["repository"])), code, f"{CANDIDATE}: repository")
         _require(_text(github["tag"]), code, f"{CANDIDATE}: release tag")
     found = CandidateSet(
-        directory, _sha256(sums), listed, data["commit"], data["version"], data["latest"], images, github, {}
+        directory, _sha256(sums), listed, data["commit"], data["version"], data["latest"], images, github, {}, {}
     )
     _require(found.packages() or images, code, "the set holds no package and no image")
     for name in found.packages():
         _project(name)
     for name in listed:
         _kind(name)
-    return replace(found, starts=_starts(data.get("starts", []), found))
+    return replace(found, starts=_starts(data.get("starts", []), found), follows=_follows(data, found))
 
 
 def _starts(proofs: object, candidate: CandidateSet) -> dict[str, str]:
@@ -203,6 +210,35 @@ def _starts(proofs: object, candidate: CandidateSet) -> dict[str, str]:
         _require(known.get(item["name"]) == item["digest"], code, f"a start proof names other bytes: {item['name']}")
         found[item["name"]] = item["by"]
     return found
+
+
+def _follows(data: Mapping[str, Any], candidate: CandidateSet) -> dict[str, dict[str, str]]:
+    """The absent files that the set announces, each with a date and a reason."""
+    code, items = "CANDIDATE_SET_INVALID", data.get("follows", [])
+    _require(isinstance(items, list), code, f"{CANDIDATE}: follows")
+    found: dict[str, dict[str, str]] = {}
+    for item in items:
+        shaped = _keys(item, {"name", "decided", "reason"}) and all(map(_text, item.values()))
+        _require(shaped and _is_date(item["decided"]), code, "an entry of follows needs a name, a date and a reason")
+        name = item["name"]
+        _require(name not in candidate.files and name not in found, code, f"{name} is announced and present or twice")
+        _require(_project(name)[1] == str(Version(candidate.version)), code, f"{name} is of another version")
+        found[name] = item
+    return found
+
+
+def _version(text: object) -> bool:
+    try:
+        return _text(text) and bool(Version(str(text)))
+    except InvalidVersion:
+        return False
+
+
+def _is_date(text: str) -> bool:
+    try:
+        return date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
 
 
 def _kind(filename: str) -> str:
@@ -246,19 +282,22 @@ def check_smoke(smoke: object, candidate: CandidateSet) -> dict[str, Any]:
 
 
 def approval(evidence: Mapping[str, Any]) -> str:
-    """What a sign-off approves: the set, the commit and the smoke, as one digest."""
-    return "sha256:" + _sha256(_canonical({key: evidence[key] for key in ("candidate_set", "commit", "smoke")}))
+    """What a sign-off approves: the set, the commit, the smoke and what follows, as one digest."""
+    return "sha256:" + _sha256(
+        _canonical({key: evidence[key] for key in evidence if key not in ("schema", "sign_off")})
+    )
 
 
 def check_evidence(evidence: Mapping[str, Any], candidate: CandidateSet, *, signed: bool = True) -> None:
     """Refuse unless the evidence vouches for this exact set, with a passed smoke and a valid sign-off."""
     code = "EVIDENCE_INVALID"
-    _require(_keys(evidence, {"schema", "candidate_set", "commit", "smoke"}, {"sign_off"}), code, "keys")
+    _require(_keys(evidence, {"schema", "candidate_set", "commit", "smoke"}, {"sign_off", "follows"}), code, "keys")
     _require(evidence["schema"] == SCHEMA, code, f"the schema is not {SCHEMA}")
     if (evidence["candidate_set"], evidence["commit"]) != (candidate.digest, candidate.commit):
         raise Refused("EVIDENCE_FOR_OTHER_SET", "the evidence names another candidate set")
     if not check_smoke(evidence["smoke"], candidate)["passed"]:
         raise Refused("SMOKE_FAILED", "the smoke of this set did not pass")
+    check_follows(evidence.get("follows", {}), candidate)
     if not signed:
         return
     sign_off = evidence.get("sign_off")
@@ -267,6 +306,14 @@ def check_evidence(evidence: Mapping[str, Any], candidate: CandidateSet, *, sign
     _require(_keys(sign_off, {"by", "at", "approves"}) and all(map(_text, sign_off.values())), code, "sign_off")
     if sign_off["approves"] != approval(evidence):
         raise Refused("SIGN_OFF_STALE", "the evidence changed after the sign-off")
+
+
+def check_follows(accepted: object, candidate: CandidateSet) -> None:
+    """Refuse unless exactly the announced files were named by hand, each with its date."""
+    announced = {name: item["decided"] for name, item in candidate.follows.items()}
+    if accepted != announced:
+        named = ", ".join(f"{name}={day}" for name, day in announced.items()) or "nothing"
+        raise Refused("FOLLOWS_NOT_ACCEPTED", f"the set announces {named}; name exactly this with --follows")
 
 
 def proofs(evidence: Mapping[str, Any], candidate: CandidateSet) -> dict[str, str]:
@@ -280,6 +327,13 @@ def proofs(evidence: Mapping[str, Any], candidate: CandidateSet) -> dict[str, st
             raise Refused("NOT_STARTED", f"neither the smoke nor a native build job started {name}")
         found[name] = "started by " + " and by ".join(by)
     return found
+
+
+def _show(proven: Mapping[str, str], candidate: CandidateSet) -> None:
+    for name, proof in proven.items():
+        print(f"release-publish: {name}: {proof}")
+    for name, item in candidate.follows.items():
+        print(f"release-publish: {name}: NOT in this set, follows later ({item['decided']}: {item['reason']})")
 
 
 def _write(path: Path, value: object) -> None:
@@ -540,8 +594,7 @@ def publish(candidate: CandidateSet, evidence: Mapping[str, Any], endpoints: End
     proven = proofs(evidence, candidate)
     if missing := required_settings(candidate, execute=execute):
         raise CannotRun(f"release-publish: not set in the environment: {', '.join(missing)}")
-    for name, proof in proven.items():
-        print(f"release-publish: {name}: {proof}")
+    _show(proven, candidate)
     # Every part is read before the first change, so a wrong digest anywhere leaves everything as it was.
     steps = Index(candidate, endpoints).steps() if candidate.packages() else []
     steps += Registry(candidate).steps() if candidate.images else []
@@ -563,6 +616,9 @@ def main(argv: list[str]) -> int:
         command.add_argument("--set", type=Path, required=True, dest="directory", help="the candidate set")
     record.add_argument("--smoke", type=Path, required=True, help="the smoke result as JSON")
     record.add_argument("--out", type=Path, required=True, help="the evidence file to write")
+    record.add_argument(
+        "--follows", action="append", default=[], metavar="FILE=DATE", help="accept a file that the set announces"
+    )
     sign.add_argument("--evidence", type=Path, required=True)
     sign.add_argument("--by", required=True, help="who signs off")
     run.add_argument("--evidence", type=Path, required=True)
@@ -574,7 +630,10 @@ def main(argv: list[str]) -> int:
         candidate = load_set(args.directory)
         if args.command == "record":
             smoke = check_smoke(_json_object(args.smoke, "EVIDENCE_INVALID"), candidate)
+            accepted = dict(item.rpartition("=")[::2] for item in args.follows)
+            check_follows(accepted, candidate)
             evidence = {"schema": SCHEMA, "candidate_set": candidate.digest, "commit": candidate.commit, "smoke": smoke}
+            evidence |= {"follows": accepted} if accepted else {}
             _write(args.out, evidence)
             print(
                 f"release-publish: recorded a {'passed' if smoke['passed'] else 'failed'} smoke of {candidate.digest}"
@@ -583,8 +642,7 @@ def main(argv: list[str]) -> int:
         evidence = _json_object(args.evidence, "EVIDENCE_INVALID")
         if args.command == "sign-off":
             check_evidence(evidence, candidate, signed=False)
-            for name, proof in proofs(evidence, candidate).items():
-                print(f"release-publish: {name}: {proof}")
+            _show(proofs(evidence, candidate), candidate)
             _write(
                 args.evidence, evidence | {"sign_off": {"by": args.by, "at": _now(), "approves": approval(evidence)}}
             )

@@ -341,6 +341,67 @@ def test_a_program_that_nothing_started_is_neither_signed_off_nor_published(
     assert "NOT_STARTED" in capsys.readouterr().out and not outside.requests
 
 
+LATER = "demo-1.2.3-py3-none-macosx_11_0_arm64.whl"
+ENTRY = {"name": LATER, "decided": "2026-01-02", "reason": "the machine is too small"}
+
+
+def announce(candidate: Path, *entries: dict) -> None:
+    data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
+    (candidate / "candidate.json").write_text(json.dumps(data | {"follows": list(entries)}), encoding="utf-8")
+    seal(candidate)
+
+
+def test_a_file_that_follows_later_is_named_by_hand_and_shown_at_every_step(
+    candidate: Path, tmp_path: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
+) -> None:
+    announce(candidate, ENTRY)
+    out = tmp_path / "evidence.json"
+    command = ["record", "--set", str(candidate), "--smoke", str(smoke_file(tmp_path)), "--out", str(out)]
+    for named in ([], [f"{LATER}=2026-01-03"], [f"{LATER}=2026-01-02", f"{SDIST}=2026-01-02"], [LATER]):
+        assert publish.main(command + [word for item in named for word in ("--follows", item)]) == 1
+        assert f"FOLLOWS_NOT_ACCEPTED: the set announces {LATER}=2026-01-02" in capsys.readouterr().out
+        assert not out.exists()
+
+    assert publish.main([*command, "--follows", f"{LATER}=2026-01-02"]) == 0
+    assert publish.main(["sign-off", "--set", str(candidate), "--evidence", str(out), "--by", "owner"]) == 0
+    line = f"{LATER}: NOT in this set, follows later (2026-01-02: the machine is too small)"
+    assert line in capsys.readouterr().out
+    assert run(candidate, out, "--execute") == 0
+    assert line in capsys.readouterr().out and set(outside.files) == {WHEEL, SDIST}
+
+    # The sign-off covers what follows, and evidence that no longer names it is refused.
+    signed = json.loads(out.read_text(encoding="utf-8"))
+    out.write_text(json.dumps({key: value for key, value in signed.items() if key != "follows"}), encoding="utf-8")
+    assert run(candidate, out) == 1 and "FOLLOWS_NOT_ACCEPTED" in capsys.readouterr().out
+
+
+def test_nothing_can_be_named_that_the_set_does_not_announce(
+    candidate: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["record", "--set", str(candidate), "--smoke", str(smoke_file(tmp_path)), "--out", str(tmp_path / "e")]
+    assert publish.main([*command, "--follows", f"{LATER}=2026-01-02"]) == 1
+    assert "FOLLOWS_NOT_ACCEPTED: the set announces nothing" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"name": WHEEL},
+        {"name": LATER.replace("1.2.3", "1.2.4")},
+        {"name": "macOS"},
+        {"decided": "soon"},
+        {"reason": ""},
+        {"extra": "x"},
+    ],
+)
+def test_an_announced_file_is_absent_dated_and_of_this_version(
+    entry: dict, candidate: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    announce(candidate, ENTRY | entry)
+    assert record(candidate, tmp_path)[0] == 1
+    assert "CANDIDATE_SET_INVALID" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("change", [{"digest": AMD}, {"steps": ["start", "write", "start", "read"]}, {"by": ""}])
 def test_a_start_proof_counts_only_for_its_digest_and_with_every_step(
     change: dict, candidate: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
