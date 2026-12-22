@@ -1,6 +1,6 @@
 # PIPE-RELEASE — Dependency-ordered digest release orchestration
 
-Owner: pipelines. Cross-repo IDs: `ARBORA-ACCEPTANCE-R006.7`, `MEDULLA-SDLC-R014.7`, `MEDULLA-SDLC-R018`.
+Owner: pipelines. Cross-repo IDs: `ARBORA-ACCEPTANCE-R006.7`, `MEDULLA-SDLC-R014.7`, `MEDULLA-SDLC-R018`, `MEDULLA-CONTRACT-R070.5`.
 Public provenance: [arbora dependency-ordered release](https://github.com/Knuckles-Team/arbora/tree/main/specs/dependency-ordered-release).
 
 ## Delivery mapping
