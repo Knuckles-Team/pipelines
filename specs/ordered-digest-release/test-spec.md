@@ -229,6 +229,11 @@ Contract tests inspect immutable workflow/action pins, source binding, least-pri
 - `PIPE-RELEASE-R019.9`: planned L2 `tests/test_local_wheel_proof.py::test_the_local_proof_and_the_release_agree`.
 - `PIPE-RELEASE-R035.10`: planned L2 `tests/release/test_candidate_machine.py::test_every_pair_of_state_and_event_is_legal_or_refused`.
 - `PIPE-RELEASE-R035.11`: planned L2 `tests/release/test_candidate_machine.py::test_a_missing_platform_stops_the_sign_off`.
+- `PIPE-RELEASE-R035.12`: planned L2 `tests/release/test_collected_files.py::test_a_doubled_name_and_a_changed_digest_stop_the_release`.
+  - Fixture: three job folders with one common name, once with equal and once with different content, and an index double
+  - Asserts: both doubled sets are refused with the name and the two jobs; a clean set passes each step, and a byte changed before any step is found there
+  - Negative: the refused collection leaves no part of a set behind
+
 ## Failure modes
 
 | Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
@@ -284,3 +289,4 @@ Contract tests inspect immutable workflow/action pins, source binding, least-pri
 | `PIPE-RELEASE-R019.9` | PIPE-RELEASE-R019.9 (a tree with uncommitted files is refused) | PIPE-RELEASE-R019.9 (an index that does not answer is named) | n/a: the build uses a folder of its own | n/a: the build folder is removed | PIPE-RELEASE-R019.9 (the same commit gives the same answer) | PIPE-RELEASE-R019.9 (the command has a time limit) | PIPE-RELEASE-R019.9 (the command reads no credential) | n/a: no stored form changes |
 | `PIPE-RELEASE-R035.10` | PIPE-RELEASE-R035.10 (an unknown event is refused) | n/a: the state is a file beside the set | PIPE-RELEASE-R035.10 (two tools at once: the second is refused) | PIPE-RELEASE-R035.10 (a cut step is done again from the stored state) | PIPE-RELEASE-R035.10 (the same step twice changes nothing) | n/a: one candidate | PIPE-RELEASE-R035.10 (a sign-off names a person) | PIPE-RELEASE-R035.10 (a candidate without a stored state is refused) |
 | `PIPE-RELEASE-R035.11` | PIPE-RELEASE-R035.11 (an unknown platform is refused) | n/a: the proof is a file beside the set | n/a: one sign-off at a time | PIPE-RELEASE-R035.11 (a refused sign-off changes nothing) | PIPE-RELEASE-R035.11 (the same proof gives the same answer) | n/a: a bounded list | PIPE-RELEASE-R035.11 (the proof holds no credential) | PIPE-RELEASE-R035.11 (a new required platform holds for the next candidate) |
+| `PIPE-RELEASE-R035.12` | PIPE-RELEASE-R035.12 (a folder of a job without a file is refused) | PIPE-RELEASE-R035.12 (an index that does not answer leaves the check open and says so) | PIPE-RELEASE-R035.12 (one collection writes one new folder) | PIPE-RELEASE-R035.12 (a refused collection leaves no set behind) | PIPE-RELEASE-R035.12 (the same folders give the same list) | PIPE-RELEASE-R035.12 (the present size limits of a file hold) | n/a: a check of files; it grants nothing | PIPE-RELEASE-R035.12 (a set without the list of jobs is refused and made again) |
