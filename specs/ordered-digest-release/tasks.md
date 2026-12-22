@@ -209,8 +209,8 @@ commit).
 - [ ] T109 PIPE-RELEASE-R029.2 A local release publishes only a commit with green CI.
 - [ ] T110 PIPE-RELEASE-R029.3 The hosted release skips a version the local release published.
 - [ ] T111 PIPE-RELEASE-R029 An attested local gate and a local release count as CI and release (rollup).
-- [ ] T112 PIPE-RELEASE-R030 A release stays blocked until stored data upgrades from the last production release.
-- [ ] T113 PIPE-RELEASE-R031 Each consumer's tests pass against a release candidate before the producer tags.
+- [ ] T180 PIPE-RELEASE-R030 A release stays blocked until stored data upgrades from the last production release.
+- [ ] T181 PIPE-RELEASE-R031 Each consumer's tests pass against a release candidate before the producer tags.
 - [ ] T114 PIPE-RELEASE-R032 A release candidate passes a sandbox smoke pass, then publishes exactly those artifacts.
 - [x] T121 PIPE-RELEASE-R033 An npm package publishes on a green `v*` tag through one shared lane.
 - [x] T128 PIPE-RELEASE-R033.1 An org npm package is scoped, public and provenance-signed.
@@ -307,3 +307,59 @@ commit).
   - Outcome: The audit must name the runner kind and the longest gap.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest tests/test_runner_gap.py::test_a_gap_over_ten_seconds_is_reported -q`.
+- [ ] T182 [US1] PIPE-RELEASE-R037 Check the owner of the package name before the build.
+  - Files: new: `pipelines_hooks/release/package_owner.py`, `.github/workflows/python_pipeline.yml`, `.github/workflows/npm_pipeline.yml`, new: `tests/hooks/test_package_owner.py`.
+  - Outcome: No file must be built for a name of another owner.
+  - Refusal triggers: PACKAGE_NAME_FOREIGN, PACKAGE_OWNER_UNREADABLE.
+  - Accept: `pytest tests/hooks/test_package_owner.py::test_a_name_of_another_owner_ends_the_release -q`.
+- [ ] T183 [US1] PIPE-RELEASE-R038 Prove one release by trusted publishing and one change of the token.
+- [ ] T184 [US1] PIPE-RELEASE-R038.1 Publish the listed packages by trusted publishing.
+  - Files: new: `reference/publishing.yml`, `.github/actions/publish-python-package/action.yml`, `.github/workflows/python_pipeline.yml`, new: `tests/test_publish_identity.py`.
+  - Outcome: A trusted package must be uploaded with no token in the job.
+  - Refusal triggers: PUBLISH_IDENTITY_MISSING.
+  - Accept: `pytest tests/test_publish_identity.py::test_a_trusted_package_gets_no_token -q`.
+- [ ] T185 [US1] PIPE-RELEASE-R038.2 Refuse a workflow that hands the upload token to another step.
+  - Files: new: `pipelines_hooks/release/token_scope.py`, `.github/workflows/python_pipeline.yml`, new: `tests/hooks/test_token_scope.py`.
+  - Outcome: The check must find the token in every step other than the upload.
+  - Refusal triggers: PUBLISH_TOKEN_EXPOSED.
+  - Accept: `pytest tests/hooks/test_token_scope.py::test_the_token_in_a_build_step_fails -q`.
+- [ ] T186 [US1] PIPE-RELEASE-R038.3 Report the age of the upload token and refuse it after 90 days.
+  - Files: new: `pipelines_hooks/release/token_age.py`, new: `reference/publishing.yml`, `.github/workflows/nightly_health.yml`, new: `tests/hooks/test_token_age.py`.
+  - Outcome: A release must not use a token that is older than 90 days.
+  - Refusal triggers: PUBLISH_TOKEN_EXPIRED.
+  - Accept: `pytest tests/hooks/test_token_age.py::test_a_token_after_90_days_is_not_used -q`.
+- [ ] T187 [US1] PIPE-RELEASE-R038.4 Move the upload job into the caller.
+  - Files: `templates/workflows/connector.yml`, `.github/actions/publish-python-package/action.yml`, new: `tests/release/test_index_identity.py`.
+  - Outcome: The test must read the template and the shared workflows and find the right in one job only.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/release/test_index_identity.py::test_the_upload_job_is_in_the_caller_and_alone_has_the_right -q`.
+- [ ] T188 [US1] PIPE-RELEASE-R038.5 Refuse stored tokens of the index.
+  - Files: `pipelines_hooks/release/publish.py`, new: `tests/release/test_index_identity.py`.
+  - Outcome: The test must hold one workflow for each way to pass a token and one correct workflow.
+  - Refusal triggers: INDEX_TOKEN_STORED.
+  - Accept: `pytest tests/release/test_index_identity.py::test_a_stored_token_is_refused_in_each_way_of_writing_it -q`.
+- [ ] T189 [US1] PIPE-RELEASE-R038.6 List the publisher entries.
+  - Files: `pipelines_hooks/release/publish.py`, new: `tests/release/test_index_identity.py`.
+  - Outcome: The test must compute the list for a repository with one package, for one with several and for a renamed workflow file.
+  - Refusal triggers: INDEX_PUBLISHER_MISSING.
+  - Accept: `pytest tests/release/test_index_identity.py::test_the_list_names_each_project_once_with_its_exact_values -q`.
+- [ ] T190 [US1] PIPE-RELEASE-R038.7 Upload handed-over files by digest.
+  - Files: `.github/actions/publish-python-package/action.yml`, new: `tests/release/test_index_identity.py`.
+  - Outcome: The test must change one file, remove one and add one, and see each case refused.
+  - Refusal triggers: ARTIFACT_DIGEST_MISMATCH.
+  - Accept: `pytest tests/release/test_index_identity.py::test_a_changed_file_is_never_uploaded -q`.
+- [ ] T191 [US1] PIPE-RELEASE-R019.9 Add the local wheel proof.
+  - Files: new: `tests/test_local_wheel_proof.py`.
+  - Outcome: The test must give a good wheel and one wheel for each fault to both ways and compare the answers.
+  - Refusal triggers: WHEEL_STRAY_TOP_LEVEL, WHEEL_PACKAGE_MISSING, WHEEL_CONNECTOR_UNDECLARED.
+  - Accept: `pytest tests/test_local_wheel_proof.py::test_the_local_proof_and_the_release_agree -q`.
+- [ ] T192 [US1] PIPE-RELEASE-R035.10 Write the candidate machine.
+  - Files: new: `pipelines_hooks/release/candidate_machine.py`, new: `tests/release/test_candidate_machine.py`.
+  - Outcome: The test must try every pair and stop a tool between its work and its step.
+  - Refusal triggers: CANDIDATE_TRANSITION_REFUSED.
+  - Accept: `pytest tests/release/test_candidate_machine.py::test_every_pair_of_state_and_event_is_legal_or_refused -q`.
+- [ ] T193 [US1] PIPE-RELEASE-R035.11 Ask for each platform.
+  - Files: new: `pipelines_hooks/release/candidate_machine.py`, new: `tests/release/test_candidate_machine.py`.
+  - Outcome: The test must sign off a full proof, one without a platform, one with a failed part and one with other digests.
+  - Refusal triggers: PLATFORM_PROOF_MISSING.
+  - Accept: `pytest tests/release/test_candidate_machine.py::test_a_missing_platform_stops_the_sign_off -q`.

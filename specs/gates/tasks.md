@@ -380,3 +380,73 @@
   - Outcome: The test must name the limit that is missing.
   - Refusal triggers: n/a: the row states no refusal.
   - Accept: `pytest tests/test_constitution.py::test_the_approval_bypass_is_the_one_exception -q`.
+- [ ] T383 [US1] PIPE-GATES-R065.1 Fail a test step whose selection matches no executed test.
+  - Files: `pipelines_hooks/ci_replica/fast_tests.py`, `tests/hooks/test_fast_tests.py`.
+  - Outcome: Each selection of the step must match a test that ran.
+  - Refusal triggers: TEST_SELECTION_EMPTY.
+  - Accept: `pytest tests/hooks/test_fast_tests.py::test_a_filter_without_a_test_fails -q`.
+- [ ] T384 [US1] PIPE-GATES-R139 Fail a CI job when a test was skipped for want of a promised environment.
+  - Files: `pipelines_hooks/ci_replica/fast_tests.py`, new: `tests/hooks/test_required_environments.py`.
+  - Outcome: A promised environment that is missing must turn the job red.
+  - Refusal triggers: TEST_ENVIRONMENT_MISSING.
+  - Accept: `pytest tests/hooks/test_required_environments.py::test_a_skip_for_a_promised_environment_fails -q`.
+- [ ] T385 [US1] PIPE-GATES-R141 Run the type check on the lock.
+  - Files: `.pre-commit-hooks.yaml`, new: `tests/hooks/test_locked_type_check.py`.
+  - Outcome: The test must run the check with the locked packages, with one other version and with one missing package.
+  - Refusal triggers: ENVIRONMENT_NOT_LOCKED.
+  - Accept: `pytest tests/hooks/test_locked_type_check.py::test_another_package_version_fails_the_gate -q`.
+- [ ] T386 [US1] PIPE-GATES-R142 Audit every lock.
+  - Files: `.github/workflows/main_pipeline.yml`, new: `tests/workflows/test_lock_audit.py`.
+  - Outcome: The test must read repositories with one, two and no lock, and one with a lock and without the job.
+  - Refusal triggers: LOCK_NOT_AUDITED.
+  - Accept: `pytest tests/workflows/test_lock_audit.py::test_a_repository_with_two_locks_has_two_audits -q`.
+- [ ] T387 [US1] PIPE-GATES-R143 Write the article on proofs.
+  - Files: `.specify/memory/constitution.md`, `tests/test_constitution.py`.
+  - Outcome: The test must read the article and find each named gate in the list of gates.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_constitution.py::test_the_article_on_proofs_names_its_gates -q`.
+- [ ] T388 [US1] PIPE-GATES-R144 Write the article on evaluations.
+  - Files: `.specify/memory/constitution.md`, `tests/test_constitution.py`.
+  - Outcome: The test must read the article and find its gate in the list of gates.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_constitution.py::test_the_article_on_evaluations_names_its_gate -q`.
+- [ ] T389 [US1] PIPE-GATES-R145 Bind the gate for hidden errors.
+  - Files: `pipelines_hooks/code/swallowed_gate.py`, new: `tests/code/test_swallowed_gate_row.py`.
+  - Outcome: The test must add a silent handler, a bare one and one that records the error.
+  - Refusal triggers: SWALLOWED_ERROR.
+  - Accept: `pytest tests/code/test_swallowed_gate_row.py::test_a_new_silent_handler_is_refused -q`.
+- [ ] T390 [US1] PIPE-GATES-R146 Bind the gate for blocking calls.
+  - Files: `pipelines_hooks/code/event_loop_gate.py`, new: `tests/code/test_event_loop_gate_row.py`.
+  - Outcome: The test must add a blocking call, the same call in a thread and a `time.sleep`.
+  - Refusal triggers: EVENT_LOOP_BLOCKED.
+  - Accept: `pytest tests/code/test_event_loop_gate_row.py::test_a_new_blocking_call_is_refused -q`.
+- [ ] T391 [US1] PIPE-GATES-R147 Join the parts of the eval gate.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The five children must pass together.
+  - Refusal triggers: EVAL_GATE_REGRESSION, EVAL_GATE_UNDECIDED, EVAL_GATE_COVERAGE_INCOMPLETE.
+  - Accept: `pytest tests/test_eval_gate.py::test_a_planted_loss_blocks_the_merge -q`.
+- [ ] T392 [US1] PIPE-GATES-R147.1 Read the settings.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The test must load a good file, one without a floor and one with a floor above one.
+  - Refusal triggers: EVAL_GATE_CONFIG_INVALID.
+  - Accept: `pytest tests/test_eval_gate.py::test_a_wrong_setting_is_refused_before_a_case_runs -q`.
+- [ ] T393 [US1] PIPE-GATES-R147.2 Judge a run.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The test must give a pass, a clear loss, a small difference and a missing area.
+  - Refusal triggers: EVAL_GATE_REGRESSION, EVAL_GATE_UNDECIDED, EVAL_GATE_COVERAGE_INCOMPLETE.
+  - Accept: `pytest tests/test_eval_gate.py::test_each_result_has_one_of_four_answers -q`.
+- [ ] T394 [US1] PIPE-GATES-R147.3 Store green results.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The test must run twice, then change each input once.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_eval_gate.py::test_a_changed_input_runs_the_cases_again -q`.
+- [ ] T395 [US1] PIPE-GATES-R147.4 Test the gate itself.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The test must run the gate over both fixtures and over a good one.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_eval_gate.py::test_the_gate_refuses_its_planted_loss_and_gap -q`.
+- [ ] T396 [US1] PIPE-GATES-R147.5 Name the area of a row.
+  - Files: new: `pipelines_hooks/gates/eval_gate.py`, new: `tests/test_eval_gate.py`.
+  - Outcome: The test must check a row with an area, one without and one of another family.
+  - Refusal triggers: EVAL_AREA_UNTAGGED.
+  - Accept: `pytest tests/test_eval_gate.py::test_a_row_without_its_area_is_refused -q`.
