@@ -19,11 +19,12 @@ pytestmark = pytest.mark.spec("PIPE-GATES-R016.117")
 
 FILLER = "\0"
 BREAKS = "\n\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029"
-#: How a letter is written where the case does not count; two letters have a third form.
+#: How a letter is written where the case does not count; i, k and s have further forms.
 CASES: tuple[Callable[[str], str], ...] = (
     str.lower,
     str.upper,
-    lambda text: text.lower().replace("s", "\u017f").replace("k", "\u212a"),
+    lambda text: text.lower().replace("s", "\u017f").replace("k", "\u212a").replace("i", "\u0131"),
+    lambda text: text.lower().replace("i", "\u0130"),
 )
 REPEATS = (op.MAX_REPEAT, op.MIN_REPEAT)
 
@@ -118,6 +119,7 @@ def test_no_form_of_a_pattern_is_passed_over(pattern: re.Pattern[str], quick_loo
         (patterns.HOME_PATH_RE, r"/srv/people/\w+", patterns.may_hold_home_path),
         (patterns.HOME_PATH_RE, r"/Home/\w+", patterns.may_hold_home_path),
         (patterns.CREDENTIAL_URI_RE, r"\w+:\w+@db", patterns.may_hold_credential_uri),
+        (patterns.HOME_PATH_RE, r"/private/\w+", lambda text: "/private/" in text.casefold()),
         (hosts.BARE_INTERNAL_HOSTNAME_RE, r"\w+\.(?:lan|home)", hosts.may_hold_internal_name),
         (hosts.BARE_INTERNAL_HOSTNAME_RE, r"\w+\.?lan", hosts.may_hold_internal_name),
     ],
