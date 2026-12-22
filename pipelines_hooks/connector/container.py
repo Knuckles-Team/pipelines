@@ -24,7 +24,8 @@ The image installs the published wheel from PyPI with ``--only-binary :all:`` an
 per-package ``--no-binary`` exceptions from ``[tool.pipelines].allow-source-build``
 (plus the retained legacy container field), never copies source, runs as a fixed
 non-root UID, and re-resolves the SDK inside the wheel's supported range on every
-build (``ARG SDK_VERSION`` busts the layer when the SDK ships).
+build. ``ARG SDK_VERSION`` names the SDK of a rebuild: exactly that version is
+installed, and the build ends when the finished image holds another one.
 
 ``compose_host`` in ``[tool.pipelines.container]`` controls only the host-side
 port publication. It defaults to the secure loopback address and accepts an
@@ -42,8 +43,8 @@ from typing import Any
 
 from pipelines_hooks.connector import project
 from pipelines_hooks.connector import targets as image_targets
+from pipelines_hooks.core.distributions import MEDULLA, distribution
 from pipelines_hooks.core.distributions import SDK as SDK_ROLE
-from pipelines_hooks.core.distributions import distribution
 from pipelines_hooks.core.errors import CannotRun
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
@@ -73,6 +74,19 @@ DEFAULT_DEBUG_APT = (
 )
 
 
+#: Options that take the SDK of the rebuild: exactly the named one, or the newest accepted one.
+SDK_REFRESH = f"--upgrade-package {distribution(SDK_ROLE)} ${{SDK_VERSION:+{distribution(SDK_ROLE)}==$SDK_VERSION}}"
+#: Ends the build when the finished image holds another SDK than the tag will name.
+SDK_CHECK = (
+    'RUN python -c "import importlib.metadata as m, sys; '
+    "have = {d.name: d.version for d in m.distributions()}; want = sys.argv[1]; "
+    f"sdk = have.get('{distribution(SDK_ROLE)}', 'none'); "
+    f"print('installed: {distribution(SDK_ROLE)}', sdk, '{distribution(MEDULLA)}', have.get('{distribution(MEDULLA)}', 'none')); "
+    "sys.exit('IMAGE_SDK_MISMATCH: the tag names ' + want + ' and the image has ' + sdk if want not in ('', sdk) else 0)"
+    '" "$SDK_VERSION"'
+)
+
+
 def builder_block(
     dist: str,
     version: str,
@@ -88,7 +102,7 @@ def builder_block(
         "RUN --mount=type=cache,target=/root/.cache/uv \\\n"
         "    for attempt in 1 2 3 4 5 6 7 8 9 10; do \\\n"
         f"        uv pip install --system --break-system-packages --only-binary :all:{exempt} \\\n"
-        f'            --refresh-package {dist} --upgrade-package {distribution(SDK_ROLE)} "{req}" && exit 0; \\\n'
+        f'            --refresh-package {dist} {SDK_REFRESH} "{req}" && exit 0; \\\n'
         '        echo "wheel not installable yet (attempt ${attempt}); retrying in 30s"; \\\n'
         "        sleep 30; \\\n"
         "    done; \\\n"
@@ -210,7 +224,7 @@ def _dockerfile(
         runtimes.append(
             f"# {target}: {label}.\nFROM runtime-base AS {target}\n"
             f"COPY --from=builder-{target} /usr/local /usr/local\n{copies}"
-            f'USER {uid}:{uid}\nCMD ["{entries[target]}"]\n'
+            f'ARG SDK_VERSION=\n{SDK_CHECK}\nUSER {uid}:{uid}\nCMD ["{entries[target]}"]\n'
         )
     if table.get("builder_apt"):
         builders.insert(0, _apt(list(table["builder_apt"])))

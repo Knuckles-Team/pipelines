@@ -71,7 +71,8 @@ def old_docker(root: Path) -> None:
     """Commit the container files as the pre-migration generator wrote them (no SDK pin lines, old header)."""
     (root / "docker").mkdir(exist_ok=True)
     for name, text in container.render(root).items():
-        text = text.replace("ARG SDK_VERSION=\n", "").replace(" --upgrade-package scion-sdk", "")
+        text = text.replace("ARG SDK_VERSION=\n", "").replace(f" {container.SDK_REFRESH}", "")
+        text = text.replace(f"{container.SDK_CHECK}\n", "")
         text = text.replace("# GENERATED at build time", "# GENERATED from the old script")
         (root / "docker" / name).write_text(text, encoding="utf-8")
 

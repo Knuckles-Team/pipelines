@@ -236,6 +236,18 @@ jobs:
           else
             version="$(uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector version --root "$SDK_CONTEXT" read)"
           fi
+          # The wheel decides which SDK it takes; a tag must not name one it refuses.
+          name="$(python3 -c 'import sys,tomllib;print(tomllib.load(open(sys.argv[1],"rb"))["project"]["name"])' "$SDK_CONTEXT/pyproject.toml")"
+          range="$(uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector sdk-range --name "$name" --version "$version" --sdk "$sdk")"
+          if [[ "$range" != accepted ]]; then
+            if [[ "${RELEASE_REPAIR,,}" == true ]]; then
+              echo "::error::SDK_OUTSIDE_RELEASE_RANGE: ${range}; pass an sdk_version it accepts."
+              exit 1
+            fi
+            echo "::notice::${range}. Version ${sdk} reaches this connector with a release of its own; nothing to rebuild."
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           sdk_tag="${version}-sdk-${sdk_distribution}-${sdk}"
           stale=true
           if [[ "${RELEASE_REPAIR,,}" != true ]] && docker buildx imagetools inspect "${IMAGE}:${sdk_tag}" > /dev/null 2>&1; then

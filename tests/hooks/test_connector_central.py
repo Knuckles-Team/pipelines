@@ -6,7 +6,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -14,7 +16,7 @@ import yaml
 
 from pipelines_hooks.cli import GATES, run_gate
 from pipelines_hooks.connector import cli as connector_cli
-from pipelines_hooks.connector import codespell, container, files, generate, version
+from pipelines_hooks.connector import codespell, container, files, generate, sdk_range, version
 from pipelines_hooks.core import jscpd_build
 from pipelines_hooks.core.errors import CannotRun
 from tests.git_fixture_environment import fixture_git_environment
@@ -311,6 +313,55 @@ def test_render_refreshes_the_scion_sdk_distribution(tmp_path: Path) -> None:
     assert "agent-connector-sdk" not in docker
 
 
+@pytest.mark.spec("PIPE-RELEASE-R001.14")
+def test_each_server_stage_checks_the_sdk_it_holds_against_the_named_one(tmp_path: Path) -> None:
+    docker = container.render(_repo(tmp_path))["Dockerfile"]
+    assert "${SDK_VERSION:+scion-sdk==$SDK_VERSION}" in docker
+    stages = [text for text in docker.split("\nFROM ") if text.startswith("runtime-base AS ")]
+    assert stages and all(f"ARG SDK_VERSION=\n{container.SDK_CHECK}\n" in text for text in stages)
+    assert all(text.index(container.SDK_CHECK) < text.index("\nUSER ") for text in stages)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R001.14")
+@pytest.mark.parametrize(("wanted", "status"), [("0.11.3", 0), ("", 0), ("0.18.0", 1)])
+def test_the_image_check_ends_the_build_on_another_sdk(tmp_path: Path, wanted: str, status: int) -> None:
+    for name, held in (("scion-sdk", "0.11.3"), ("medulla", "3.3.5")):
+        info = tmp_path / f"{name.replace('-', '_')}-{held}.dist-info"
+        info.mkdir()
+        (info / "METADATA").write_text(f"Metadata-Version: 2.4\nName: {name}\nVersion: {held}\n", encoding="utf-8")
+    command = container.SDK_CHECK.removeprefix("RUN python").replace('"$SDK_VERSION"', shlex.quote(wanted))
+    environment = {**os.environ, "PYTHONPATH": str(tmp_path)}
+    done = subprocess.run(
+        ["sh", "-c", f"{sys.executable}{command}"], env=environment, capture_output=True, text=True, check=False
+    )
+    assert done.returncode == status, done.stderr
+    assert "installed: scion-sdk 0.11.3 medulla 3.3.5" in done.stdout
+    assert ("IMAGE_SDK_MISMATCH" in done.stderr) is bool(status)
+
+
+@pytest.mark.spec("PIPE-RELEASE-R001.14")
+def test_a_release_names_the_newest_sdk_its_wheel_accepts(monkeypatch, capsys) -> None:
+    requires = [
+        "scion-sdk[mcp]<0.12,>=0.11.0",
+        'scion-sdk[mcp]<0.12,>=0.11.2; extra == "mcp"',
+        'scion-sdk==9.9; extra == "test"',
+        "httpx>=0.28",
+    ]
+    answers = {
+        "demo/2.3.0": {"info": {"requires_dist": requires}},
+        "scion-sdk": {"releases": dict.fromkeys(["0.11.1", "0.11.3", "0.12.0rc1", "0.12.0", "odd!"])},
+    }
+    monkeypatch.setattr(sdk_range, "_index", answers.__getitem__)
+    command = ["sdk-range", "--name", "demo", "--version", "2.3.0", "--sdk"]
+    assert connector_cli.main([*command, "0.11.3"]) == 0
+    assert capsys.readouterr().out == "accepted\n"
+    assert connector_cli.main([*command, "0.18.0"]) == 0
+    assert "(newest: 0.11.3)" in capsys.readouterr().out
+    assert sdk_range.newest_accepted(sdk_range.accepted_range(requires), ["0.18.0"]) == ""
+    with pytest.raises(CannotRun, match="does not require"):
+        sdk_range.accepted_range(["httpx"])
+
+
 @pytest.mark.spec("PIPE-RELEASE-R001.13")
 def test_render_refuses_an_unknown_table_key_and_a_missing_entrypoint(tmp_path: Path) -> None:
     with pytest.raises(CannotRun, match="unknown keys"):
@@ -371,6 +422,9 @@ def test_sdk_rebuild_workflow_skips_a_built_tag_and_rebuilds_through_the_contain
     assert "agent-connector-sdk" not in script and "PAYLOAD_SDK_DISTRIBUTION" not in script
     assert "sdk_distribution" not in inputs
     assert 'sdk_tag="${version}-sdk-${sdk_distribution}-${sdk}"' in script
+    # The range of the wheel is asked before the tag is formed or looked up.
+    assert script.index("pipelines-connector sdk-range") < script.index("sdk_tag=") < script.index("imagetools")
+    assert "SDK_OUTSIDE_RELEASE_RANGE" in script
     assert 'RELEASE_REPAIR,,}" != true' in script
     assert rebuild["needs"] == "resolve" and rebuild["if"] == "needs.resolve.outputs.stale == 'true'"
     assert rebuild["uses"].endswith("/container_pipeline.yml@main")
