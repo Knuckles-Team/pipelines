@@ -2,7 +2,7 @@
 
 This constitution states the principles that every repository of the ecosystem follows. Each principle traces to a gate, a standard or a test that enforces it today. A `plan.md` Constitution Check answers the "Plan check" question of each article.
 
-**Version**: 1.15.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-17
+**Version**: 1.16.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22
 
 ## Core Principles
 
@@ -206,6 +206,8 @@ Standards and tests:
 A connector reaches its external system only through the SDK. It depends on the SDK alone. It serves one tool per API operation and serves skills, prompts and resources the fastmcp way. Callers reach a connector through arbora.
 
 Every transport of a connector or server, such as stdio and HTTP, uses one wiring path. The same actor, entitlement and policy path serves each transport. The transport only supplies the credential. Running without authentication on a local loopback or stdio deployment is a supported mode. A destructive operation stays protected in that mode. When the client cannot prompt, the operation must require explicit confirmation through a documented parameter. A server never skips that check. A server never fails the connection in place of refusing the call.
+
+One exception to the confirmation exists: the approval bypass of a person. A person may switch it on for themselves only. A command at the host is the only switch, and the default is off. Anyone can read at any time for whom it is on. While it is on, a request of that person counts as approved, for every kind of action. Each use is recorded before its effect. The bypass gives no new right, and a request of a third party still needs its approval.
 
 *Rationale*: One transport, auth and TLS implementation serves every connector. Condensed action tools hide operations from callers and from the audit. A second wiring path per transport lets policy differ between transports.
 
@@ -945,4 +947,4 @@ Every contributor and agent works in isolation:
 - **Inheritance.** Each repository keeps `.specify/memory/constitution.md`, which states the organization version it inherits and links this file.
 - **Compliance.** A plan that cannot answer yes to a Plan check records the deviation. It records it in the section "Risks, alternatives, and decisions" with an owner.
 
-**Version**: 1.15.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-17
+**Version**: 1.16.0 | **Ratified**: 2026-10-31 | **Last amended**: 2026-12-22

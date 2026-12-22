@@ -302,3 +302,8 @@ commit).
   - Security: reads the released engine through the served door with the job's own token; no token, host or private name reaches the output.
   - Out of scope: publishing to a package index.
   - Accept: `uv run pytest tests/test_release_scope_served.py`.
+- [ ] T179 [US1] PIPE-RELEASE-R007.22 Measure and close the gap between two jobs.
+  - Files: new: `scripts/audit_runner_gap.py`, new: `tests/test_runner_gap.py`.
+  - Outcome: The audit must name the runner kind and the longest gap.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_runner_gap.py::test_a_gap_over_ten_seconds_is_reported -q`.

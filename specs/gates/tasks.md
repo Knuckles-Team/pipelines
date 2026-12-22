@@ -374,3 +374,8 @@
 - [x] T373 [US1] PIPE-GATES-R137.3 Wait for the projection of the imported pack and report its failure.
 - [x] T374 [US1] PIPE-GATES-R133.10 Pass the effects check without a server start when only documentation changed.
 - [x] T375 [US1] PIPE-GATES-R138 Refuse an install command that names a package this repository does not publish.
+- [ ] T382 [US1] PIPE-GATES-R140 Test the exception for the approval bypass.
+  - Files: `tests/test_constitution.py`.
+  - Outcome: The test must name the limit that is missing.
+  - Refusal triggers: n/a: the row states no refusal.
+  - Accept: `pytest tests/test_constitution.py::test_the_approval_bypass_is_the_one_exception -q`.
