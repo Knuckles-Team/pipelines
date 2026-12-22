@@ -159,11 +159,18 @@ def test_an_imported_pack_that_cannot_be_projected_is_a_violation(connector, cap
 
 
 # spec: PIPE-GATES-R137.3
-@pytest.mark.parametrize("state", [None, {"projection": "pending"}, {"projection": "none"}])
+@pytest.mark.parametrize("state", [None, {}, {"projection": "pending"}])
 def test_a_projection_without_a_final_state_gives_no_verdict(connector, state) -> None:
     root = connector(capture={"entries": 12}, answer=IMPORTED | {"projection": state})
     with pytest.raises(CannotRun, match="no final state of the projection"):
         run(root)
+
+
+# spec: PIPE-GATES-R137.3
+def test_a_pack_with_nothing_to_project_is_accepted(connector, capsys) -> None:
+    root = connector(capture={"entries": 7}, answer=IMPORTED | {"projection": {"projection": "none"}})
+    assert run(root) == 0
+    assert "7 entries accepted" in capsys.readouterr().out
 
 
 # spec: PIPE-GATES-R137
