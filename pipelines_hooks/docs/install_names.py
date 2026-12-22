@@ -10,7 +10,8 @@ repository, and the package must be published under our account:
 * ``COMMAND_IS_NOT_A_PACKAGE``: the name is a command or the repository, not a package of it;
 * ``PACKAGE_NOT_OURS``: the package index serves the name for another owner;
 * ``PACKAGE_NOT_PUBLISHED``: the index does not know the name. The change that sets a new version of
-  an unpublished package may name it, because its merge publishes the package.
+  an unpublished package may name it, because its merge publishes the package. The first push of a
+  new repository is such a change.
 
 A direct reference to the repository (``git+https://...``) and every package of another project
 pass. The owner on PyPI is the owner of the shared connector SDK; on npm the package must link to
@@ -278,9 +279,13 @@ def _ours(index: str, document: dict[str, Any], own: Own, ask: Callable[[str, st
 
 
 def _first_release(root: Path, index: str, name: str, files: Iterable[str]) -> bool:
-    """Whether this change sets the version of the package that declares ``name``."""
+    """Whether this change sets the version of the package that declares ``name``.
+
+    In a repository without a remote branch nothing is published, so its first push sets every version.
+    A checkout that has a remote branch but not the base does not show the change, and the answer is no.
+    """
     base = upstream_base(root, None)
-    if base is None:
+    if base is None and git_text(root, ("for-each-ref", "--count=1", "refs/remotes")).strip():
         return False
     manifest = "pyproject.toml" if index == PYPI else "package.json"
 
@@ -294,6 +299,8 @@ def _first_release(root: Path, index: str, name: str, files: Iterable[str]) -> b
         now, version = declared((root / path).read_text(encoding="utf-8"))
         if now != normalized(name) or version is None:
             continue
+        if base is None:
+            return True
         old = run_git(root, ("show", f"{base}:{path}"))
         return old.returncode != 0 or declared(old.stdout)[1] != version
     return False

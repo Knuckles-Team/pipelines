@@ -105,6 +105,17 @@ def test_an_unpublished_package_is_refused_until_its_release(tmp_path: Path) -> 
 
 
 # spec: PIPE-GATES-R138
+def test_a_repository_before_its_first_push_may_name_its_package(tmp_path: Path) -> None:
+    root = repository(tmp_path, {"README.md": "pip install feeds-agent\n"})
+    refused = [("README.md", 1, gate.PACKAGE_NOT_PUBLISHED, "feeds-agent")]
+    git(root, "update-ref", "-d", "refs/remotes/origin/main")
+    assert codes(root, {"feeds-agent": None}) == []
+    assert codes(root, {"feeds-agent": FOREIGN}) == [("README.md", 1, gate.PACKAGE_NOT_OURS, "feeds-agent")]
+    git(root, "update-ref", "refs/remotes/pull/7/merge", "HEAD")
+    assert codes(root, {"feeds-agent": None}) == refused, "a checkout without the base does not show the change"
+
+
+# spec: PIPE-GATES-R138
 def test_an_npm_package_must_link_to_the_repository(tmp_path: Path) -> None:
     package = json.dumps({"name": "@us/feeds", "version": "1.0.0", "bin": {"feeds-embed": "cli.js"}})
     root = repository(tmp_path, {"package.json": package, "README.md": "npx feeds-embed\nnpx @us/feeds\n"})
