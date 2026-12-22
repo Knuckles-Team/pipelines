@@ -46,7 +46,7 @@ def _left(ctx: Ctx) -> list[str]:
 
 @pytest.fixture(autouse=True)
 def _needs_codespell(codespell_tool: None) -> None:
-    """The rule drives the central codespell member; the locked environment carries it (PIPE-GATES-R133)."""
+    """The rule drives the central codespell member; the locked environment carries it (PIPE-GATES-R136)."""
 
 
 @pytest.mark.spec("PIPE-GATES-R016.110")

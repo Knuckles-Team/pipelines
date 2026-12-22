@@ -2,7 +2,7 @@
 # The headless Chromium the browser-driven suite tests open pages with: the
 # playwright-managed browsers the suite's probe searches first, then a system
 # Chrome/Chromium. When no browser is present, install the pinned headless
-# shell (PIPE-GATES-R133); the suite's headless_chromium fixture fails naming
+# shell (PIPE-GATES-R136); the suite's headless_chromium fixture fails naming
 # this step when the browser is still missing afterwards.
 #
 # Usage: scripts/ensure_browser.sh   (idempotent; a no-op when a browser is present)

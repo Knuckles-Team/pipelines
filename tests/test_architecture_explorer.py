@@ -702,7 +702,7 @@ def test_search_index_covers_every_row_and_maps_it_to_a_node(monkeypatch, tmp_pa
         assert index["nodes"][node_idx][0] == holders[rid]
         assert index["repos"][repo_idx] and index["fams"][fam_idx] and index["st"][status_idx]
     assert len(index["nodes"]) == payload["meta"]["nodes"]
-    # a declared part carries no filler description (PIPE-PAGES-R106); every node has a label
+    # a declared part carries no filler description (PIPE-PAGES-R126); every node has a label
     assert all(n[1] for n in index["nodes"])
 
 
@@ -801,7 +801,7 @@ def _assert_browser_document(output: str) -> None:
 
 
 def _chrome() -> str | None:
-    """The headless Chromium binary, or None: the suite's one search order (PIPE-GATES-R133)."""
+    """The headless Chromium binary, or None: the suite's one search order (PIPE-GATES-R136)."""
     from tests import dependency_setup
 
     return dependency_setup.find_chromium()

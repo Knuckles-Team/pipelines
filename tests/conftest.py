@@ -142,7 +142,7 @@ def sdk_checkout(tmp_path: Path) -> Path:
 
     The central connector's i6 rule compares a connector's local helper against the
     SDK's; the stand-in carries the structurally identical helper, so the comparison
-    runs for real without an operator-owned sibling checkout (PIPE-GATES-R133).
+    runs for real without an operator-owned sibling checkout (PIPE-GATES-R136).
     """
     return dependency_setup.build_sdk_checkout(tmp_path)
 
@@ -153,6 +153,6 @@ def workspace_manifest(tmp_path: Path) -> Path:
 
     The ontology IRI tests that judge every workspace repository name are
     self-contained with this stand-in instead of a manifest next to the checkout
-    (PIPE-GATES-R133).
+    (PIPE-GATES-R136).
     """
     return dependency_setup.build_workspace_manifest(tmp_path)

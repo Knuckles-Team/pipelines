@@ -18,7 +18,7 @@ PREFIX = "SCION-CONNECTOR-CONTROL"
 DRIVER = Path(__file__).parent / "canopy_drive.cjs"
 NEEDS_LAYOUT = pytest.mark.usefixtures("layout_engine")
 #: The browser-driven tests: the layout engine builds the page, a headless Chromium opens it.
-#: A missing dependency fails with its setup command, never skips (PIPE-GATES-R133).
+#: A missing dependency fails with its setup command, never skips (PIPE-GATES-R136).
 NEEDS_BROWSER = pytest.mark.usefixtures("layout_engine", "headless_chromium")
 
 CONN = "connector-identity"

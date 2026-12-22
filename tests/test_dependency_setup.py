@@ -1,4 +1,4 @@
-"""PIPE-GATES-R133: every dependency fixture fails naming its setup command when the dependency is missing.
+"""PIPE-GATES-R136: every dependency fixture fails naming its setup command when the dependency is missing.
 
 Each test monkeypatches the one probe its fixture reads, calls the fixture body and
 observes the failure: the message names the setup command, and the test never skips.
@@ -14,7 +14,7 @@ from pipelines_hooks.core.errors import SCANNERS_REMEDY, Unavailable
 from tests import conftest, dependency_setup
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_node_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 
@@ -25,7 +25,7 @@ def test_a_missing_node_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPa
     assert dependency_setup.NODE_SETUP in str(refusal.value)
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_browser_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 
@@ -36,7 +36,7 @@ def test_a_missing_browser_fails_naming_the_setup_step(monkeypatch: pytest.Monke
     assert dependency_setup.BROWSER_SETUP in str(refusal.value)
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_codespell_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 
@@ -47,7 +47,7 @@ def test_a_missing_codespell_fails_naming_the_setup_step(monkeypatch: pytest.Mon
     assert dependency_setup.CODESPELL_SETUP in str(refusal.value)
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_ruff_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 
@@ -58,7 +58,7 @@ def test_a_missing_ruff_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPa
     assert dependency_setup.RUFF_SETUP in str(refusal.value)
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_uv_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 
@@ -69,7 +69,7 @@ def test_a_missing_uv_fails_naming_the_setup_step(monkeypatch: pytest.MonkeyPatc
     assert dependency_setup.UV_SETUP in str(refusal.value)
 
 
-@pytest.mark.spec("PIPE-GATES-R133")
+@pytest.mark.spec("PIPE-GATES-R136")
 def test_a_missing_scanner_fails_naming_the_install_step(monkeypatch: pytest.MonkeyPatch) -> None:
     from _pytest.outcomes import Failed
 

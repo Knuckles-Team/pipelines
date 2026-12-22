@@ -349,7 +349,7 @@
 - [ ] T355 [US1] PIPE-GATES-R130 Gate results are recorded per repository and published as a weekly aggregate.: build it, bind the tests named on the row and run them.
 - [ ] T356 [US1] PIPE-GATES-R131 A test that changes outcome on rerun is recorded as a flake event.: build it, bind the tests named on the row and run them.
 - [ ] T357 [US1] PIPE-GATES-R132 The landing log reads file names without rename detection: build it, bind the tests named on the row and run them.
-- [ ] T358 [US1] PIPE-GATES-R133 The suite never skips a missing dependency: build it, bind the tests named on the row and run them.
+- [ ] T358 [US1] PIPE-GATES-R136 The suite never skips a missing dependency: build it, bind the tests named on the row and run them.
 - [ ] T358 [US1] PIPE-GATES-R133.1 The gate builds the connector server offline, judges every served tool's effect against its Api declaration and reports each violation with its code.
 - [ ] T359 [US1] PIPE-GATES-R133.2 The gate refuses an open output schema on a credential-worded read and on every secrets-connector read.
 - [ ] T360 [US1] PIPE-GATES-R133.3 The gate refuses a hollow read model with HOLLOW_READ_MODEL and names both fixes.

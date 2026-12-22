@@ -1,4 +1,4 @@
-"""Canopy declutter: the dependency lens, no filler text, the row chain and the phone outline (PIPE-PAGES-R105 to R110)."""
+"""Canopy declutter: the dependency lens, no filler text, the row chain and the phone outline (PIPE-PAGES-R108, R110 and R125 to R127)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def _run(monkeypatch, tmp_path: Path, script: str, **kw) -> dict:
 
 
 @NEEDS_BROWSER
-@pytest.mark.spec("PIPE-PAGES-R105")
+@pytest.mark.spec("PIPE-PAGES-R125")
 def test_the_dependency_view_draws_selected_connections_only_until_asked(monkeypatch, tmp_path: Path) -> None:
     site = build_site(monkeypatch, tmp_path)
     target = node_of(site, f"{PREFIX}-R030")
@@ -43,7 +43,7 @@ def test_the_dependency_view_draws_selected_connections_only_until_asked(monkeyp
 
 
 @NEEDS_BROWSER
-@pytest.mark.spec("PIPE-PAGES-R106")
+@pytest.mark.spec("PIPE-PAGES-R126")
 def test_a_declared_part_carries_no_filler_text_and_the_build_counts_the_gap(monkeypatch, tmp_path: Path) -> None:
     site = build_site(monkeypatch, tmp_path)
     data = payload(site)
@@ -71,7 +71,7 @@ def test_a_declared_part_carries_no_filler_text_and_the_build_counts_the_gap(mon
 
 
 @NEEDS_BROWSER
-@pytest.mark.spec("PIPE-PAGES-R107")
+@pytest.mark.spec("PIPE-PAGES-R127")
 def test_the_row_drawer_opens_with_the_five_line_chain(monkeypatch, tmp_path: Path) -> None:
     script = f"""
       __arch.openDrawer({json.dumps(PREFIX + "-R030")}); await wait(1500);

@@ -1,4 +1,4 @@
-"""The probes and setup commands behind the suite's dependency fixtures (PIPE-GATES-R133).
+"""The probes and setup commands behind the suite's dependency fixtures (PIPE-GATES-R136).
 
 Every external dependency a test needs outside the locked Python environment is probed
 here: a missing dependency fails the test naming its setup command, never skips. The
@@ -147,7 +147,7 @@ def require_scanners(*tools: str) -> None:
 #: SDK helper the central connector's i6 rule compares against: same arguments,
 #: same body, so the normalization in ``ingest._norm_helper`` is equal and the
 #: rule's "equal helper becomes its import" path runs for real.
-SDK_MAPPING = '''"""Stand-in mapping module of the sibling SDK checkout (PIPE-GATES-R133)."""
+SDK_MAPPING = '''"""Stand-in mapping module of the sibling SDK checkout (PIPE-GATES-R136)."""
 
 from typing import Any
 
@@ -166,7 +166,7 @@ def build_sdk_checkout(tmp_path: Path) -> Path:
     """A stand-in sibling SDK checkout under ``tmp_path``.
 
     The real checkout is an operator-owned sibling of this repository; a test that
-    compares against it is self-contained with this stand-in instead (PIPE-GATES-R133).
+    compares against it is self-contained with this stand-in instead (PIPE-GATES-R136).
     """
     root = tmp_path / "agent-connector-sdk"
     mapping = root / "scion_sdk" / "ingest" / "mapping.py"
@@ -188,7 +188,7 @@ def build_workspace_manifest(tmp_path: Path) -> Path:
 
     The fleet workspace manifest sits next to a checkout and cannot exist everywhere;
     the IRI tests that need one are self-contained with this stand-in instead
-    (PIPE-GATES-R133).
+    (PIPE-GATES-R136).
     """
     manifest = tmp_path / "workspace.yml"
     manifest.write_text(WORKSPACE_MANIFEST, encoding="utf-8")

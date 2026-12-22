@@ -16,7 +16,7 @@ fi
 
 uv sync --frozen
 
-# The suite's node dependencies and a headless Chromium (PIPE-GATES-R133): the
+# The suite's node dependencies and a headless Chromium (PIPE-GATES-R136): the
 # explorer's JavaScript tests and the browser-driven tests need both, and they
 # fail naming their setup step when missing. Hosted runners provide a system
 # browser; a runner without one fails here, naming the step.

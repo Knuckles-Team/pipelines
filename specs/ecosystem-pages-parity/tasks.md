@@ -366,9 +366,9 @@
 - [ ] T539 [US1] PIPE-PAGES-R117 Canopy publishes the constitution article by article, with inheritance drift.: build it, bind the tests named on the row and run them.
 - [ ] T540 [US1] PIPE-PAGES-R118 One metrics document names the source of every number and never invents one.: build it, bind the tests named on the row and run them.
 - [ ] T541 [US1] PIPE-PAGES-R119 Lead time from spec to verified is computed from history.: build it, bind the tests named on the row and run them.
-- [ ] T542 [US1] PIPE-PAGES-R105 The dependency view draws edges for the selection only.: build it, bind the tests named on the row and run them.
-- [ ] T543 [US1] PIPE-PAGES-R106 A part shows its authored description or none, and the page counts how many have text.: build it, bind the tests named on the row and run them.
-- [ ] T544 [US1] PIPE-PAGES-R107 A selected row shows its chain from requirement to proven status.: build it, bind the tests named on the row and run them.
+- [ ] T542 [US1] PIPE-PAGES-R125 The dependency view draws edges for the selection only.: build it, bind the tests named on the row and run them.
+- [ ] T543 [US1] PIPE-PAGES-R126 A part shows its authored description or none, and the page counts how many have text.: build it, bind the tests named on the row and run them.
+- [ ] T544 [US1] PIPE-PAGES-R127 A selected row shows its chain from requirement to proven status.: build it, bind the tests named on the row and run them.
 - [ ] T545 [US1] PIPE-PAGES-R108 Canopy names its levels and plays authored flows.: build it, bind the tests named on the row and run them.
 - [ ] T546 [US1] PIPE-PAGES-R109 Canopy can replay how the specification grew.: build it, bind the tests named on the row and run them.
 - [ ] T547 [US1] PIPE-PAGES-R110 Canopy opens on an outline on a phone and stays short.: build it, bind the tests named on the row and run them.
