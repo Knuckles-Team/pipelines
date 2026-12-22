@@ -868,7 +868,7 @@ Gates:
 Standards and tests:
 
 - [Release process](https://github.com/Knuckles-Team/pipelines/blob/main/reference/release-process.md).
-- `PIPE-RELEASE-R029.7` of the ordered-digest-release spec (`specs/ordered-digest-release/requirements.md`).
+- The release publication row of the ordered-digest-release spec (`specs/ordered-digest-release/requirements.md`).
 
 **Plan check:** Does the release build on our own hosts, seal fingerprints, smoke the exact bytes, take the owner's sign-off, and publish only the files of the signed-off set?
 

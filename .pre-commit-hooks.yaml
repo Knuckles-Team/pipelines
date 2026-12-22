@@ -674,6 +674,13 @@
   pass_filenames: false
   always_run: true
   stages: [manual]
+- id: release-publish
+  name: Release publish - record a smoke, sign off and publish one candidate set
+  entry: pipelines-hook release-publish
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
 - id: reproducible-build
   name: Release build - two builds of one source tree give byte-identical files
   entry: pipelines-hook reproducible-build

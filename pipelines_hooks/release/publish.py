@@ -5,8 +5,8 @@
     pipelines-hook release-publish run      --set DIR --evidence evidence.json [--execute]
 
 The candidate set is one directory. ``SHA256SUMS`` lists every other file in it, and the SHA-256 of ``SHA256SUMS``
-is the digest of the set. ``candidate.json`` names the commit and the version, and optionally the server image and
-the GitHub release that belong to it. The evidence names the digest of the set, the smoke result and the sign-off.
+is the digest of the set. ``candidate.json`` names the commit and the version, and optionally the server image, the
+GitHub release and the start proofs of the native build jobs. The evidence names the digest of the set, the smoke result and the sign-off.
 
 ``run`` contacts nothing until the evidence vouches for this exact set. It then reads the state of every part and
 prints each step as "already done" or "would do". With ``--execute`` it does the open steps in one fixed order: the
@@ -34,7 +34,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -44,9 +44,14 @@ from packaging.utils import InvalidSdistFilename, InvalidWheelFilename, parse_sd
 from pipelines_hooks.core.errors import CannotRun
 
 SUMS, CANDIDATE, SCHEMA = "SHA256SUMS", "candidate.json", "release-evidence/1"
+START_STEPS = ["start", "write", "kill", "start", "read"]
 HEX, DIGEST, COMMIT = r"[0-9a-f]{64}", re.compile(r"sha256:[0-9a-f]{64}"), re.compile(r"[0-9a-f]{40}")
 UPLOADER = Path(__file__).with_name("twine-requirements.txt")
 INDEX_TYPES = "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"
+
+
+#: The files that hold no program. A file of another kind refuses the set, so nothing slips past the start proof.
+KINDS = {".tar.gz": "source archive", ".json": "metadata"}
 
 
 class Refused(Exception):
@@ -83,6 +88,7 @@ class CandidateSet:
     latest: bool
     images: Mapping[str, Any] | None
     github: Mapping[str, str] | None
+    starts: Mapping[str, str]
 
     def packages(self) -> list[str]:
         """The files for the index: wheels first, so that an installer never meets the source archive alone."""
@@ -95,6 +101,11 @@ class CandidateSet:
         if self.images:
             found |= {"image index": self.images["index"], **self.images["platforms"]}
         return found
+
+    def programs(self) -> list[str]:
+        """What has to start before it is published: every wheel and every platform of the image."""
+        wheels = [name for name in self.packages() if name.endswith(".whl")]
+        return wheels + sorted(self.images["platforms"] if self.images else [])
 
 
 def _sha256(content: bytes) -> str:
@@ -149,7 +160,9 @@ def load_set(directory: Path) -> CandidateSet:
         _require(_sha256(path.read_bytes()) == listed[name], code, f"{name} differs from {SUMS}")
 
     data = _json_object(directory / CANDIDATE, code)
-    _require(_keys(data, {"commit", "version", "latest"}, {"images", "github_release"}), code, f"{CANDIDATE}: keys")
+    _require(
+        _keys(data, {"commit", "version", "latest"}, {"images", "github_release", "starts"}), code, f"{CANDIDATE}: keys"
+    )
     _require(COMMIT.fullmatch(str(data["commit"])) and _text(data["version"]), code, f"{CANDIDATE}: commit or version")
     _require(isinstance(data["latest"], bool), code, f"{CANDIDATE}: latest")
     images, github = data.get("images"), data.get("github_release")
@@ -168,12 +181,36 @@ def load_set(directory: Path) -> CandidateSet:
         _require(re.fullmatch(r"[\w.-]+/[\w.-]+", str(github["repository"])), code, f"{CANDIDATE}: repository")
         _require(_text(github["tag"]), code, f"{CANDIDATE}: release tag")
     found = CandidateSet(
-        directory, _sha256(sums), listed, data["commit"], data["version"], data["latest"], images, github
+        directory, _sha256(sums), listed, data["commit"], data["version"], data["latest"], images, github, {}
     )
     _require(found.packages() or images, code, "the set holds no package and no image")
     for name in found.packages():
         _project(name)
+    for name in listed:
+        _kind(name)
+    return replace(found, starts=_starts(data.get("starts", []), found))
+
+
+def _starts(proofs: object, candidate: CandidateSet) -> dict[str, str]:
+    """Program name to the job that started it; a proof counts only for the exact digest in the set."""
+    code = "CANDIDATE_SET_INVALID"
+    _require(isinstance(proofs, list), code, f"{CANDIDATE}: starts")
+    assert isinstance(proofs, list)
+    known, found = candidate.digests(), {}
+    for item in proofs:
+        _require(_keys(item, {"name", "digest", "by", "steps"}) and _text(item["by"]), code, "a start proof is invalid")
+        _require(item["steps"] == START_STEPS, code, f"the start proof of {item['name']} lacks a step")
+        _require(known.get(item["name"]) == item["digest"], code, f"a start proof names other bytes: {item['name']}")
+        found[item["name"]] = item["by"]
     return found
+
+
+def _kind(filename: str) -> str:
+    """What a file is; a kind that is not known refuses the set."""
+    known = next((kind for suffix, kind in {**KINDS, ".whl": "wheel"}.items() if filename.endswith(suffix)), None)
+    if known is None:
+        raise Refused("CANDIDATE_SET_INVALID", f"{filename} is of no known kind: {', '.join(['.whl', *KINDS])}")
+    return known
 
 
 def _project(filename: str) -> tuple[str, str]:
@@ -232,11 +269,17 @@ def check_evidence(evidence: Mapping[str, Any], candidate: CandidateSet, *, sign
         raise Refused("SIGN_OFF_STALE", "the evidence changed after the sign-off")
 
 
-def untested(evidence: Mapping[str, Any], candidate: CandidateSet) -> list[str]:
-    """What will be published although no smoke ran it."""
-    tested = {item["name"] for item in evidence["smoke"]["tested"]}
-    names = candidate.packages() + list(candidate.images["platforms"] if candidate.images else [])
-    return [name for name in names if name not in tested]
+def proofs(evidence: Mapping[str, Any], candidate: CandidateSet) -> dict[str, str]:
+    """How each file and image was proven; a program that nothing started refuses the set."""
+    smoked = {item["name"] for item in evidence["smoke"]["tested"]}
+    found = {name: f"{_kind(name)}, no program" for name in candidate.files if not name.endswith(".whl")}
+    for name in candidate.programs():
+        by = ["the smoke"] if name in smoked else []
+        by += [candidate.starts[name]] if name in candidate.starts else []
+        if not by:
+            raise Refused("NOT_STARTED", f"neither the smoke nor a native build job started {name}")
+        found[name] = "started by " + " and by ".join(by)
+    return found
 
 
 def _write(path: Path, value: object) -> None:
@@ -494,10 +537,11 @@ def required_settings(candidate: CandidateSet, *, execute: bool) -> list[str]:
 def publish(candidate: CandidateSet, evidence: Mapping[str, Any], endpoints: Endpoints, *, execute: bool) -> None:
     """Check the evidence, read the state of every part, then do the open steps in order."""
     check_evidence(evidence, candidate)
+    proven = proofs(evidence, candidate)
     if missing := required_settings(candidate, execute=execute):
         raise CannotRun(f"release-publish: not set in the environment: {', '.join(missing)}")
-    for name in untested(evidence, candidate):
-        print(f"release-publish: not tested by the smoke: {name}")
+    for name, proof in proven.items():
+        print(f"release-publish: {name}: {proof}")
     # Every part is read before the first change, so a wrong digest anywhere leaves everything as it was.
     steps = Index(candidate, endpoints).steps() if candidate.packages() else []
     steps += Registry(candidate).steps() if candidate.images else []
@@ -539,8 +583,8 @@ def main(argv: list[str]) -> int:
         evidence = _json_object(args.evidence, "EVIDENCE_INVALID")
         if args.command == "sign-off":
             check_evidence(evidence, candidate, signed=False)
-            for name in untested(evidence, candidate):
-                print(f"release-publish: not tested by the smoke: {name}")
+            for name, proof in proofs(evidence, candidate).items():
+                print(f"release-publish: {name}: {proof}")
             _write(
                 args.evidence, evidence | {"sign_off": {"by": args.by, "at": _now(), "approves": approval(evidence)}}
             )

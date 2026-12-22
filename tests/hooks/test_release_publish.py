@@ -161,6 +161,7 @@ def candidate(tmp_path: Path, outside: Outside) -> Path:
     images = {"image": f"{host}/team/demo", "tag": "candidate-1.2.3", "index": sha(IMAGE_INDEX), "platforms": PLATFORMS}
     data = {"commit": COMMIT, "version": "1.2.3", "latest": True, "images": images}
     data["github_release"] = {"repository": "team/demo", "tag": "v1.2.3"}
+    data["starts"] = [{"name": "linux/arm64", "digest": ARM, "by": "native job", "steps": publish.START_STEPS}]
     (folder / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
     seal(folder)
     return folder
@@ -197,7 +198,8 @@ def test_the_default_changes_nothing_and_execute_publishes_in_order(
     assert run(candidate, evidence) == 0
     out = capsys.readouterr().out
     assert out.count("would do") == 5 and "already done" not in out and not outside.changes()
-    assert f"not tested by the smoke: {SDIST}" in out and "not tested by the smoke: linux/arm64" in out
+    assert f"{SDIST}: source archive, no program" in out and f"{WHEEL}: started by the smoke" in out
+    assert "linux/arm64: started by native job" in out
 
     assert run(candidate, evidence, "--execute") == 0
     manifests = "/v2/team/demo/manifests/"
@@ -257,7 +259,7 @@ def test_nothing_is_contacted_before_the_evidence_vouches_for_the_set(
     assert run(candidate, evidence) == 1 and not outside.requests
 
 
-@pytest.mark.parametrize("change", ["byte", "extra", "missing", "folder", "link", "sums", "candidate"])
+@pytest.mark.parametrize("change", ["byte", "extra", "missing", "folder", "link", "sums", "candidate", "kind"])
 def test_a_directory_that_differs_from_its_sums_is_no_candidate_set(
     change: str, candidate: Path, evidence: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -271,6 +273,9 @@ def test_a_directory_that_differs_from_its_sums_is_no_candidate_set(
         (candidate / "more").mkdir()
     elif change == "link":
         (candidate / "more").symlink_to(candidate / WHEEL)
+    elif change == "kind":
+        (candidate / "server.exe").write_bytes(b"a program that no proof names")
+        seal(candidate)
     elif change == "sums":
         (candidate / "SHA256SUMS").write_text("no digest\n", encoding="utf-8")
     else:
@@ -306,12 +311,43 @@ def test_the_platform_images_must_be_those_of_the_set(
 ) -> None:
     data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
     data["images"]["platforms"]["linux/arm64"] = sha(b"other")
+    data["starts"][0]["digest"] = sha(b"other")
     (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
     seal(candidate)
     _, out = record(candidate, tmp_path)
     publish.main(["sign-off", "--set", str(candidate), "--evidence", str(out), "--by", "owner"])
     assert run(candidate, out, "--execute") == 1
     assert "IMAGE_DIGEST_DIFFERS" in capsys.readouterr().out and not outside.changes()
+
+
+def change_starts(candidate: Path, change: Callable[[list], list]) -> None:
+    data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
+    data["starts"] = change(data["starts"])
+    (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
+    seal(candidate)
+
+
+def test_a_program_that_nothing_started_is_neither_signed_off_nor_published(
+    candidate: Path, tmp_path: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
+) -> None:
+    change_starts(candidate, lambda _starts: [])
+    _, out = record(candidate, tmp_path)
+    assert publish.main(["sign-off", "--set", str(candidate), "--evidence", str(out), "--by", "owner"]) == 1
+    assert "NOT_STARTED: neither the smoke nor a native build job started linux/arm64" in capsys.readouterr().out
+    evidence = json.loads(out.read_text(encoding="utf-8"))
+    evidence["sign_off"] = {"by": "owner", "at": "now", "approves": publish.approval(evidence)}
+    out.write_text(json.dumps(evidence), encoding="utf-8")
+    assert run(candidate, out, "--execute") == 1
+    assert "NOT_STARTED" in capsys.readouterr().out and not outside.requests
+
+
+@pytest.mark.parametrize("change", [{"digest": AMD}, {"steps": ["start", "write", "start", "read"]}, {"by": ""}])
+def test_a_start_proof_counts_only_for_its_digest_and_with_every_step(
+    change: dict, candidate: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    change_starts(candidate, lambda starts: [starts[0] | change])
+    assert record(candidate, tmp_path)[0] == 1
+    assert "CANDIDATE_SET_INVALID" in capsys.readouterr().out
 
 
 def test_an_upload_counts_only_when_the_index_serves_it(

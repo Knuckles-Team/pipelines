@@ -6,12 +6,15 @@ This is the one statement of how an ecosystem release is built, tested, signed o
 ## The rule in six lines
 
 1. **Build on our own hosts.** Hosted runners are build-only, and only for the platforms our own hosts cannot
-   build: macOS, Windows (for now) and aarch64. A hosted runner never tests, signs off or publishes.
+   build: macOS, Windows (for now) and aarch64. A hosted runner proves only that what it built starts; it never
+   signs off or publishes.
 2. **The candidate is sealed with fingerprints.** The candidate set lists every file with its sha256 and its exact
    platform tag (a wheel's last tag field, or `sdist`). A tag that differs in any character is a different platform.
 3. **A prerelease smoke runs on those exact bytes.** The smoke installs the sealed files into a Kubernetes cluster
    and runs the checks. The one evidence file names the digest of the candidate set and every file the smoke ran.
-4. **The owner signs off the evidence.** The signer sees which files no smoke ran. New evidence makes an old
+   A wheel or image that the cluster cannot run is started by its native build job: start, write, kill, start again,
+   read. A program that nothing started is not published.
+4. **The owner signs off the evidence.** The signer sees how each file was proven. New evidence makes an old
    sign-off stale.
 5. **Publication matches fingerprints only.** Every file uploaded is listed in the signed-off candidate set with its
    sha256. Another set, a failed smoke or a missing sign-off refuses the whole publication before any service is
