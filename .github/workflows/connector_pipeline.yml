@@ -180,7 +180,7 @@ jobs:
   # PIPE-RELEASE-R018.3/.4: tag the green pushed commit when it carries a new version. Every main-push job
   # of this run must have succeeded, and the script refuses a commit with a failed check elsewhere.
   # A called workflow's job never asks for a permission its caller does not grant: the run would not start.
-  # Connector repositories are public, so the script reads the check runs without a token.
+  # Connector repositories are public, so the job token reads the check runs without `checks: read`.
   auto-tag:
     name: auto-tag
     needs: [org-site, main]
