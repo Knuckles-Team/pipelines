@@ -334,5 +334,6 @@ Data flow: open rows in the specs -> engine questions -> reviewed scope file -> 
 - Connector release digests: `PIPE-RELEASE-R019`, provider `SCION-CONNECTOR-CONTROL-R650.1.2`; see [contracts/release-digest.md](contracts/release-digest.md).
 - npm package lane: `PIPE-RELEASE-R033`, consumer `CITY-PACKAGE-R001.6` in arbora-city; see [contracts/npm-lane.md](contracts/npm-lane.md).
 - Release-candidate check: `PIPE-RELEASE-R029.7`, consumer `MEDULLA-CONTRACT-R070.5` in the engine repository; see [contracts/release-candidate-check.md](contracts/release-candidate-check.md).
+- Release scope, order, readiness and notes: `MEDULLA-SDLC-R018.10` to `R018.14` and `ARBORA-OPS-R853.8` provide, `PIPE-RELEASE-R036.1` to `R036.4` consume; see [contracts/release-scope-and-order.md](contracts/release-scope-and-order.md).
 - Rebuilt connector image: `PIPE-RELEASE-R001.18`, consumer `SCION-CONNECTOR-CONTROL-R960.5`; see [contracts/sdk-rebuild.md](contracts/sdk-rebuild.md).
 - Server build inside the connector image: `PIPE-RELEASE-R001.19`, provider `SCION-CONNECTOR-CONTROL-R960.7`; see [contracts/server-build.md](contracts/server-build.md).

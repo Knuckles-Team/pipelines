@@ -1,9 +1,11 @@
 # Contract: canopy-records
 
+Provider: medulla MEDULLA-CQ-XSRC-R060
 Provider: scion-sdk SCION-CONNECTOR-CONTROL-R954
 Consumer: pipelines PIPE-PAGES-R118.1
 Provider: scion-sdk SCION-CONNECTOR-CONTROL-R961.2
 Consumer: pipelines PIPE-PAGES-R118.1
+Provider: repository-manager RM-RELEASE-R040
 Consumer: pipelines PIPE-PAGES-R118
 Provider: scion-sdk SCION-CONNECTOR-CONTROL-R961.9
 Consumer: pipelines PIPE-PAGES-R118.1
