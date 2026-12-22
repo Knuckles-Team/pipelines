@@ -153,7 +153,7 @@ Rejected: a long-lived index token in the train. Trusted publishing verifies the
 
 #### 2026-11-16 — PIPE-RELEASE-R018.3 and R001.14: the green head tags itself; the rebuild builds what was published
 
-Data flow: main push -> `connector_pipeline.yml` job `main` (full suite on the pushed commit) -> job `auto-tag` -> `scripts/release_autotag.py:main` -> `decide` -> `create_tag` (annotated tag through the API) -> output `tag` -> `publish-pypi` (`release-tag`) -> `publish-docker` (`release_tag`), and `publish-pages`.
+Data flow: main push -> `connector_pipeline.yml` job `main` (full suite on the pushed commit) -> job `release-plan` -> `scripts/release_autotag.py:main` -> `decide`, then job `publish-pypi` -> step `Tag the checked commit` -> `create_tag` (annotated tag through the API) -> output `tag` -> `publish-pypi` (`release-tag`) -> `publish-docker` (`release_tag`), and `publish-pages`.
 Decision: the run that proved the commit green publishes it. A tag created with the run's own token starts no new workflow run, so the same run publishes through inputs that take the place of the tag ref; no push or merge token enters the pipeline. A version that is not newer than every released version is never tagged, because tagging it would move `latest` back to an older release.
 Decision: the scheduled SDK rebuild builds the newest tag whose version the package index serves and stamps that tag's version, because a release tag carries its version while the tagged `pyproject.toml` may lag it.
 Rejected: a push token in every connector caller. It would put a write credential back into the fleet callers that R018 removed.

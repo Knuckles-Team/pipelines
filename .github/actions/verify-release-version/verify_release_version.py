@@ -2,14 +2,16 @@
 
 A version already on PyPI is refused, except on a tag whose commit is older than the version's first upload:
 a maintainer published that exact commit from an attested local build (PIPE-RELEASE-R029.3). The guard then
-writes ``published=true`` to ``$GITHUB_OUTPUT`` and the hosted build and upload steps skip.
+writes ``published=true`` to ``$GITHUB_OUTPUT`` and the hosted build and upload steps skip. When the index lacks
+the wheel or the source distribution of that version, an upload stopped halfway: the guard writes
+``published=false`` and the publish step completes it (PIPE-RELEASE-R018.6).
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
-import json
+import importlib.util
 import os
 import re
 import subprocess
@@ -18,8 +20,11 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+_READER = Path(__file__).resolve().with_name("pypi_index.py")
+_spec = importlib.util.spec_from_file_location("pypi_index", _READER)
+pypi_index = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(pypi_index)
 
 VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*(?:(?:a|b|rc)[0-9]+)?(?:\.post[0-9]+)?(?:\.dev[0-9]+)?")
 PYPI = "https://pypi.org"
@@ -35,11 +40,6 @@ class AlreadyOnIndex(GuardError):
 
 class AlreadyPublished(GuardError):
     """The tagged commit's version was published after that commit: a local release, not a stale tag."""
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise GuardError("PyPI redirect refused")
 
 
 def read_toml(path: Path) -> dict:
@@ -101,21 +101,32 @@ def package_identity(root: Path) -> tuple[str, str, str]:
     return name, cargo, f"{manifest} [package].version"
 
 
-def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
-    """False when the version is absent; else its earliest file upload time (ISO 8601), or True with no files."""
-    url = f"{base.rstrip('/')}/pypi/{quote(name.lower(), safe='')}/{quote(version, safe='')}/json"
+def pypi_document(name: str, version: str, base: str) -> dict | None:
+    """The index document of one version, None when it is absent; any other failure blocks the release."""
     try:
-        with build_opener(NoRedirect()).open(Request(url), timeout=20) as response:
-            document = json.loads(response.read(4 * 1024 * 1024))
-        times = sorted(str(f.get("upload_time_iso_8601") or "") for f in document.get("urls") or [])
-        times = [t for t in times if t]
-        return times[0] if times else True
+        return pypi_index.read(name, version, base=base)
     except HTTPError as error:
-        if error.code == 404:
-            return False
         raise GuardError(f"PyPI lookup failed (HTTP {error.code}); refusing to release unverified") from error
     except (URLError, TimeoutError, ValueError) as error:
         raise GuardError(f"PyPI lookup failed ({error}); refusing to release unverified") from error
+
+
+def pypi_has_version(name: str, version: str, base: str = PYPI) -> bool | str:
+    """False when the version is absent; else its earliest file upload time (ISO 8601), or True with no files."""
+    document = pypi_document(name, version, base)
+    if document is None:
+        return False
+    times = sorted(str(f.get("upload_time_iso_8601") or "") for f in document.get("urls") or [])
+    times = [t for t in times if t]
+    return times[0] if times else True
+
+
+def pypi_lacks(name: str, version: str, base: str = PYPI) -> list[str]:
+    """The kinds of file (wheel, source distribution) the index does not serve for a version it knows."""
+    document = pypi_document(name, version, base)
+    if document is None or not isinstance(document.get("urls"), list):
+        raise GuardError("PyPI lookup failed (no file list); refusing to release unverified")
+    return sorted({"bdist_wheel", "sdist"} - {item.get("packagetype") for item in document["urls"]})
 
 
 def instant(text: str) -> datetime | None:
@@ -181,9 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         version = verify(root, arguments.ref, arguments.pypi, committed=committed)
     except AlreadyPublished as error:
-        print(f"::notice::Release already published: {error}")
-        write_output("published", "true")
-        return 0
+        return already_published(root, arguments.pypi, error)
     except AlreadyOnIndex as error:
         if not arguments.skip_published:
             print(f"::error::Release version blocked: {error}", file=sys.stderr)
@@ -196,6 +205,22 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"Release version verified: {version} (tag and package agree; not on PyPI)")
     write_output("published", "false")
+    return 0
+
+
+def already_published(root: Path, pypi_base: str, reason: AlreadyPublished) -> int:
+    """Skip a complete release; let the publish step finish one whose upload stopped halfway."""
+    name, version, _ = package_identity(root)
+    try:
+        lacking = pypi_lacks(name, version, pypi_base)
+    except GuardError as error:
+        print(f"::error::Release version blocked: {error}", file=sys.stderr)
+        return 1
+    if lacking:
+        print(f"::notice::{name} {version} is on PyPI without {' and '.join(lacking)}; this run completes the upload")
+    else:
+        print(f"::notice::Release already published: {reason}")
+    write_output("published", "false" if lacking else "true")
     return 0
 
 

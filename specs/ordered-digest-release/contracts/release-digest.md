@@ -16,7 +16,7 @@ The release workflow runs `connector-release-digest WHEEL --sdist FILE` from the
 ## Authoritative types
 
 - scion-sdk `scion_sdk/certify/release_cli.py` (`main`) and `scion_sdk/manifest/release_digest.py`.
-- `.github/actions/publish-python-package/action.yml` step `Compute the release digests`.
+- `.github/actions/build-python-package/action.yml` step `Compute the release digests`.
 
 ## Test vectors
 

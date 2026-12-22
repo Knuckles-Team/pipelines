@@ -96,21 +96,26 @@ def test_the_release_workflow_builds_each_declared_package_in_order_and_releases
     assert "packages" in publish["needs"]
     assert publish["strategy"]["max-parallel"] == 1 and publish["strategy"]["fail-fast"] is True
     assert "fromJSON(needs.packages.outputs.list)" in publish["strategy"]["matrix"]["package"]
-    steps = {step.get("name"): step for step in publish["steps"]}
-    build = steps["Build, publish and release"]["with"]
-    assert build["directory"] == "${{ matrix.package.directory }}"
-    assert build["create-release"] == "${{ matrix.package.root }}"
-    assert "matrix.package.after" in steps["Wait for the packages declared before this one"]["env"]["AFTER"]
+    assert publish["with"]["package"] == "${{ toJSON(matrix.package) }}"
+    package = yaml.safe_load((REPOSITORY / ".github/workflows/package_release.yml").read_text(encoding="utf-8"))
+    steps = {step.get("name"): step for step in package["jobs"]["build"]["steps"]}
+    build = steps["Build and check the package"]["with"]
+    release = next(s for s in package["jobs"]["publish"]["steps"] if s.get("name") == "Publish and release")["with"]
+    assert build["directory"] == release["directory"] == "${{ fromJSON(inputs.package).directory }}"
+    assert release["create-release"] == "${{ fromJSON(inputs.package).root }}"
+    assert "fromJSON(inputs.package).after" in steps["Wait for the packages declared before this one"]["env"]["AFTER"]
     assert list(steps).index("Wait for the packages declared before this one") < list(steps).index(
-        "Build, publish and release"
+        "Build and check the package"
     )
-    action = yaml.safe_load(
-        (REPOSITORY / ".github/actions/publish-python-package/action.yml").read_text(encoding="utf-8")
-    )
-    assert action["inputs"]["directory"]["default"] == "."
-    for name in ("Build package", "Build source distribution", "Publish package", "Verify the PyPI release"):
-        step = next(item for item in action["runs"]["steps"] if item.get("name") == name)
-        assert step["working-directory"] == "${{ inputs.directory }}", name
+    for action_name, named in (
+        ("build-python-package", ("Build package", "Build source distribution")),
+        ("publish-python-package", ("Publish package", "Verify the PyPI release")),
+    ):
+        action = yaml.safe_load((REPOSITORY / f".github/actions/{action_name}/action.yml").read_text(encoding="utf-8"))
+        assert action["inputs"]["directory"]["default"] == "."
+        for name in named:
+            step = next(item for item in action["runs"]["steps"] if item.get("name") == name)
+            assert step["working-directory"] == "${{ inputs.directory }}", name
 
 
 def test_the_command_refuses_an_order_that_lists_a_package_before_its_requirement(tmp_path: Path) -> None:

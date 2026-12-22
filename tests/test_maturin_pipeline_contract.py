@@ -167,8 +167,8 @@ def test_external_caller_fixture_never_resolves_actions_from_caller_checkout(tmp
                 assert action.startswith("./.pipeline-contract/")
                 assert (caller / action[2:]).exists()
 
-    python_workflow = yaml.safe_load((ROOT / ".github/workflows/python_pipeline.yml").read_text(encoding="utf-8"))
-    for step in python_workflow["jobs"]["publish-pypi"]["steps"]:
+    release = yaml.safe_load((ROOT / ".github/workflows/package_release.yml").read_text(encoding="utf-8"))
+    for step in [step for job in release["jobs"].values() for step in job["steps"]]:
         action = step.get("uses", "")
         if action.startswith("./"):
             assert action.startswith("./.pipeline-contract/")

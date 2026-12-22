@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[1]
-PUBLISHER = ROOT / ".github/actions/publish-python-package/action.yml"
+PUBLISHER = ROOT / ".github/actions/build-python-package/action.yml"
 CHECKER = ROOT / ".github/actions/wheel-readiness/readiness.py"
 
 

@@ -450,10 +450,11 @@ def test_generate_honours_the_shape_classes_override_and_refuses_a_missing_sourc
 def test_python_release_workflow_generates_before_the_build() -> None:
     document = yaml.safe_load((WORKFLOWS / "python_pipeline.yml").read_text(encoding="utf-8"))
     assert document[True]["workflow_call"]["inputs"]["connector"]["default"] is False
-    steps = [s["name"] for s in document["jobs"]["publish-pypi"]["steps"]]
-    assert steps.index("Generate the connector ontology artifacts") < steps.index("Build, publish and release")
+    package = yaml.safe_load((WORKFLOWS / "package_release.yml").read_text(encoding="utf-8"))
+    steps = [s["name"] for s in package["jobs"]["build"]["steps"]]
+    assert steps.index("Generate the connector ontology artifacts") < steps.index("Build and check the package")
     generate_step = next(
-        s for s in document["jobs"]["publish-pypi"]["steps"] if s["name"] == "Generate the connector ontology artifacts"
+        s for s in package["jobs"]["build"]["steps"] if s["name"] == "Generate the connector ontology artifacts"
     )
     assert (
         "hashFiles('*/ontology/mappings/source.yaml') != ''" in generate_step["if"]

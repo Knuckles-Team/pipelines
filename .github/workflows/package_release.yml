@@ -1,0 +1,376 @@
+name: Release One Python Package
+
+# PIPE-RELEASE-R018.9: code of the package and of its dependencies runs only in the jobs `build` and `import`,
+# which hold no write permission and no secret. The job `publish` takes the stored files, compares them with the
+# digests of the build and runs none of their code.
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: The package as JSON, one entry of the release-packages list (directory, root, after).
+        required: true
+        type: string
+      runtime-profiles:
+        description: Additional runtime extras as JSON; base and declared mcp/agent/all are always proven.
+        required: false
+        default: '[]'
+        type: string
+      role-contract:
+        description: >-
+          Optional tracked JSON role/extra contract; empty preserves existing publishers,
+          while a supplied path runs packaging-roles after wheel readiness.
+        required: false
+        default: ''
+        type: string
+      web-assets:
+        description: >-
+          This package ships a Node/pnpm frontend (package.json) that must be
+          built before packaging.
+        required: false
+        type: boolean
+        default: false
+      connector:
+        description: >-
+          Connector repository: generate ontology/shapes/connector.shacl.ttl and
+          ontology/certification.json into the build tree before the wheel is built
+          (pipelines-connector generate, PIPE-GATES-R016.39). The connector commits neither.
+        required: false
+        type: boolean
+        default: false
+      require-tag:
+        description: >-
+          Fail before building unless the triggering ref is a v* tag, so a
+          caller cannot publish from an ordinary branch push. Default false
+          keeps existing callers unchanged.
+        required: false
+        type: boolean
+        default: false
+      stamp-version-from-tag:
+        description: >-
+          On a v* tag, set [project].version in the build workspace to the tag's version before
+          the release checks and the build (PIPE-RELEASE-R018); the tag carries the version.
+        required: false
+        type: boolean
+        default: false
+      release-tag:
+        description: >-
+          The v* tag planned for the triggering commit (PIPE-RELEASE-R018.6). It stands in for
+          github.ref, and this workflow creates it once the built files passed every check. Empty
+          uses the triggering ref and creates no tag.
+        required: false
+        type: string
+        default: ''
+      candidate-sandbox:
+        description: Smoke the candidate in a sandbox and publish only the built digests (PIPE-RELEASE-R032).
+        required: false
+        type: boolean
+        default: false
+      first-try-gate:
+        description: >-
+          Run the MCP first-try release gate (PIPE-GATES-R107) before publication:
+          the release is refused unless the first-try report of this commit passes
+          the declared threshold and replays from the recorded transcripts. The
+          report and the transcript digest ship as release assets.
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      PYPI_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: self-hosted
+    permissions:
+      contents: read
+    outputs:
+      published: ${{ steps.version.outputs.published }}
+      digests: ${{ steps.build.outputs.digests }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Require a release tag
+        if: inputs.require-tag
+        env:
+          REF: ${{ inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || github.ref }}
+        run: |
+          if [[ ! "$REF" =~ ^refs/tags/v ]]; then
+            echo "::error::require-tag is set and $REF is not a v* tag; publish only from a release tag."
+            exit 1
+          fi
+
+      # A called workflow executes in the caller's checkout.  Fetch this
+      # workflow's own action bytes at the exact resolved workflow commit
+      # before any local composite action is loaded.
+      - name: Checkout pipeline contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          # wheel-readiness imports the canonical source-build policy validator
+          # from the package below. Keep the checkout sparse, but include that
+          # exact import closure; readiness.py adds this contract root to
+          # sys.path while retaining isolated (-I) execution.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/
+            /pipelines_hooks/__init__.py
+            /pipelines_hooks/connector/__init__.py
+            /pipelines_hooks/connector/project.py
+            /pipelines_hooks/connector/targets.py
+            /pipelines_hooks/core/__init__.py
+            /pipelines_hooks/core/errors.py
+            /scripts/release_autotag.py
+            /scripts/wait_for_pypi_version.py
+          path: .pipeline-contract
+          persist-credentials: false
+
+      # PIPE-RELEASE-R018: the tag carries the version. Main's pyproject lags until the sync
+      # pull request merges, so the build workspace takes the tag's version before anything reads it.
+      - name: Stamp the tag version
+        if: fromJSON(inputs.package).root && inputs.stamp-version-from-tag && (startsWith(github.ref, 'refs/tags/v') || inputs.release-tag != '')
+        env:
+          REF_NAME: ${{ inputs.release-tag || github.ref_name }}
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          version="${REF_NAME#v}"
+          python3 -m pip install --quiet uv
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector version --root . set "$version"
+
+      # PIPE-RELEASE-R019.1: a connector wheel names the exact commit it was built from. The stamp is written
+      # into the build tree's project URLs (never committed) and refuses a dirty or unknown tree and a
+      # non-public or credentialed remote.
+      - name: Stamp the source commit
+        if: inputs.connector
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+          SOURCE_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ inputs.release-tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+          PACKAGE_DIRECTORY: ${{ fromJSON(inputs.package).directory }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet uv
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector stamp-source --root "$PACKAGE_DIRECTORY" --expect "$SOURCE_SHA" --tag "$RELEASE_TAG"
+
+      # PIPE-RELEASE-R002: refuse a stale-version tag, a version mismatch or an
+      # already-published version before any build time is spent. A version a maintainer
+      # already published from this commit (local release, PIPE-RELEASE-R029.3) skips the rest.
+      - name: Verify release version
+        id: version
+        uses: ./.pipeline-contract/.github/actions/verify-release-version
+        with:
+          root: ${{ fromJSON(inputs.package).directory }}
+          ref: ${{ !fromJSON(inputs.package).root && 'refs/heads/declared-package' || (inputs.release-tag != '' && format('refs/tags/{0}', inputs.release-tag) || '') }}
+          skip-published: ${{ !fromJSON(inputs.package).root }}
+
+      - name: Setup Node.js
+        if: steps.version.outputs.published != 'true' && (inputs.web-assets && hashFiles('package.json') != '')
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Install pnpm
+        if: steps.version.outputs.published != 'true' && (inputs.web-assets && hashFiles('pnpm-lock.yaml') != '')
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Install Frontend Dependencies
+        if: steps.version.outputs.published != 'true' && (inputs.web-assets && hashFiles('package.json') != '')
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build Frontend
+        if: steps.version.outputs.published != 'true' && (inputs.web-assets && hashFiles('package.json') != '')
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            pnpm run build
+          else
+            npm run build
+          fi
+
+      # A connector served by the SDK ships no legacy ontology mapping; it has nothing to generate.
+      - name: Generate the connector ontology artifacts
+        if: steps.version.outputs.published != 'true' && fromJSON(inputs.package).root && inputs.connector && hashFiles('*/ontology/mappings/source.yaml') != ''
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet uv
+          uvx --from "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}" pipelines-connector generate --root .
+
+      - name: Download the candidate digests
+        if: steps.version.outputs.published != 'true' && inputs.candidate-sandbox
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: candidate-digests
+          path: candidate
+
+      # PIPE-RELEASE-R019.5: the declared order holds even if the runner picks another matrix order, because a
+      # package builds only once every package declared before it is served by the index.
+      - name: Wait for the packages declared before this one
+        if: steps.version.outputs.published != 'true'
+        env:
+          AFTER: ${{ toJSON(fromJSON(inputs.package).after) }}
+        run: |
+          set -euo pipefail
+          python3 -I -c 'import json, os; [print(n, v) for n, v in json.loads(os.environ["AFTER"])]' |
+            while read -r name version; do
+              python3 -I .pipeline-contract/scripts/wait_for_pypi_version.py "$name" "$version"
+            done
+
+      - name: Build and check the package
+        id: build
+        if: steps.version.outputs.published != 'true'
+        uses: ./.pipeline-contract/.github/actions/build-python-package
+        with:
+          candidate-digests: ${{ inputs.candidate-sandbox && 'candidate/candidate-digests.json' || '' }}
+          runtime-profiles: ${{ inputs.runtime-profiles }}
+          role-contract: ${{ inputs.role-contract }}
+          release-digests: ${{ inputs.connector && 'release-digests.json' || '' }}
+          require-source-commit: ${{ inputs.connector && fromJSON(inputs.package).root }}
+          directory: ${{ fromJSON(inputs.package).directory }}
+          planned-tag: ${{ fromJSON(inputs.package).root && inputs.release-tag || '' }}
+
+  # The checked wheel is installed from the public index into an empty environment and each package it ships is
+  # imported, before the tag exists.
+  import:
+    needs: [build]
+    if: needs.build.outputs.published != 'true'
+    runs-on: self-hosted
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # A called workflow executes in the caller's checkout.  Fetch this
+      # workflow's own action bytes at the exact resolved workflow commit
+      # before any local composite action is loaded.
+      - name: Checkout pipeline contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          # wheel-readiness imports the canonical source-build policy validator
+          # from the package below. Keep the checkout sparse, but include that
+          # exact import closure; readiness.py adds this contract root to
+          # sys.path while retaining isolated (-I) execution.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/
+            /pipelines_hooks/__init__.py
+            /pipelines_hooks/connector/__init__.py
+            /pipelines_hooks/connector/project.py
+            /pipelines_hooks/connector/targets.py
+            /pipelines_hooks/core/__init__.py
+            /pipelines_hooks/core/errors.py
+            /scripts/release_autotag.py
+            /scripts/wait_for_pypi_version.py
+          path: .pipeline-contract
+          persist-credentials: false
+
+      - name: Read the package name
+        id: package_name
+        env:
+          PACKAGE_DIRECTORY: ${{ fromJSON(inputs.package).directory }}
+        run: |
+          cd "$PACKAGE_DIRECTORY"
+          echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Take the checked files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: checked-release-${{ steps.package_name.outputs.name }}
+          merge-multiple: true
+          path: checked-release
+
+      - name: Compare the files with the digests of the build
+        uses: ./.pipeline-contract/.github/actions/verify-release-files
+        with:
+          digests: ${{ needs.build.outputs.digests }}
+          directory: checked-release
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+
+      - name: Import the built wheel
+        run: python3 -I .pipeline-contract/.github/actions/verify-release-files/import_wheel.py checked-release/dist/*.whl
+
+  publish:
+    needs: [build, import]
+    if: needs.build.outputs.published != 'true'
+    runs-on: self-hosted
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      # A called workflow executes in the caller's checkout.  Fetch this
+      # workflow's own action bytes at the exact resolved workflow commit
+      # before any local composite action is loaded.
+      - name: Checkout pipeline contract
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          # wheel-readiness imports the canonical source-build policy validator
+          # from the package below. Keep the checkout sparse, but include that
+          # exact import closure; readiness.py adds this contract root to
+          # sys.path while retaining isolated (-I) execution.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/actions/
+            /pipelines_hooks/__init__.py
+            /pipelines_hooks/connector/__init__.py
+            /pipelines_hooks/connector/project.py
+            /pipelines_hooks/connector/targets.py
+            /pipelines_hooks/core/__init__.py
+            /pipelines_hooks/core/errors.py
+            /scripts/release_autotag.py
+            /scripts/wait_for_pypi_version.py
+          path: .pipeline-contract
+          persist-credentials: false
+
+      # The release attaches the report the first-try job produced for this commit (PIPE-GATES-R107.6).
+      - name: Download the first-try report
+        if: inputs.first-try-gate
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: mcp-first-try
+          path: .
+
+      - name: Publish and release
+        uses: ./.pipeline-contract/.github/actions/publish-python-package
+        with:
+          pypi-token: ${{ secrets.PYPI_API_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          digests: ${{ needs.build.outputs.digests }}
+          directory: ${{ fromJSON(inputs.package).directory }}
+          create-release: ${{ fromJSON(inputs.package).root }}
+          create-tag: ${{ fromJSON(inputs.package).root && inputs.release-tag || '' }}
+          release-assets: ${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}

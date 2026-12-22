@@ -12,12 +12,14 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).parents[1]
+BUILDER = ROOT / ".github/actions/build-python-package/action.yml"
 PUBLISHER = ROOT / ".github/actions/publish-python-package/action.yml"
 READINESS = ROOT / ".github/actions/wheel-readiness/action.yml"
 
 
 def _steps() -> list[dict]:
-    return yaml.safe_load(PUBLISHER.read_text())["runs"]["steps"]
+    """The steps of the build job and then of the publish job, in the order they run."""
+    return [step for path in (BUILDER, PUBLISHER) for step in yaml.safe_load(path.read_text())["runs"]["steps"]]
 
 
 def _step(name: str) -> dict:
@@ -32,6 +34,7 @@ def test_sdist_is_built_proven_and_published_with_the_wheel() -> None:
         "Build source distribution",
         "Prove source distribution rebuild",
         "Upload Artifact",
+        "Tag the checked commit",
         "Publish package",
     ]
     assert [names.index(name) for name in order] == sorted(names.index(n) for n in order)
@@ -39,8 +42,9 @@ def test_sdist_is_built_proven_and_published_with_the_wheel() -> None:
     assert (proof["phase"], proof["directory"]) == ("source", "dist-sdist")
     assert "dist-sdist/*.tar.gz" in _step("Upload Artifact")["with"]["path"]
     publish = _step("Publish package")["run"]
-    upload = next(line for line in publish.splitlines() if "twine upload" in line)
-    assert "dist/*.whl" in upload and "dist-sdist/*.tar.gz" in upload
+    pending = next(line for line in publish.splitlines() if '"$PENDING_FILES"' in line)
+    assert "dist/*.whl" in pending and "dist-sdist/*.tar.gz" in pending
+    assert '"${pending[@]}"' in next(line for line in publish.splitlines() if "twine upload" in line)
     assert '-"$BUILD_VERSION".tar.gz' in publish
 
 

@@ -194,13 +194,17 @@ def test_source_archive_and_extra_files_cannot_escape_guard(tmp_path):
 
 
 def test_all_python_publication_paths_guard_before_upload_and_release():
-    python = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text())
-    steps = python["runs"]["steps"]
+    python = yaml.safe_load((ROOT / ".github/actions/build-python-package/action.yml").read_text())
+    built = [step["name"] for step in python["runs"]["steps"]]
+    assert built.index("Prove wheel runtime readiness") < built.index("Record the digests of the checked files")
+    publish = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text())
+    steps = publish["runs"]["steps"]
     names = [step["name"] for step in steps]
-    assert names.index("Prove wheel runtime readiness") < names.index("Publish package") < names.index("Create Release")
+    compare = names.index("Compare the files with the digests of the build")
+    assert compare < names.index("Publish package") < names.index("Create Release")
     upload = next(step for step in steps if step["name"] == "Publish package")
-    assert upload["run"].index("readiness.py verify") < upload["run"].index("twine upload")
-    assert "dist/*.whl" in upload["run"]
+    assert steps[names.index("Create Release")]["with"]["wheel-proof"] == "false"
+    assert upload["run"].index('"$PENDING_FILES" "$BUILD_VERSION" dist/*.whl') < upload["run"].index("twine upload")
     assert "|| true" not in str(steps) and "skip-existing" not in str(steps)
     native = yaml.safe_load((ROOT / ".github/workflows/maturin_pipeline.yml").read_text())
     steps = native["jobs"]["publish"]["steps"]
@@ -214,13 +218,14 @@ def test_all_python_publication_paths_guard_before_upload_and_release():
     assert "skip-existing" not in str(steps)
     release = yaml.safe_load((ROOT / ".github/actions/create-version-release/action.yml").read_text())
     assert "readiness.py verify" in release["runs"]["steps"][0]["run"]
+    assert release["inputs"]["wheel-proof"]["default"] == "true"
     for item in (python, release):
         assert item["inputs"]["runtime-profiles"]["required"] is False
         assert item["inputs"]["runtime-profiles"]["default"] == "[]"
 
 
 def test_packaging_role_contract_is_opt_in_and_runs_after_readiness():
-    python = yaml.safe_load((ROOT / ".github/actions/publish-python-package/action.yml").read_text())
+    python = yaml.safe_load((ROOT / ".github/actions/build-python-package/action.yml").read_text())
     assert python["inputs"]["role-contract"]["required"] is False
     assert python["inputs"]["role-contract"]["default"] == ""
     steps = python["runs"]["steps"]

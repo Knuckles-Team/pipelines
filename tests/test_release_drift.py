@@ -26,6 +26,12 @@ def _fake(repos: dict, index: dict):
         r = repos.get(slug)
         if r is None:
             return None
+        if "/git/matching-refs/tags/v" in url:
+            target = {"type": "tag", "sha": slug}
+            return json.dumps([{"ref": f"refs/tags/{t}", "object": target} for t in r.get("tags", {})]).encode()
+        if "/git/tags/" in url:
+            newest = max(r["tags"].values())
+            return json.dumps({"tagger": {"date": newest.isoformat().replace("+00:00", "Z")}}).encode()
         if url.endswith("/contents/pyproject.toml"):
             return None if r.get("pyproject") is None else r["pyproject"].encode()
         if "/contents/.github/workflows" in url:
@@ -140,3 +146,44 @@ def test_transient_server_errors_retry_with_bounded_backoff(monkeypatch):
     except urllib.error.HTTPError as exc:
         assert exc.code == 504
     assert calls["n"] == release_drift.ATTEMPTS
+
+
+def _tags(repos, index):
+    registry = {"owner": "Org", "repositories": [{"slug": s} for s in repos]}
+    return release_drift.unpublished_tags(registry, NOW, None, _fake(repos, index))
+
+
+def test_a_newest_tag_the_index_does_not_serve_is_reported() -> None:
+    # spec: PIPE-RELEASE-R018.7
+    fresh = NOW - timedelta(minutes=30)
+    repos = {
+        # The fixed main keeps the number, so only the tag shows that 1.2.0 was never published.
+        "burnt": {"pyproject": _toml("burnt"), "when": NOW, "tags": {"v1.1.0": OLD, "v1.2.0": OLD}},
+        "running": {"pyproject": _toml("running"), "when": NOW, "tags": {"v1.2.0": fresh}},
+        "first": {"pyproject": _toml("first"), "when": NOW, "tags": {"v0.1.0": OLD}, "workflows": {"r.yml": CALLER}},
+    }
+    late, pending = _tags(repos, {"burnt": ["1.1.0"], "running": ["1.1.0"]})
+    assert [line.split(":")[0] for line in late] == ["burnt", "first"]
+    assert "v1.2.0 was tagged" in late[0]
+    assert [line.split(":")[0] for line in pending] == ["running"]
+
+
+def test_a_superseded_tag_a_served_tag_and_a_tool_repository_are_clean() -> None:
+    # spec: PIPE-RELEASE-R018.7
+    repos = {
+        "old": {"pyproject": _toml("old"), "when": OLD, "tags": {"v1.9.0": OLD, "v1.10.0": OLD, "vnext": OLD}},
+        "tool": {"pyproject": _toml("tool"), "when": OLD, "tags": {"v2.0.0": OLD}},
+        "gone": {"pyproject": _toml("gone"), "when": OLD, "tags": {"v1.0.0": OLD}, "archived": True},
+    }
+    assert _tags(repos, {"old": ["1.10.0"]}) == ([], [])
+
+
+def test_a_late_tag_fails_the_nightly_and_a_pending_one_does_not(monkeypatch, capsys) -> None:
+    # spec: PIPE-RELEASE-R018.7
+    monkeypatch.setattr(release_drift, "audit", lambda *_args: [])
+    monkeypatch.setattr(release_drift, "unpublished_tags", lambda *_args: ([], ["b: v1"]))
+    assert release_drift.main([]) == 0
+    assert "PENDING b: v1" in capsys.readouterr().out
+    monkeypatch.setattr(release_drift, "unpublished_tags", lambda *_args: (["a: v1"], []))
+    assert release_drift.main([]) == 1
+    assert "UNPUBLISHED a: v1" in capsys.readouterr().out

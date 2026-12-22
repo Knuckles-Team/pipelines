@@ -12,7 +12,7 @@ WORKFLOWS = sorted(WORKFLOW_DIR.glob("*.yml"))
 #: Jobs that publish or deploy and are reached only from callers that grant the write scope in the same file.
 #: `npm` requests `id-token: write` for trusted publishing (PIPE-RELEASE-R033); its callers grant it beside the call.
 PUBLISHING_JOBS = {
-    "auto-tag", "deploy", "npm", "publish", "publish-pages", "publish-pypi", "publish-release", "services",
+    "deploy", "npm", "publish", "publish-pages", "publish-pypi", "publish-release", "services",
 }  # fmt: skip
 CALLER_GRANT = {"contents": "read"}
 
@@ -68,7 +68,9 @@ def test_the_release_workflow_gates_and_uploads_the_first_try_report() -> None:
     assert any("mcp-first-try" in str(step["with"].get("name", "")) for step in uploads)
     # publish is refused when the gate fails, and the report ships as a release asset.
     assert "first-try" in jobs["publish-pypi"]["needs"]
-    publisher = next(step for step in jobs["publish-pypi"]["steps"] if step.get("name") == "Build, publish and release")
+    assert jobs["publish-pypi"]["with"]["first-try-gate"] == "${{ inputs.first-try-gate }}"
+    package = yaml.safe_load((WORKFLOW_DIR / "package_release.yml").read_text(encoding="utf-8"))["jobs"]
+    publisher = next(step for step in package["publish"]["steps"] if step.get("name") == "Publish and release")
     assert publisher["with"]["release-assets"] == "${{ inputs.first-try-gate && 'mcp-first-try-*' || '' }}"
 
 
@@ -80,9 +82,8 @@ def test_the_first_try_job_installs_the_product_and_the_release_downloads_the_re
     assert "uv sync --frozen" in first["Install the product that publishes arbora-evals"]["run"]
     assert names.index("Install the product that publishes arbora-evals") < names.index("Run mcp-first-try")
     assert first["Run mcp-first-try"]["env"]["GITHUB_TOKEN"] == "${{ secrets.GITHUB_TOKEN }}"
-    publish = [step.get("name") for step in jobs["publish-pypi"]["steps"]]
-    download = next(
-        step for step in jobs["publish-pypi"]["steps"] if step.get("name") == "Download the first-try report"
-    )
+    package = yaml.safe_load((WORKFLOW_DIR / "package_release.yml").read_text(encoding="utf-8"))["jobs"]
+    publish = [step.get("name") for step in package["publish"]["steps"]]
+    download = next(step for step in package["publish"]["steps"] if step.get("name") == "Download the first-try report")
     assert download["with"] == {"name": "mcp-first-try", "path": "."}
-    assert publish.index("Download the first-try report") < publish.index("Build, publish and release")
+    assert publish.index("Download the first-try report") < publish.index("Publish and release")

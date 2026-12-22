@@ -14,6 +14,7 @@ from tests.hooks.conftest import HOOK_REPOSITORY
 WORKFLOWS = Path(__file__).parents[1] / ".github/workflows"
 GATES_WORKFLOW = WORKFLOWS / "gates_pipeline.yml"
 PYTHON_WORKFLOW = WORKFLOWS / "python_pipeline.yml"
+PACKAGE_WORKFLOW = PYTHON_WORKFLOW.with_name("package_release.yml")
 SKIP_TEMPLATE = Path(__file__).parents[1] / "templates/workflows/gates-skip.yml"
 
 EXPECTED_INPUTS = {
@@ -29,7 +30,7 @@ def _on(path: Path) -> dict:
 
 
 def _require_tag_script() -> str:
-    steps = yaml.safe_load(PYTHON_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["publish-pypi"]["steps"]
+    steps = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))["jobs"]["build"]["steps"]
     return next(step for step in steps if step.get("name") == "Require a release tag")["run"]
 
 
@@ -84,13 +85,13 @@ def test_gates_workflow_scopes_to_the_diff_and_caps_time() -> None:
 
 # spec: PIPE-RELEASE-R007.3
 def test_require_tag_defaults_off_and_guards_the_publish_step() -> None:
-    document = yaml.safe_load(PYTHON_WORKFLOW.read_text(encoding="utf-8"))
+    document = yaml.safe_load(PACKAGE_WORKFLOW.read_text(encoding="utf-8"))
     spec = _on(PYTHON_WORKFLOW)["workflow_call"]["inputs"]["require-tag"]
     assert spec["default"] is False and spec["required"] is False
-    steps = document["jobs"]["publish-pypi"]["steps"]
+    steps = document["jobs"]["build"]["steps"]
     first = next(step for step in steps if step.get("name") == "Require a release tag")
     assert steps.index(first) < next(
-        i for i, step in enumerate(steps) if "uses" in step and "publish-python-package" in step["uses"]
+        i for i, step in enumerate(steps) if "uses" in step and "build-python-package" in step["uses"]
     )
     assert first["name"] == "Require a release tag" and first["if"] == "inputs.require-tag"
     # existing inputs unchanged

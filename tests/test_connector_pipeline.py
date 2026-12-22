@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -43,7 +44,7 @@ def test_central_pipeline_routes_each_event_to_its_jobs() -> None:
 
 
 @pytest.mark.spec("PIPE-RELEASE-R018")
-def test_a_main_push_publishes_only_through_the_auto_tag_and_a_v_tag_publishes() -> None:
+def test_a_main_push_publishes_only_a_planned_release_and_a_v_tag_publishes() -> None:
     jobs = _jobs()
     publishers = {
         "publish-pypi": "python_pipeline",
@@ -60,9 +61,9 @@ def test_a_main_push_publishes_only_through_the_auto_tag_and_a_v_tag_publishes()
             assert "github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'" in condition
         else:
             assert "refs/heads/main" not in condition
-        assert "needs.auto-tag.outputs.tag != ''" in condition, name
+        assert "needs.release-plan.outputs.tag != ''" in condition, name
     assert jobs["publish-pypi"]["with"]["require-tag"] is True
-    assert jobs["publish-docker"]["needs"] == ["publish-pypi", "auto-tag"]
+    assert jobs["publish-docker"]["needs"] == ["publish-pypi", "release-plan"]
     assert "needs.publish-pypi.result == 'success'" in jobs["publish-docker"]["if"]
     for name in ("pr", "org-site", "main", "sdk-rebuild"):
         assert jobs[name]["uses"].split("/")[-1].split("@")[0] not in {f"{w}.yml" for w in publishers.values()}
@@ -88,13 +89,19 @@ def test_every_publish_needs_the_full_gate_on_the_tagged_commit() -> None:
     publishers = {name for name in jobs if name.startswith("publish-")}
     assert publishers == {"publish-pypi", "publish-docker", "publish-pages"}
     for name in publishers:
-        assert {"release-gate", "auto-tag", "main"} <= _ancestors(jobs, name), name
+        assert {"release-gate", "release-plan", "main"} <= _ancestors(jobs, name), name
         # A publish never runs past a failed gate: no always()/failure() override in its condition.
         assert "always()" not in jobs[name]["if"] and "failure()" not in jobs[name]["if"], name
     for name in ("publish-pypi", "publish-pages"):
         condition = jobs[name]["if"]
         assert f"{TAG} && needs.release-gate.result == 'success'" in condition, name
-        assert "needs.auto-tag.result == 'success'" in condition, name
+        assert "needs.release-plan.result == 'success'" in condition, name
+    # A refused image blocks the release before its tag, and Pages follow a planned release once it is published.
+    assert "image-required" in jobs["publish-pypi"]["needs"]
+    assert jobs["publish-pypi"]["if"].count("needs.image-required.result != 'failure'") == 2
+    assert (
+        "needs.release-plan.outputs.tag != '' && needs.publish-pypi.result == 'success'" in jobs["publish-pages"]["if"]
+    )
     main_tests = _load(ROOT / ".github/workflows/main_pipeline.yml")["jobs"]
     assert {"tests", "backward", "supply-chain"} <= set(main_tests)
     for job in main_tests.values():
@@ -122,8 +129,8 @@ def test_central_pipeline_has_ci_required_and_read_only_workflow_permissions() -
         for name, job in document["jobs"].items()
         if any(scope == "write" for scope in job.get("permissions", {}).values())
     }
-    assert writers == {"publish-pypi", "publish-pages", "auto-tag"}
-    assert document["jobs"]["auto-tag"]["permissions"] == {"contents": "write"}
+    assert writers == {"publish-pypi", "publish-pages"}
+    assert document["jobs"]["release-plan"]["permissions"] == {"contents": "read"}
     text = CENTRAL.read_text(encoding="utf-8")
     assert "pull_request_target" not in text and "secrets: inherit" not in text
 
@@ -180,7 +187,7 @@ def test_publish_stamps_the_tag_version_before_any_release_check() -> None:
     assert jobs["publish-pypi"]["with"]["stamp-version-from-tag"] is True
     assert jobs["publish-docker"]["with"]["stamp_version_from_tag"] is True
     for workflow, key, anchor in (
-        ("python_pipeline.yml", "publish-pypi", "Verify release version"),
+        ("package_release.yml", "build", "Verify release version"),
         ("container_pipeline.yml", "publish-docker", "Validate reviewed release repair request"),
     ):
         steps = _load(ROOT / ".github/workflows" / workflow)["jobs"][key]["steps"]
@@ -197,7 +204,7 @@ def test_a_container_deployed_connector_cannot_release_without_an_image() -> Non
     guard = jobs["image-required"]
     assert (
         guard["if"]
-        == f"${{{{ !cancelled() && !inputs.container-enabled && ({TAG} || needs.auto-tag.outputs.tag != '') }}}}"
+        == f"${{{{ !cancelled() && !inputs.container-enabled && ({TAG} || needs.release-plan.outputs.tag != '') }}}}"
     )
     assert "&& inputs.container-enabled &&" in jobs["publish-docker"]["if"]
     run = guard["steps"][0]["run"]
@@ -209,23 +216,25 @@ def test_a_container_deployed_connector_cannot_release_without_an_image() -> Non
 @pytest.mark.spec("PIPE-RELEASE-R018.3")
 def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
     jobs = _jobs()
-    tag = jobs["auto-tag"]
+    tag = jobs["release-plan"]
     # Only a main push, only after the full main suite passed on that exact commit.
     assert tag["if"].startswith(MAIN) and "main" in tag["needs"]
-    assert tag["permissions"] == {"contents": "write"}
+    assert tag["permissions"] == {"contents": "read"}
     assert tag["outputs"]["tag"] == "${{ steps.tag.outputs.tag }}"
     steps = {step["name"]: step for step in tag["steps"]}
     assert steps["Checkout the pushed commit"]["with"]["ref"] == "${{ github.sha }}"
     assert steps["Checkout the tag script"]["with"]["ref"] == "${{ job.workflow_sha }}"
-    run = steps["Tag a new green version"]
+    run = steps["Plan the tag of a new green version"]
     assert run["env"]["GH_TOKEN"] == "${{ github.token }}" and run["env"]["SHA"] == "${{ github.sha }}"
     assert "scripts/release_autotag.py" in run["run"]
-    # The run publishes the tag it created: the tag stands in for github.ref downstream.
-    assert jobs["publish-pypi"]["with"]["release-tag"] == "${{ needs.auto-tag.outputs.tag }}"
-    assert jobs["publish-docker"]["with"]["release_tag"] == "${{ needs.auto-tag.outputs.tag }}"
+    # The run publishes the planned tag: it stands in for github.ref downstream.
+    assert jobs["publish-pypi"]["with"]["release-tag"] == "${{ needs.release-plan.outputs.tag }}"
+    assert jobs["publish-docker"]["with"]["release_tag"] == "${{ needs.release-plan.outputs.tag }}"
     python = _load(ROOT / ".github/workflows/python_pipeline.yml")
     assert _on(python)["workflow_call"]["inputs"]["release-tag"]["default"] == ""
-    steps = {step.get("name"): step for step in python["jobs"]["publish-pypi"]["steps"]}
+    package = _load(ROOT / ".github/workflows/package_release.yml")
+    assert python["jobs"]["publish-pypi"]["with"]["release-tag"] == "${{ inputs.release-tag }}"
+    steps = {step.get("name"): step for step in package["jobs"]["build"]["steps"]}
     assert "inputs.release-tag" in steps["Require a release tag"]["env"]["REF"]
     assert steps["Stamp the tag version"]["env"]["REF_NAME"] == "${{ inputs.release-tag || github.ref_name }}"
     assert "inputs.release-tag" in steps["Verify release version"]["with"]["ref"]
@@ -235,9 +244,9 @@ def test_a_green_version_bump_tags_and_publishes_in_the_same_run() -> None:
 
 
 @pytest.mark.spec("PIPE-RELEASE-R018.4")
-def test_auto_tag_runs_only_after_every_check_of_the_commit_succeeded() -> None:
+def test_release_plan_runs_only_after_every_check_of_the_commit_succeeded() -> None:
     jobs = _jobs()
-    tag = jobs["auto-tag"]
+    tag = jobs["release-plan"]
     # Every main-push job of the run is a need; the condition is the implicit success() of all
     # needs, never always()/failure()/cancelled() and never a skipped need.
     assert set(tag["needs"]) == {"org-site", "main"}
@@ -246,7 +255,7 @@ def test_auto_tag_runs_only_after_every_check_of_the_commit_succeeded() -> None:
     assert tag["if"].startswith(MAIN)
     for need in ("org-site", "main"):
         assert f"needs.{need}.result == 'success'" in tag["if"]
-    assert tag["permissions"] == {"contents": "write"}
+    assert tag["permissions"] == {"contents": "read"}
     # Checks of other workflows on the same commit are refused by the script, never tagged red.
     script = (ROOT / "scripts/release_autotag.py").read_text(encoding="utf-8")
     assert "check-runs" in script
@@ -255,8 +264,24 @@ def test_auto_tag_runs_only_after_every_check_of_the_commit_succeeded() -> None:
 @pytest.mark.spec("PIPE-RELEASE-R018.4")
 def test_no_job_asks_for_a_permission_the_caller_does_not_grant() -> None:
     caller = yaml.safe_load((ROOT / "templates/workflows/connector.yml").read_text(encoding="utf-8"))
-    granted = caller["jobs"]["pipeline"]["permissions"]
     order = {"none": 0, "read": 1, "write": 2}
-    for name, job in _jobs().items():
-        for scope, level in job.get("permissions", {}).items():
-            assert order[level] <= order[granted.get(scope, "none")], f"{name} asks {scope}: {level}"
+    deepest = 0
+
+    def check(workflow: str, granted: dict[str, str], depth: int) -> None:
+        # GitHub refuses the whole run at its start when any nested job asks for more than its caller has,
+        # also a job whose condition is false.
+        nonlocal deepest
+        deepest = max(deepest, depth)
+        document = yaml.safe_load((ROOT / ".github/workflows" / workflow).read_text(encoding="utf-8"))
+        for name, job in document["jobs"].items():
+            asked = job.get("permissions", document.get("permissions", granted))
+            for scope, level in asked.items():
+                assert order[level] <= order[granted.get(scope, "none")], f"{workflow} {name} asks {scope}: {level}"
+            nested = re.fullmatch(r"Knuckles-Team/pipelines/\.github/workflows/([\w-]+\.yml)@main", job.get("uses", ""))
+            assert nested or "uses" not in job, f"{workflow} {name} calls {job.get('uses')}"
+            if nested:
+                check(nested[1], asked, depth + 1)
+
+    check("connector_pipeline.yml", caller["jobs"]["pipeline"]["permissions"], 2)
+    # Caller, connector_pipeline, python_pipeline, package_release; GitHub allows ten levels.
+    assert deepest == 4

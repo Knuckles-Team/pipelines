@@ -1,0 +1,259 @@
+name: Build and check a Python package
+description: >-
+  Build a Python package with uv, prove the wheel and the source distribution, and store both
+  as a workflow artifact. It runs code of the package and of its dependencies, so its job
+  holds no write permission and no secret (PIPE-RELEASE-R018.9).
+inputs:
+  runtime-profiles:
+    description: Additional runtime extras as JSON; base and declared mcp/agent/all are always proven.
+    required: false
+    default: '[]'
+  role-contract:
+    description: >-
+      Optional tracked JSON role/extra contract. Empty keeps existing publishers unchanged;
+      a supplied path runs packaging-roles against the built wheel and readiness receipt.
+    required: false
+    default: ''
+  candidate-digests:
+    description: >-
+      Path of the digests the candidate sandbox recorded (PIPE-RELEASE-R032). When set, the publish step
+      refuses any artifact whose digest differs from the recorded one. Empty publishes without that check.
+    required: false
+    default: ''
+  release-digests:
+    description: >-
+      Path to write the release digests to (PIPE-RELEASE-R019). When set, the wheel and sdist digests and the wheel
+      content digest are computed before publication and a failure stops the release. Empty skips the step.
+    required: false
+    default: ''
+  require-source-commit:
+    description: >-
+      Require every wheel to name its source commit in a Commit Project-URL (PIPE-RELEASE-R019.2): the wheel
+      readiness check fails a wheel without one valid 40 or 64 hex digest. A connector release sets it after
+      `pipelines-connector stamp-source`. Empty or false leaves other packages unchanged.
+    required: false
+    default: 'false'
+  directory:
+    description: >-
+      Directory of the package to build, relative to the repository root (PIPE-RELEASE-R019.5). The default
+      builds the repository's own package; a declared package in a subdirectory is built, checked and
+      published by the same steps.
+    required: false
+    default: '.'
+  planned-tag:
+    description: >-
+      The tag this run creates once its files are checked (PIPE-RELEASE-R018.6). When it already stands and this run
+      holds no stored files, the build is refused. Empty: the triggering ref is the tag, or there is none.
+    required: false
+    default: ''
+outputs:
+  digests:
+    description: JSON of the stored files, path to SHA-256.
+    value: ${{ steps.files.outputs.digests }}
+runs:
+  using: composite
+  steps:
+    # PIPE-RELEASE-R016: uv downloads and managed interpreters persist in the
+    # runner tool cache (the runner work volume outlives each job; the runner
+    # home does not). uv's cache is content-addressed by package, version and
+    # hash, so a lock change simply misses; nothing here relaxes a check.
+    - name: Persist uv downloads across runs
+      shell: bash
+      run: |
+        root="${RUNNER_TOOL_CACHE:-}"
+        if [ -z "$root" ]; then
+          exit 0
+        fi
+        mkdir -p "$root/uv-cache" "$root/uv-python"
+        {
+          echo "UV_CACHE_DIR=$root/uv-cache"
+          echo "UV_PYTHON_INSTALL_DIR=$root/uv-python"
+        } >> "$GITHUB_ENV"
+
+    - name: Bind source commit
+      uses: ./.pipeline-contract/.github/actions/verify-source-commit
+      with:
+        phase: before
+
+    - name: Read the package name
+      id: package_name
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: echo "name=$(python3 -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["name"])')" >> "$GITHUB_OUTPUT"
+
+    # PIPE-RELEASE-R018.6: the files a release run checked are stored under one name before its tag exists. A later
+    # attempt of the same run takes those files instead of building again, so it checks and publishes the same bytes.
+    - name: Clear the output directories
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: rm -rf dist dist-sdist
+
+    - name: Restore the checked files of an earlier attempt
+      if: github.run_attempt != '1'
+      uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      with:
+        pattern: checked-release-${{ steps.package_name.outputs.name }}
+        merge-multiple: true
+        path: ${{ inputs.directory }}
+
+    - name: Read which files were restored
+      id: restored
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        shopt -s nullglob
+        files=(dist/*.whl dist-sdist/*.tar.gz)
+        case "${#files[@]}" in
+          0) echo "files=false" >> "$GITHUB_OUTPUT" ;;
+          2) echo "files=true" >> "$GITHUB_OUTPUT"; echo "::notice::using the files an earlier attempt checked: ${files[*]}" ;;
+          *) echo "::error::the stored release files are incomplete: ${files[*]}"; exit 1 ;;
+        esac
+
+    # The tag of this run is created only after its files are stored. A standing tag without stored files means that
+    # they expired or were deleted; other bytes must not go out under it.
+    - name: Refuse a new build under a standing tag
+      if: inputs.planned-tag != '' && steps.restored.outputs.files != 'true'
+      shell: bash
+      env:
+        PLANNED_TAG: ${{ inputs.planned-tag }}
+        REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+      run: |
+        if ! standing="$(git ls-remote --tags "$REPOSITORY_URL" "refs/tags/$PLANNED_TAG")"; then
+          echo "::error::cannot read whether tag $PLANNED_TAG already stands; nothing is built"
+          exit 1
+        fi
+        if [ -n "$standing" ]; then
+          echo "::error::tag $PLANNED_TAG already stands and this run stores no checked files for it (expired or deleted). Nothing is built again under this tag; release a new version."
+          exit 1
+        fi
+
+    - name: Build package
+      id: build_package
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        RESTORED: ${{ steps.restored.outputs.files }}
+      run: |
+        echo "Creating virtual environment"
+        # Release builds run on the environment version (reference/gate-standard.md
+        # "Python version"); requires-python keeps the 3.12 install floor.
+        uv venv --python 3.14 .venv
+        source .venv/bin/activate
+        echo "Installing build prerequisites"
+        if [ -f requirements.txt ]; then
+          uv pip install -r requirements.txt
+        fi
+        if [ "$RESTORED" != true ]; then
+          echo "Building package"
+          uv build --wheel --no-create-gitignore
+        fi
+
+    - name: Verify source commit after build
+      uses: ./.pipeline-contract/.github/actions/verify-source-commit
+      with:
+        phase: after
+
+    - name: Prove wheel runtime readiness
+      uses: ./.pipeline-contract/.github/actions/wheel-readiness
+      with:
+        runtime-profiles: ${{ inputs.runtime-profiles }}
+        require-source-commit: ${{ inputs.require-source-commit }}
+        working-directory: ${{ inputs.directory }}
+        artifact-name: release-readiness-${{ steps.package_name.outputs.name }}
+
+    - name: Prove opt-in packaging role closure
+      if: inputs.role-contract != ''
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        ROLE_CONTRACT: ${{ inputs.role-contract }}
+        RUNTIME_PROFILES: ${{ inputs.runtime-profiles }}
+      run: |
+        set -euo pipefail
+        test -f "$ROLE_CONTRACT" && test ! -L "$ROLE_CONTRACT"
+        git ls-files --error-unmatch -- "$ROLE_CONTRACT" >/dev/null
+        shopt -s nullglob
+        wheels=(dist/*.whl)
+        test "${#wheels[@]}" -eq 1
+        wheel="${wheels[0]}"
+        wheel_sha256="$(sha256sum "$wheel" | cut -d ' ' -f 1)"
+        uvx --from "git+https://${{ job.workflow_repository }}@${{ job.workflow_sha }}" pipelines-hook packaging-roles \
+          --contract "$ROLE_CONTRACT" \
+          --wheel "$wheel" \
+          --wheel-sha256 "$wheel_sha256" \
+          --receipt release-readiness.json \
+          --readiness-checker "$GITHUB_WORKSPACE"/.pipeline-contract/.github/actions/wheel-readiness/readiness.py \
+          --runtime-profiles "$RUNTIME_PROFILES"
+
+    # PIPE-RELEASE-R008: the wheel and the source distribution publish together.
+    # The sdist builds into its own directory so dist/ stays wheel-only for the
+    # wheel guard, and the source phase proves it by an isolated wheel rebuild.
+    - name: Build source distribution
+      if: steps.restored.outputs.files != 'true'
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      run: |
+        uv build --sdist --no-create-gitignore --out-dir dist-sdist
+
+    - name: Prove source distribution rebuild
+      uses: ./.pipeline-contract/.github/actions/wheel-readiness
+      with:
+        phase: source
+        directory: dist-sdist
+        runtime-profiles: ${{ inputs.runtime-profiles }}
+        require-source-commit: ${{ inputs.require-source-commit }}
+        receipt: sdist-readiness.json
+        working-directory: ${{ inputs.directory }}
+        artifact-name: release-readiness-sdist-${{ steps.package_name.outputs.name }}
+
+    - name: Verify the artifacts match the candidate digests
+      if: inputs.candidate-digests != ''
+      shell: bash
+      env:
+        CANDIDATE_DIGESTS: ${{ inputs.candidate-digests }}
+      run: |
+        uvx --from "git+https://${{ job.workflow_repository }}@${{ job.workflow_sha }}" pipelines-hook candidate-sandbox verify \
+          --digests "$CANDIDATE_DIGESTS"
+
+    # PIPE-RELEASE-R019: the digests of the exact files about to be published are computed before publication and
+    # printed in the job summary. Nothing is posted: arbora records the release itself from the package index.
+    - name: Compute the release digests
+      if: inputs.release-digests != ''
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        RELEASE_DIGESTS: ${{ inputs.release-digests }}
+      run: |
+        set -euo pipefail
+        wheels=(dist/*.whl)
+        sdists=(dist-sdist/*.tar.gz)
+        [ "${#wheels[@]}" -eq 1 ] && [ "${#sdists[@]}" -eq 1 ] || { echo "::error::expected exactly one wheel and one sdist" >&2; exit 1; }
+        uvx --from "scion-sdk>=0.13.0" connector-release-digest "${wheels[0]}" --sdist "${sdists[0]}" > "$RELEASE_DIGESTS"
+        {
+          echo "### Release digests"
+          echo '```json'
+          cat "$RELEASE_DIGESTS"
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    # The digests are taken from the files as they are stored. Every later job compares its copy with them.
+    - name: Record the digests of the checked files
+      id: files
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        RELEASE_FILES: ${{ github.action_path }}/../verify-release-files/release_files.py
+      run: |
+        digests="$(python3 -I "$RELEASE_FILES" record)"
+        echo "digests=$digests" >> "$GITHUB_OUTPUT"
+
+    - name: Upload Artifact
+      id: upload_artifact
+      if: steps.restored.outputs.files != 'true'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: checked-release-${{ steps.package_name.outputs.name }}
+        path: |
+          ${{ inputs.directory }}/dist/*.whl
+          ${{ inputs.directory }}/dist-sdist/*.tar.gz
+        if-no-files-found: error
