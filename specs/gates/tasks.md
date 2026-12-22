@@ -359,3 +359,6 @@
 - [ ] T364 [US1] PIPE-GATES-R133.7 The gate resolves every tool to its own method and never takes a declaration from a name ending.
 - [ ] T365 [US1] PIPE-GATES-R133.8 The gate admits a declared write to our own state without confirmation, lists it and refuses the declaration on an outside call.
 - [ ] T366 [US1] PIPE-GATES-R133.9 The gate starts each own start command offline, judges its tools and reports a different tool set.
+- [x] T370 [US1] PIPE-GATES-R137 The pinned engine imports the connector's whole pack and its refusals are the violations.
+- [x] T371 [US1] PIPE-GATES-R137.1 Only the engine that the lock pins gives a verdict.
+- [x] T372 [US1] PIPE-GATES-R137.2 Publish the hook with its own id, outside the standard.

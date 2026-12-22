@@ -50,6 +50,14 @@
   always_run: true
   require_serial: true
   stages: [pre-commit, pre-push]
+- id: connector-pack-import
+  name: Connector pack - the pinned knowledge engine accepts the connector's whole pack
+  entry: pipelines-hook connector-pack-import
+  language: python
+  pass_filenames: false
+  always_run: true
+  require_serial: true
+  stages: [pre-push]
 - id: secret-fields
   name: Secret fields - no served response, schema or recorded output carries credential material
   entry: pipelines-hook secret-fields

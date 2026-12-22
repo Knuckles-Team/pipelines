@@ -34,6 +34,7 @@ KEPT = {
     "connector-graphql",
     "connector-standard",
     "connector-effects",
+    "connector-pack-import",
     "secret-fields",
     "sql-interpolation",
     "select-star",
