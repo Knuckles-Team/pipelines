@@ -78,6 +78,7 @@ class Outside:
         self.tags = {"latest": b'{"manifests": []}'}
         self.blobs = {sha(LAYERS[0])}
         self.upload_host = ""
+        self.tokens, self.ends_at_blob, self.sent = 0, 0, []  # type: tuple[int, int, list[tuple[str, int, int]]]
         self.draft, self.commit, self.make_latest = True, COMMIT, ""
         self.requests: list[tuple[str, str]] = []
         self.broken: Callable[[str, str], bool] = lambda method, path: False
@@ -105,7 +106,8 @@ class Outside:
                     urls = [{"filename": n, "digests": {"sha256": d}} for n, d in outside.files.items()]
                     self.answer(200 if urls else 404, json.dumps({"urls": urls}).encode())
                 elif path == "/token":
-                    self.answer(200, b'{"token": "short"}')
+                    outside.tokens += 1
+                    self.answer(200, json.dumps({"token": f"short-{outside.tokens}"}).encode())
                 elif path.startswith("/v2/"):
                     self.registry(path, body)
                 else:
@@ -113,7 +115,13 @@ class Outside:
 
             def registry(self, path: str, body: bytes) -> None:
                 reference = path.rsplit("/", 1)[1]
-                if self.headers.get("Authorization") != "Bearer short":
+                valid = self.headers.get("Authorization") == f"Bearer short-{outside.tokens}"
+                if "/blobs/uploads/" in path and self.command == "PUT" and valid:
+                    # The token ends while the bytes of this blob are on their way.
+                    valid = len(outside.sent) + 1 != outside.ends_at_blob
+                    outside.sent.append((sha(body), len(body), outside.tokens))
+                if not valid:
+                    outside.requests.pop()  # refused, so it changed nothing
                     realm = f'Bearer realm="{outside.url}/token",service="registry"'
                     self.answer(401, WWW_Authenticate=realm)
                     return
@@ -400,6 +408,65 @@ def change_starts(candidate: Path, change: Callable[[list], list]) -> None:
     seal(candidate)
 
 
+def test_a_token_that_ends_during_a_blob_is_renewed_and_the_same_bytes_are_sent_again(
+    candidate: Path, tmp_path: Path, outside: Outside
+) -> None:
+    large = b"x" * 20_000_000
+    image = manifest(LAYERS[3], LAYERS[0], large)
+    index = json.dumps(
+        {
+            "mediaType": INDEX_TYPE,
+            "manifests": [
+                {
+                    "mediaType": MANIFEST_TYPE,
+                    "digest": sha(image),
+                    "platform": {"os": "linux", "architecture": "amd64"},
+                }
+            ],
+        }
+    ).encode()
+    files = {item: f"blobs/sha256/{sha(item)[7:]}" for item in (large, LAYERS[3], LAYERS[0], image, index)}
+    with tarfile.open(candidate / ARCHIVE, "w") as archive:
+        for content, name in [
+            *files.items(),
+            (json.dumps({"manifests": [{"digest": sha(index)}]}).encode(), "index.json"),
+        ]:
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+    data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
+    data["images"] |= {"index": sha(index), "platforms": {"linux/amd64": sha(image)}}
+    data["starts"] = [{"name": "linux/amd64", "digest": sha(image), "by": "job", "steps": publish.START_STEPS}]
+    (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
+    seal(candidate)
+    outside.ends_at_blob = 1 + sorted([sha(large), sha(LAYERS[3])]).index(sha(large))
+    _, out = record(candidate, tmp_path, tested=[{"name": WHEEL, "digest": sha(b"wheel")}])
+    publish.main(["sign-off", "--set", str(candidate), "--evidence", str(out), "--by", "owner"])
+    assert run(candidate, out, "--execute") == 0
+    first, second = (item for item in outside.sent if item[0] == sha(large))
+    # The same 20 MB, and a newer token.
+    assert first[:2] == second[:2] == (sha(large), len(large)) and second[2] > first[2]
+    assert outside.tags["1.2.3"] == index
+    # Each blob starts with a token of its own.
+    assert len({token for _, _, token in outside.sent}) == len(outside.sent) == 3
+
+
+def test_the_evidence_keeps_the_words_of_the_approval(
+    candidate: Path, evidence: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(candidate, evidence) == 0 and "signed off by owner at " in capsys.readouterr().out
+    words = "the owner wrote on 2026-01-01 at 10:00: release it"
+    sign = ["sign-off", "--set", str(candidate), "--evidence", str(evidence), "--by", "deputy", "--note"]
+    assert publish.main([*sign, words]) == 0
+    assert json.loads(evidence.read_text(encoding="utf-8"))["sign_off"]["note"] == words
+    capsys.readouterr()
+    assert run(candidate, evidence) == 0
+    assert words in capsys.readouterr().out
+    before = evidence.read_bytes()
+    assert publish.main([*sign, " "]) == 1 and "EVIDENCE_INVALID" in capsys.readouterr().out
+    assert evidence.read_bytes() == before
+
+
 def test_a_program_that_nothing_started_is_neither_signed_off_nor_published(
     candidate: Path, tmp_path: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -485,12 +552,17 @@ def test_a_start_proof_counts_only_for_its_digest_and_with_every_step(
 
 
 def test_an_upload_counts_only_when_the_index_serves_it(
-    candidate: Path, evidence: Path, outside: Outside, monkeypatch: pytest.MonkeyPatch
+    candidate: Path,
+    evidence: Path,
+    outside: Outside,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setattr(publish, "run_uploader", lambda file, url, folder: None)
     with pytest.raises(CannotRun, match="does not serve"):
         run(candidate, evidence, "--execute")
     assert not outside.changes()
+    assert capsys.readouterr().out.count("waiting until the index serves it") == 1
 
 
 def test_images_and_the_github_release_are_optional(

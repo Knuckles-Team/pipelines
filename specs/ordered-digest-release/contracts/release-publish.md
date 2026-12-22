@@ -2,7 +2,6 @@
 
 Provider: pipelines PIPE-RELEASE-R029.7
 Consumer: medulla MEDULLA-CONTRACT-R070.13
-Consumer: medulla MEDULLA-CONTRACT-R070.15
 
 ## Wire shape
 
@@ -21,10 +20,10 @@ Every wheel and every platform of the image needs a proof that it starts, for ex
 The smoke test writes `smoke.json`: `passed`, `finished_at`, `checks` (a list of `name`, `passed` and an optional `detail`) and `tested` (a list of `name` and `digest`). A tested name is a file name, a platform such as `linux/amd64`, or `image index`. The commands of the provider turn it into the one evidence file:
 
 1. `pipelines-hook release-publish record --set <dir> --smoke <smoke.json> --out <evidence.json>`, with one `--follows <file>=<date>` for each announced file
-2. `pipelines-hook release-publish sign-off --set <dir> --evidence <evidence.json> --by <name>`
+2. `pipelines-hook release-publish sign-off --set <dir> --evidence <evidence.json> --by <name>`, with `--note <text>` for the words and the time of an approval that another person gave
 3. `pipelines-hook release-publish run --set <dir> --evidence <evidence.json> [--execute]`
 
-The evidence file holds `schema` (`release-evidence/1`), `candidate_set`, `commit`, `smoke`, `sign_off` (`by`, `at`, `approves`) and, when the set announces files, `follows` (file name to date). `approves` is the digest of the set, the commit, the smoke and `follows` together, so new evidence makes an old sign-off invalid.
+The evidence file holds `schema` (`release-evidence/1`), `candidate_set`, `commit`, `smoke`, `sign_off` (`by`, `at`, `approves` and optionally `note`) and, when the set announces files, `follows` (file name to date). `approves` is the digest of the set, the commit, the smoke and `follows` together, so new evidence makes an old sign-off invalid.
 
 ## Refusal codes
 

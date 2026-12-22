@@ -1,7 +1,7 @@
 """release-publish: publish one signed-off candidate set, byte for byte, and build nothing (PIPE-RELEASE-R029.7).
 
     pipelines-hook release-publish record   --set DIR --smoke smoke.json --out evidence.json [--follows FILE=DATE]
-    pipelines-hook release-publish sign-off --set DIR --evidence evidence.json --by NAME
+    pipelines-hook release-publish sign-off --set DIR --evidence evidence.json --by NAME [--note TEXT]
     pipelines-hook release-publish run      --set DIR --evidence evidence.json [--execute]
 
 The candidate set is one directory. ``SHA256SUMS`` lists every other file in it, and the SHA-256 of ``SHA256SUMS``
@@ -318,7 +318,9 @@ def check_evidence(evidence: Mapping[str, Any], candidate: CandidateSet, *, sign
     sign_off = evidence.get("sign_off")
     if sign_off is None:
         raise Refused("NOT_SIGNED_OFF", "nobody signed this evidence off")
-    _require(_keys(sign_off, {"by", "at", "approves"}) and all(map(_text, sign_off.values())), code, "sign_off")
+    _require(
+        _keys(sign_off, {"by", "at", "approves"}, {"note"}) and all(map(_text, sign_off.values())), code, "sign_off"
+    )
     if sign_off["approves"] != approval(evidence):
         raise Refused("SIGN_OFF_STALE", "the evidence changed after the sign-off")
 
@@ -375,12 +377,12 @@ _OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http(
-    method: str, url: str, headers: Mapping[str, str] | None = None, body: bytes | None = None
+    method: str, url: str, headers: Mapping[str, str] | None = None, body: bytes | None = None, wait: int = 60
 ) -> tuple[int, Any, bytes]:
     """One request; an HTTP error is an answer, and a missing answer stops the run without quoting it."""
     request = urllib.request.Request(url, data=body, method=method, headers=dict(headers or {}))
     try:
-        with _OPENER.open(request, timeout=60) as answer:
+        with _OPENER.open(request, timeout=wait) as answer:
             return answer.status, answer.headers, answer.read()
     except urllib.error.HTTPError as error:
         with error:
@@ -441,10 +443,14 @@ class Index:
                 _sha256(copy.read_bytes()) == self.candidate.files[name], "CANDIDATE_SET_INVALID", f"{name} changed"
             )
             run_uploader(copy, self.endpoints.upload, Path(folder))
-        deadline = time.monotonic() + self.endpoints.patience
+        deadline, waits = time.monotonic() + self.endpoints.patience, False
         while name not in self.served():
             if time.monotonic() > deadline:
                 raise CannotRun(f"release-publish: the index does not serve {name} yet; repeat the run")
+            if not waits:
+                limit = f"at most {self.endpoints.patience / 60:g} minutes"
+                print(f"release-publish: {name} is uploaded; waiting until the index serves it, {limit}", flush=True)
+                waits = True
             time.sleep(self.endpoints.pause)
 
 
@@ -485,7 +491,8 @@ class Registry:
     def request(self, method: str, path: str, headers: Mapping[str, str], body: bytes | None = None) -> Any:
         def send() -> tuple[int, Any, bytes]:
             known = {"Authorization": self.authorization} if self.authorization else {}
-            return _http(method, urllib.parse.urljoin(self.base, path), {**headers, **known}, body)
+            wait = 1800 if body else 60  # a registry answers a large blob only after it has stored it
+            return _http(method, urllib.parse.urljoin(self.base, path), {**headers, **known}, body, wait)
 
         answer = send()
         if answer[0] == 401:
@@ -542,7 +549,12 @@ class Registry:
         self.put(self.images["index"])
 
     def send(self, digest: str) -> None:
-        """One blob in one request; the registry compares the bytes with the digest."""
+        """One blob in one request; the registry compares the bytes with the digest.
+
+        A registry token lives for minutes only, so each blob starts with a new one. When the registry still
+        answers 401, ``request`` takes another token and sends the same bytes once more.
+        """
+        self.authorization = ""
         status, headers, _ = self.request("POST", "blobs/uploads/", {}, b"")
         _expect(status, (202,), "the registry for a new upload")
         place = urllib.parse.urljoin(self.base, headers.get("Location", ""))
@@ -624,6 +636,9 @@ def publish(candidate: CandidateSet, evidence: Mapping[str, Any], endpoints: End
     if missing := required_settings(candidate, execute=execute):
         raise CannotRun(f"release-publish: not set in the environment: {', '.join(missing)}")
     _show(proven, candidate)
+    signed = evidence["sign_off"]
+    note = f": {signed['note']}" if "note" in signed else ""
+    print(f"release-publish: signed off by {signed['by']} at {signed['at']}{note}")
     # Every part is read before the first change, so a wrong digest anywhere leaves everything as it was.
     steps = Index(candidate, endpoints).steps() if candidate.packages() else []
     steps += Registry(candidate).steps() if candidate.images else []
@@ -650,6 +665,7 @@ def main(argv: list[str]) -> int:
     )
     sign.add_argument("--evidence", type=Path, required=True)
     sign.add_argument("--by", required=True, help="who signs off")
+    sign.add_argument("--note", help="the words and the time of the approval, when another person gave it")
     run.add_argument("--evidence", type=Path, required=True)
     mode = run.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the steps and change nothing (the default)")
@@ -672,9 +688,10 @@ def main(argv: list[str]) -> int:
         if args.command == "sign-off":
             check_evidence(evidence, candidate, signed=False)
             _show(proofs(evidence, candidate), candidate)
-            _write(
-                args.evidence, evidence | {"sign_off": {"by": args.by, "at": _now(), "approves": approval(evidence)}}
-            )
+            _require(args.note is None or args.note.strip(), "EVIDENCE_INVALID", "the note is empty")
+            sign_off = {"by": args.by, "at": _now(), "approves": approval(evidence)}
+            sign_off |= {} if args.note is None else {"note": args.note}
+            _write(args.evidence, evidence | {"sign_off": sign_off})
             print(f"release-publish: {args.by} signed off {candidate.digest}")
             return 0
         publish(candidate, evidence, ENDPOINTS, execute=args.execute)
