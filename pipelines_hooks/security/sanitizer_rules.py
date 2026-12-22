@@ -86,12 +86,17 @@ PLACEHOLDER_VALUES = frozenset(
     }
 )
 PLACEHOLDER_PREFIXES = ("your_", "your-", "dummy", "example", "mock")
+#: The name of a setting that holds a credential, such as the variable a client reads: three words or more in
+#: capitals, each at most sixteen letters and two digits, the last one saying what the setting holds.
+_SETTING_NAME = re.compile(r"(?:[A-Z]{1,16}[0-9]{0,2}_){2,}(?:SECRET|TOKEN|KEY|PASSWORD)")
 
 
 def is_placeholder(match: str) -> bool:
     """Only the quoted VALUE is judged, so a name like ``secret_example`` cannot hide a credential."""
     assignment = re.search(r"['\"]([^'\"]+)['\"]\s*$", match)
     candidate = (assignment.group(1) if assignment else match).strip()
+    if assignment and _SETTING_NAME.fullmatch(candidate):
+        return True
     lowered = candidate.lower()
     if not candidate or "*" in candidate or lowered in PLACEHOLDER_VALUES or lowered.startswith(PLACEHOLDER_PREFIXES):
         return True
