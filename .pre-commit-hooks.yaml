@@ -659,6 +659,13 @@
   pass_filenames: false
   always_run: true
   stages: [manual]
+- id: reproducible-build
+  name: Release build - two builds of one source tree give byte-identical files
+  entry: pipelines-hook reproducible-build
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
 - id: release-packages
   name: Release packages - the declared package directories exist, are distinct and are listed in dependency order
   entry: pipelines-hook release-packages
