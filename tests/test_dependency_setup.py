@@ -13,6 +13,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 from pipelines_hooks.core import browser
 from pipelines_hooks.core.errors import SCANNERS_REMEDY, Unavailable
@@ -178,4 +179,17 @@ def test_every_caller_setup_step_receives_the_identity_catalog() -> None:
         steps = workflow.split("- name: Caller setup")[1:]
         assert steps, name
         for step in steps:
-            assert "PROHIBITED_IDENTITY_CATALOG: ${{ vars.PROHIBITED_IDENTITY_CATALOG }}" in step.split("run:")[0], name
+            passed = "${{ secrets.PROHIBITED_IDENTITY_CATALOG || vars.PROHIBITED_IDENTITY_CATALOG }}"
+            assert f"PROHIBITED_IDENTITY_CATALOG: {passed}" in step.split("run:")[0], name
+
+
+@pytest.mark.spec("PIPE-GATES-R016.42")
+def test_every_reusable_workflow_hands_the_identity_catalog_on_as_an_optional_secret() -> None:
+    name = "PROHIBITED_IDENTITY_CATALOG"
+    carriers = ("connector_pipeline.yml", "connector_pr_pipeline.yml", "gates_pipeline.yml", "main_pipeline.yml")
+    for carrier in carriers:
+        workflow = yaml.safe_load((ROOT / ".github/workflows" / carrier).read_text(encoding="utf-8"))
+        assert workflow[True]["workflow_call"]["secrets"][name] == {"required": False}, carrier
+        for job, body in workflow["jobs"].items():
+            if str(body.get("uses", "")).split("@")[0].rsplit("/", 1)[-1] in carriers:
+                assert body["secrets"][name] == f"${{{{ secrets.{name} }}}}", f"{carrier}:{job}"

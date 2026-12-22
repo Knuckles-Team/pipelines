@@ -60,6 +60,16 @@ def test_privacy_fires_on_a_catalog_identity_in_a_file_body(repo: Repo, catalog:
     assert repo.run("tracked-privacy", "--identity-catalog", str(catalog)) == 1
 
 
+@pytest.mark.spec("PIPE-GATES-R016.42")
+def test_no_output_holds_a_catalog_name(repo: Repo, catalog: Path, capfd: pytest.CaptureFixture[str]) -> None:
+    repo.commit({f"docs/{IDENTITY}.md": f"Text.\n{IDENTITY.capitalize()} wrote this.\n", "docs/b.md": f"{IDENTITY}\n"})
+    assert repo.run("tracked-privacy", "--identity-catalog", str(catalog)) == 1
+    shown = "".join(capfd.readouterr())
+    assert IDENTITY not in shown.lower()
+    assert "docs/b.md:1:" in shown
+    assert shown.count("path withheld (sha256 ") == 2
+
+
 def test_privacy_cannot_run_without_its_catalog(repo: Repo, tmp_path: Path) -> None:
     assert repo.run("tracked-privacy", "--identity-catalog", str(tmp_path / "absent.json")) == 2
 

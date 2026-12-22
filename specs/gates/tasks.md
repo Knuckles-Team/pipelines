@@ -125,7 +125,7 @@
 - [x] T104 PIPE-GATES-R016.39 Ontology artifacts are generated at release, not committed.
 - [x] T105 PIPE-GATES-R016.40 The connector PR gate runs dupehound.
 - [x] T106 PIPE-GATES-R016.41 The repo-local version hook leaves the connector (migrate e).
-- [x] T107 PIPE-GATES-R016.42 The connector PR gate installs the identity catalog from the caller's variable.
+- [x] T107 PIPE-GATES-R016.42 The connector PR gate installs the identity catalog from the caller's secret.
 - [x] T108 PIPE-GATES-R016.43 Home paths are case-sensitive path segments.
 - [x] T109 PIPE-GATES-R016.44 The connector repository set is the workspace manifest's agents group intersected with the non-archived GitHub repositories.
 - [x] T110 PIPE-GATES-R016.50 Wave 1 (Scion SDK 0.5) rule w1.g1.

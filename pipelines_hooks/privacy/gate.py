@@ -23,6 +23,9 @@ from pipelines_hooks.privacy.identities import derive_identity_candidates
 from pipelines_hooks.privacy.identity_catalog import IdentityPolicyError, load_identity_catalog
 from pipelines_hooks.privacy.identity_scan import scan_prohibited_identities
 
+#: The category of a catalog hit; a hit on line 0 is in the path of the file.
+IDENTITY_CATEGORY = "model-specific identity in tracked artifact"
+
 
 @dataclass
 class Findings:
@@ -76,7 +79,7 @@ def scan(root: Path, identities: tuple[bytes, ...]) -> list[tuple[str, int, str,
         if path.suffix.casefold() in inventory.SOURCE_SUFFIXES:
             _scan_runtime(path, root, findings)
     for hit in scan_prohibited_identities(root, files, identities):
-        findings.add(hit.path, hit.line, category="model-specific identity in tracked artifact", text=hit.evidence)
+        findings.add(hit.path, hit.line, category=IDENTITY_CATEGORY, text=hit.evidence)
     return sorted(findings.rows)
 
 
@@ -103,7 +106,10 @@ def main(argv: list[str]) -> int:
     if not rows:
         print("Tracked artifact privacy gate PASSED.")
         return 0
+    # A path can carry the name itself: such a file is shown by the digest of its path.
+    named = {path for path, line, category, _digest in rows if line == 0 and category == IDENTITY_CATEGORY}
     for path, line, category, _digest in rows:
-        print(f"  - {path}:{line}: {category}")
+        shown = f"path withheld (sha256 {hashlib.sha256(path.encode()).hexdigest()[:16]})" if path in named else path
+        print(f"  - {shown}:{line}: {category}")
     print("Matched values are intentionally suppressed.", file=sys.stderr)
     return 1
