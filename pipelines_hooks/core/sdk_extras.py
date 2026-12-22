@@ -42,6 +42,7 @@ SDK_EXTRAS: dict[str, str] = {
     "gql": "graphql",
     "graphql-core": "graphql",
     "rdflib": "integrity",
+    "gssapi": "kerberos",
     "mypy": "lint",
     "pre-commit": "lint",
     "ruff": "lint",
