@@ -152,4 +152,6 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T477 PIPE-CONNSPEC-R001.4 A `Spec:` value separates IDs by commas, whitespace or a slash.
 - [ ] T479 PIPE-CONNSPEC-R001.5 A rollup parent named in a trailer is proven by its children.
 - [ ] T480 PIPE-CONNSPEC-R203 The status generator applies a demotion report: a failing bound test demotes a VERIFIED row to LANDED.
+- [ ] T481 [US1] PIPE-CONNSPEC-R204 State the condensed MCP surface in `reference/connector-surface.md`.
+- [ ] T482 [US1] PIPE-CONNSPEC-R205 The `connector-api-parity` member reads the served surface census (`pipelines_hooks/connector/api_parity.py`, `pipelines_hooks/connector/served_tools.py`).
 - [ ] T481 PIPE-CONNSPEC-R202 The pinned prover toolchain moves to Lean 4.37.1.
