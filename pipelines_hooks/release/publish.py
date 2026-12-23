@@ -6,7 +6,8 @@
 
 The candidate set is one directory. ``SHA256SUMS`` lists every other file in it, and the SHA-256 of ``SHA256SUMS``
 is the digest of the set. ``candidate.json`` names the commit and the version, and optionally the server image, the
-GitHub release, the start proofs of the native build jobs and the files that follow later for the same version.
+GitHub release, the start proofs of the native build jobs, the symbol file of each platform wheel and the files that
+follow later for the same version. A platform wheel without its symbol file refuses the set.
 ``record`` accepts such a set only when each of these files is also named by hand, with its date. The evidence names the digest of the set, the smoke result and the sign-off.
 
 ``run`` contacts nothing until the evidence vouches for this exact set. It then reads the state of every part and
@@ -56,7 +57,8 @@ INDEX_TYPES = "application/vnd.oci.image.index.v1+json, application/vnd.docker.d
 #: The files that hold no program. A file of another kind refuses the set, so nothing slips past the start proof.
 #: The programs in the image archive are its platforms, and each of them needs a proof of its own.
 ARCHIVE = ".oci.tar"
-KINDS = {".tar.gz": "source archive", ".json": "metadata", ARCHIVE: "image archive"}
+SYMBOLS = ".tar.zst"
+KINDS = {".tar.gz": "source archive", ".json": "metadata", ARCHIVE: "image archive", SYMBOLS: "symbol file"}
 
 
 class Refused(Exception):
@@ -168,7 +170,7 @@ def load_set(directory: Path) -> CandidateSet:
 
     data = _json_object(directory / CANDIDATE, code)
     _require(
-        _keys(data, {"commit", "version", "latest"}, {"images", "github_release", "starts", "follows"}),
+        _keys(data, {"commit", "version", "latest"}, {"images", "github_release", "starts", "follows", "symbols"}),
         code,
         f"{CANDIDATE}: keys",
     )
@@ -201,6 +203,7 @@ def load_set(directory: Path) -> CandidateSet:
         _project(name)
     for name in listed:
         _kind(name)
+    _check_symbols(data.get("symbols", []), found)
     archive = _archive(directory / images["file"], images) if images else None
     starts, follows = _starts(data.get("starts", []), found), _follows(data, found)
     return replace(found, starts=starts, follows=follows, archive=archive)
@@ -211,6 +214,25 @@ def _archive(path: Path, images: Mapping[str, Any]) -> ImageArchive:
         return load_archive(path, images["index"], images["platforms"])
     except ValueError as error:
         raise Refused("IMAGE_DIGEST_DIFFERS", f"{path.name}: {error}") from None
+
+
+def _check_symbols(entries: object, candidate: CandidateSet) -> None:
+    """Refuse a platform wheel without its symbol file: nobody could read a crash of that release."""
+    code = "CANDIDATE_SET_INVALID"
+    _require(isinstance(entries, list), code, f"{CANDIDATE}: symbols")
+    assert isinstance(entries, list)
+    named: dict[str, str] = {}
+    for item in entries:
+        shaped = _keys(item, {"name", "file", "build_id"}) and all(map(_text, item.values()))
+        _require(shaped and item["name"] not in named, code, "an entry of symbols needs a name, a file and a build_id")
+        _require(item["name"] in candidate.files, code, f"symbols names {item['name']}, which is not in the set")
+        _require(item["build_id"] in item["file"], code, f"{item['file']} does not carry its build-id")
+        named[item["name"]] = item["file"]
+    held = {name for name in candidate.files if name.endswith(SYMBOLS)}
+    native = {name for name in candidate.files if name.endswith(".whl") and not name.endswith("-any.whl")}
+    if absent := sorted((native - named.keys()) | {name for name, file in named.items() if file not in held}):
+        raise Refused("SYMBOLS_MISSING", f"no symbol file in the set for {', '.join(absent)}")
+    _require(held == set(named.values()), code, f"{CANDIDATE} does not name every symbol file")
 
 
 def _starts(proofs: object, candidate: CandidateSet) -> dict[str, str]:

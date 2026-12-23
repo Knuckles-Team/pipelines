@@ -348,6 +348,39 @@ def test_a_directory_that_differs_from_its_sums_is_no_candidate_set(
     assert "CANDIDATE_SET_INVALID" in capsys.readouterr().out and not outside.requests
 
 
+NATIVE, SYMBOL_FILE = "demo-1.2.3-cp39-abi3-win_amd64.whl", "symbols-windows-abc123.tar.zst"
+
+
+@pytest.mark.parametrize(
+    ("fault", "code"),
+    [
+        ("", ""),
+        ("no entry", "SYMBOLS_MISSING"),
+        ("no file", "SYMBOLS_MISSING"),
+        ("not named", "CANDIDATE_SET_INVALID"),
+        ("other build-id", "CANDIDATE_SET_INVALID"),
+        ("unknown wheel", "CANDIDATE_SET_INVALID"),
+    ],
+)
+def test_a_platform_wheel_without_its_symbol_file_is_not_recorded(
+    candidate: Path, tmp_path: Path, outside: Outside, capsys: pytest.CaptureFixture[str], fault: str, code: str
+) -> None:
+    (candidate / NATIVE).write_bytes(b"native")
+    entry = {"name": NATIVE, "file": SYMBOL_FILE, "build_id": "abc123"}
+    if fault != "no file":
+        (candidate / SYMBOL_FILE).write_bytes(b"symbols")
+    if fault == "not named":
+        (candidate / "symbols-windows-def456.tar.zst").write_bytes(b"more")
+    entry |= {"other build-id": {"build_id": "def456"}, "unknown wheel": {"name": "other.whl"}}.get(fault, {})
+    data = json.loads((candidate / "candidate.json").read_text(encoding="utf-8"))
+    data["symbols"] = [] if fault == "no entry" else [entry]
+    (candidate / "candidate.json").write_text(json.dumps(data), encoding="utf-8")
+    seal(candidate)
+    status, out = record(candidate, tmp_path)
+    assert (status, out.exists()) == ((1, False) if fault else (0, True))
+    assert code in capsys.readouterr().out and not outside.requests
+
+
 def test_other_bytes_anywhere_outside_stop_the_run_before_the_first_change(
     candidate: Path, evidence: Path, outside: Outside, capsys: pytest.CaptureFixture[str]
 ) -> None:
