@@ -68,7 +68,7 @@ A consumer repository calls the reusable release train workflow at `@main`. Ever
 - **FR-005**: The release plan derives from the dependency graph. Rows: `PIPE-RELEASE-R025`, `PIPE-RELEASE-R025.2`.
 - **FR-006**: Program exit gates are plan sections with owning rows. Rows: `PIPE-RELEASE-R026`, `PIPE-RELEASE-R026.1`.
 - **FR-007**: A dev pre-release flows from every fully-green main run, a stable release promotes a validated SHA, and the weekly cut refuses a red SHA and never batches more than one week of main. Rows: `PIPE-RELEASE-R034`.
-- **FR-008**: Each repository has its next two releases scoped, a release that is not ready stops, and its notes state in plain words what it does. Rows: `PIPE-RELEASE-R036`, `PIPE-RELEASE-R036.1`, `PIPE-RELEASE-R036.2`, `PIPE-RELEASE-R036.3`.
+- **FR-008**: Each repository has its next two releases scoped, a release that is not ready stops, and its notes state in plain words what it does. Rows: `PIPE-RELEASE-R036`, `PIPE-RELEASE-R036.1`, `PIPE-RELEASE-R036.2`, `PIPE-RELEASE-R036.3`, `PIPE-RELEASE-R036.6`.
 - **FR-009**: A connector image rebuilt for a new SDK is published only after it serves. Rows: `PIPE-RELEASE-R001.18`.
 
 ## Success Criteria

@@ -368,3 +368,8 @@ commit).
   - Outcome: Both doubled sets are refused with the name and the two jobs; a clean set passes each step, and a byte changed before any step is found there.
   - Refusal triggers: RELEASE_FILE_DOUBLED, RELEASE_DIGEST_CHANGED.
   - Accept: `pytest tests/release/test_collected_files.py::test_a_doubled_name_and_a_changed_digest_stop_the_release -q`.
+- [ ] T195 [US1] PIPE-RELEASE-R036.6 Stop a version whose own requirements have no bound test.
+  - Files: new: `pipelines_hooks/specs/release_rows.py`, new: `tests/hooks/test_spec_release.py`.
+  - Outcome: A bound row and a row of a later release let the version go; each other open row stops it by name.
+  - Refusal triggers: RELEASE_NOT_STATED, RELEASE_NOT_A_VERSION, ROW_WITHOUT_TEST.
+  - Accept: `pytest tests/hooks/test_spec_release.py::test_an_open_row_of_this_version_stops_it -q`.

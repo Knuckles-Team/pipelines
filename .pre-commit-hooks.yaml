@@ -777,6 +777,14 @@
   always_run: true
   stages: [manual]
 
+- id: spec-release
+  name: Spec release - each requirement of the version that is released has a bound test (needs --version)
+  entry: pipelines-hook spec-release
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [manual]
+
 - id: spec-bind-suggest
   name: Spec bind suggest - rank existing tests that may verify a SPECIFIED or LANDED row (read-only)
   entry: pipelines-hook spec-bind-suggest

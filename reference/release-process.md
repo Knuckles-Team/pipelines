@@ -29,6 +29,7 @@ One command does it, with one candidate set and one evidence file. `PIPE-RELEASE
 
 | Step | Command | Result |
 |---|---|---|
+| Check the requirements | `pipelines-hook spec-release --version X.Y.Z` | Each requirement of this version has a bound test; every other open one names a later version |
 | Record the smoke | `pipelines-hook release-publish record --set DIR --smoke smoke.json --out evidence.json` | The evidence names the set and what was tested |
 | Sign off | `pipelines-hook release-publish sign-off --set DIR --evidence evidence.json --by NAME` | The evidence names who approved it and when |
 | Look | `pipelines-hook release-publish run --set DIR --evidence evidence.json` | Prints each step as "already done" or "would do" and changes nothing |

@@ -197,6 +197,8 @@ Status is derived, never committed. `pipelines-hook spec-status --write` compute
 
 The four states are `SPECIFIED`, `LANDED`, `VERIFIED` and `RETIRED`. No spec file writes a state. The upstream `Status:` header is not used.
 
+A live row that has no bound test yet names the version it is planned for, with the clause `Release: X.Y.Z.` in its text. This is a plan and not a state. `pipelines-hook spec-release --version X.Y.Z` runs at a release and stops the version when one of its own rows, or a row without this clause, has no bound test.
+
 Design, architecture, coverage, and cross-repository notes are sections of `plan.md`. Files named `design.md`, `architecture.md`, `coverage.md`, or `cross-repo.md` must not exist.
 
 ## Optional artifacts

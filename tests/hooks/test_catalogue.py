@@ -64,6 +64,7 @@ KEPT = {
     "sdk-conformance",
     "connector-surface-audit",
     "connector-ontology-map",
+    "spec-release",
     "spec-bind-suggest",
     "spec-prefix-rename",
     "spec-id-index",

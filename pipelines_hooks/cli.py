@@ -120,6 +120,7 @@ GATES: dict[str, str] = {
     "spec-prefix-rename": "pipelines_hooks.specs.prefix_rename",
     "spec-bind-suggest": "pipelines_hooks.specs.bind_suggest",
     "spec-trailers": "pipelines_hooks.specs.trailers",
+    "spec-release": "pipelines_hooks.specs.release_rows",
     "spec-templates": "pipelines_hooks.specs.templates_sync",
     "design-tokens": "pipelines_hooks.design.tokens",
     "gate-set": "pipelines_hooks.gate_runner",
