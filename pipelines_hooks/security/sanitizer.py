@@ -19,6 +19,7 @@ from pipelines_hooks.security.marker import is_exempt
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.source_provider import DiskProvider, EngineTreeProvider, FileProvider
 from pipelines_hooks.security.sanitizer_rules import (
+    ASSIGNMENT_LABELS,
     ALLOWED_TXT_NAMES,
     EXCLUDED_DIRS,
     EXCLUDED_EXTENSIONS,
@@ -27,6 +28,7 @@ from pipelines_hooks.security.sanitizer_rules import (
     TRANSIENT_NOTE_PATTERNS,
     TRANSIENT_PY_PATTERNS,
     is_placeholder,
+    self_named_spans,
 )
 
 
@@ -73,10 +75,14 @@ def line_secret_labels(line: str) -> list[str]:
     """Credential labels one source line exposes, unless it carries the justified marker."""
     if is_exempt(line):
         return []
+    named = self_named_spans(line)
     labels: list[str] = []
     for label, pattern in SECRET_PATTERNS:
-        matches = pattern.findall(line)
-        labels.extend(label for m in matches if not is_placeholder(m[0] if isinstance(m, tuple) else m))
+        spans = named if label in ASSIGNMENT_LABELS else []
+        for match in pattern.finditer(line):
+            inside = any(start <= match.start() and match.end() <= end for start, end in spans)
+            if not inside and not is_placeholder(match.group(1) if match.groups() else match.group()):
+                labels.append(label)
     return labels
 
 

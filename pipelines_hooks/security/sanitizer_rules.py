@@ -91,6 +91,17 @@ PLACEHOLDER_PREFIXES = ("your_", "your-", "dummy", "example", "mock")
 _SETTING_NAME = re.compile(r"(?:[A-Z]{1,16}[0-9]{0,2}_){2,}(?:SECRET|TOKEN|KEY|PASSWORD)")
 
 
+#: The two rules that read an assignment; every other rule knows the credential by its own form.
+ASSIGNMENT_LABELS = frozenset({"Generic Secret Assignment", "Generic Token Assignment"})
+#: A name in capitals that is assigned itself, such as the member of a list of refusal codes.
+_NAMES_ITSELF = re.compile(r"(?<![A-Za-z0-9_\-.])([A-Z][A-Z0-9_]*)\s*[:=]\s*(['\"])\1\2")
+
+
+def self_named_spans(line: str) -> list[tuple[int, int]]:
+    """Where a line assigns a name its own text: the value says nothing that the name does not say already."""
+    return [match.span() for match in _NAMES_ITSELF.finditer(line)]
+
+
 def is_placeholder(match: str) -> bool:
     """Only the quoted VALUE is judged, so a name like ``secret_example`` cannot hide a credential."""
     assignment = re.search(r"['\"]([^'\"]+)['\"]\s*$", match)
