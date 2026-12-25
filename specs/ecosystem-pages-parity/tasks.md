@@ -447,3 +447,8 @@
   - Docs: n/a: the receipt is rendered by the benchmarks page and needs no separate document.
   - Accept: `uv run pytest tests/test_time_to_first_agent.py -q`.
 - [ ] T912 [US1] PIPE-PAGES-R118.1 The connector tiles read the SDK's coverage report and count agent coverage.
+- [ ] T913 [US1] PIPE-PAGES-R128 A registered core repository that the discovery answer leaves out is asked for again and then named as an error.
+  - Files: `scripts/architecture_explorer/sources.py`, `tests/test_architecture_sources.py`.
+  - Outcome: An incomplete answer must never remove a core repository from the page in silence.
+  - Refusal triggers: DISCOVERY_CORE_MISSING.
+  - Accept: `uv run pytest tests/test_architecture_sources.py::test_a_registered_core_repository_missing_from_discovery_is_asked_again_and_named -q`.
