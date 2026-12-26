@@ -452,3 +452,5 @@
   - Outcome: The test must check a row with an area, one without and one of another family.
   - Refusal triggers: EVAL_AREA_UNTAGGED.
   - Accept: `pytest tests/test_eval_gate.py::test_a_row_without_its_area_is_refused -q`.
+- [ ] T399 [US1] PIPE-GATES-R148 Write the gate with its configuration and one failing case per proof.
+- [ ] T400 [US1] PIPE-GATES-R149 Add the report of handlers that do not raise again.
