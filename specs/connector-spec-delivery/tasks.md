@@ -154,4 +154,6 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T480 PIPE-CONNSPEC-R203 The status generator applies a demotion report: a failing bound test demotes a VERIFIED row to LANDED.
 - [ ] T481 [US1] PIPE-CONNSPEC-R204 State the condensed MCP surface in `reference/connector-surface.md`.
 - [ ] T482 [US1] PIPE-CONNSPEC-R205 The `connector-api-parity` member reads the served surface census (`pipelines_hooks/connector/api_parity.py`, `pipelines_hooks/connector/served_tools.py`).
+- [ ] T483 [US1] PIPE-CONNSPEC-R001.6 Refuse a push that removes built behaviour without a row for it.
+- [ ] T484 [US1] PIPE-CONNSPEC-R001.7 Keep a row SPECIFIED while its caller chain does not exist.
 - [ ] T481 PIPE-CONNSPEC-R202 The pinned prover toolchain moves to Lean 4.37.1.
