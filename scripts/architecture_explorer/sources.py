@@ -19,7 +19,7 @@ from pipelines_hooks.specs.generator import generate_at
 from pipelines_hooks.specs.part_line import part_declaration
 from pipelines_hooks.specs.requirements_doc import parse_rows
 
-from .details import describe, family_docs, row_parts
+from .details import acceptance_cells, describe, family_docs, row_parts
 from .sdd import CONSTITUTION_PATH
 
 ROW_RE = re.compile(r"^\|\s*`([A-Za-z0-9][A-Za-z0-9.\-]*)`\s*\|(.*)$")
@@ -162,6 +162,7 @@ def rows_for(reader, repo: str, files: set[str], docs: dict[str, dict[str, str]]
         markdown = reader.read(f"specs/{family}/requirements.md")
         text = requirement_text(markdown)
         lines = requirement_lines(markdown)
+        acceptance = acceptance_cells(markdown)
         # Read from the row text, not status.json: a repository's status.json carries depends_on only after it regenerates.
         depends = {row.id: list(row.depends_on) for row in parse_rows(markdown)}
         if docs is not None:
@@ -183,6 +184,7 @@ def rows_for(reader, repo: str, files: set[str], docs: dict[str, dict[str, str]]
                 "repo": repo,
                 "family": family,
                 "text": body,
+                "acceptance": acceptance.get(req["id"], ""),
                 "line": lines.get(req["id"], 0),
                 "req": body.split("|")[0],
                 "spec_id": status.get("spec_id", ""),

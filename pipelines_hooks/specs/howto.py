@@ -42,6 +42,12 @@ FIXES: tuple[tuple[str, str], ...] = (
     ("has no task line", "add '- [ ] T0nn <row ID> <task>' to tasks.md ('pipelines-hook spec add-row' writes it)"),
     ("NEEDS CLARIFICATION", "replace the marker with the real text"),
     ("has an unchecked item", "check the item once the spec text satisfies it"),
+    (
+        "cells, its table header has",
+        "write each '|' inside a cell as '\\|' and give the row one cell per header column",
+    ),
+    ("has an empty acceptance cell", _TEST),
+    ("with no acceptance column", "head the table '| ID | Requirement | Acceptance |'"),
 )
 
 

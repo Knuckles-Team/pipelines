@@ -36,6 +36,7 @@ def _row(
 ) -> dict:
     """A row whose spec declares ``part`` (default: the repository's top-level part; empty declares none)."""
     row = {"id": rid, "title": title, "status": "SPECIFIED", "repo": repo, "family": family, "text": text, "req": text}
+    row["acceptance"] = details.row_parts(text)[1]  # rows_for reads it from the table header
     declared = repo if part is None else part
     return {**row, "part": declared} if declared else row
 

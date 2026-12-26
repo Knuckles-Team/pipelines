@@ -1,7 +1,8 @@
 """spec-standard: every ``specs/<dir>/`` follows the spec standard (reference/spec-standard.md).
 
 Checks per spec directory: file set, title line, spec ID shape, forbidden name words,
-the ``Part:`` placement declaration (``part_line.py``) and the ``specs/README.md`` index
+the ``Part:`` placement declaration (``part_line.py``), the cells of each requirement row
+(``table_cells.py``) and the ``specs/README.md`` index
 entry. Across every authored ``specs/**/*.md`` file: no third-party product or project
 names (``third_party_names.toml``). The narrative, task-line and status-header rules
 (``narrative.py``) fail for a touched file and are advisory for an untouched one. No
@@ -32,6 +33,7 @@ from pipelines_hooks.specs import (
     placement,
     readiness,
     row_paths,
+    table_cells,
 )
 from pipelines_hooks.specs.bindings import test_bindings
 from pipelines_hooks.specs.explorer_registry import RegistryUnavailable, explorer_name, fetch_json
@@ -118,6 +120,13 @@ def check_tombstones(spec_dir: Path) -> list[str]:
         for r in rows
         if (r.retired_reason or "").startswith("replaced by")
     ]
+
+
+def check_cells(spec_dir: Path) -> list[str]:
+    """Rows whose cells do not match their table header (PIPE-READINESS-R007)."""
+    text = _read(spec_dir / "requirements.md")
+    retired = {row.id for row in parse_rows(text) if row.retired_reason is not None}
+    return table_cells.check_table_cells(text, retired)
 
 
 def check_names(name: str, spec_id: str | None) -> list[str]:
@@ -305,6 +314,7 @@ def check_spec(
     found += check_readiness(spec_dir, root, touched or set(), base_ref)
     if spec_id:
         found += check_id(spec_dir, spec_id)
+    found += check_cells(spec_dir)
     found += check_tombstones(spec_dir)
     found += check_names(spec_dir.name, spec_id)
     if connector and spec_id and spec_id.startswith("CONN-"):

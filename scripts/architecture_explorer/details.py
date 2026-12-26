@@ -17,6 +17,8 @@ import shutil
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from pipelines_hooks.specs.table_cells import acceptance_column, table_rows
+
 from .sdd import TASK_RE, open_questions
 from .sdd import slug as anchor_slug
 
@@ -84,6 +86,21 @@ def row_parts(body: str) -> tuple[str, str]:
     """Return the requirement text and the verification text of one requirements.md row (after the ID cell)."""
     cells = split_cells("|" + body)
     return (cells[0] if cells else ""), (cells[1] if len(cells) > 1 else "")
+
+
+def acceptance_cells(markdown: str) -> dict[str, str]:
+    """Map each row ID of a requirements.md to the cell of the column its table header names as acceptance.
+
+    Cells are split as :func:`split_cells` does. A row the header gives no such column maps to nothing.
+    """
+    lines = markdown.splitlines()
+    out: dict[str, str] = {}
+    for row in table_rows(markdown):
+        column = acceptance_column(row.header)
+        cells = split_cells(lines[row.line - 1])
+        if column is not None and column < len(cells):
+            out.setdefault(row.id, cells[column])
+    return out
 
 
 # ---------------------------------------------------------------- description
@@ -607,7 +624,8 @@ def family_detail(
     test_spec = docs.get("test-spec.md", "")
     out_rows = {}
     for row in rows:
-        req, acc = row_parts(row.get("text", ""))
+        req = row_parts(row.get("text", ""))[0]
+        acc = row.get("acceptance", "")
         entry = {"status": row.get("status", ""), "req": render_markdown(req, ctx), **evidence(slug, row)}
         entry["drawer"] = row_drawer(docs, row["id"], ctx, delivery, files, family)
         if acc.strip():

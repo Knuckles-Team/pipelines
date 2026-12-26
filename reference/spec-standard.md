@@ -418,6 +418,7 @@ The six sections `Grounding`, `Assumptions`, `Gap sweep`, `Contradictions`, `Alt
 | Check | Finding |
 |---|---|
 | File set | A required file is absent, a forbidden file exists, or an optional artifact has the wrong kind |
+| Row cells | A requirement row has more or fewer cells than its table header, or an empty acceptance cell. A `\|` inside a cell is written `\\|`. The header names the acceptance column (`PIPE-READINESS-R007`) |
 | Clarification | `spec.md` or `requirements.md` holds an open `[NEEDS CLARIFICATION: …]` marker |
 | Narrative | `spec.md` lacks prioritized stories, Given/When/Then scenarios, Edge Cases or Assumptions, or an `FR-` or `SC-` label names no existing row |
 | Task line | A `tasks.md` task does not match the numbered task line or names no existing row |
@@ -440,7 +441,7 @@ The six sections `Grounding`, `Assumptions`, `Gap sweep`, `Contradictions`, `Alt
 | Readiness | A row the change adds or edits, or a research item it edits or such a row cites, lacks a thick-spec element: a failure-mode matrix line, a test-spec entry, the row shape, a state machine, a held research item or a closed item (hook IDs `READY-*`; staged until 2026-12-15, then blocking for what the change reaches; the rest is printed debt) |
 | Third-party names | Authored `specs/**/*.md` text names a product or project on the denylist in `pipelines_hooks/specs/third_party_names.toml` |
 
-The clarification, file-set, title, ID, name, index and third-party checks always fail on a finding. The narrative, task-line, plan, analysis, checklist, status and part-declaration checks fail for a file the change touches, that is a staged file or a file that differs from the base revision, and are advisory for every other file. An advisory finding prints with the prefix `ADV` and does not change the exit code. An older spec is rewritten when it is next extended.
+The clarification, file-set, row-cells, title, ID, name, index and third-party checks always fail on a finding. The narrative, task-line, plan, analysis, checklist, status and part-declaration checks fail for a file the change touches, that is a staged file or a file that differs from the base revision, and are advisory for every other file. An advisory finding prints with the prefix `ADV` and does not change the exit code. An older spec is rewritten when it is next extended.
 
 The gate exits 0 when clean, 1 on a finding, and 2 when it cannot run. It has no baseline and no suppression.
 

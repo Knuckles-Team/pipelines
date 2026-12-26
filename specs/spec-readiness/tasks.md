@@ -21,3 +21,4 @@
 - [ ] T020 PIPE-READINESS-R006.3 Implement the fix table and bind `test_each_refusal_names_its_fix_the_command_and_the_section`.
 - [ ] T021 PIPE-READINESS-R006.4 Write "How to add a requirement" and bind `test_the_standard_shows_the_generator_output`.
 - [ ] T017 PIPE-READINESS-R005 Implement and bind `test_the_readiness_debt_is_counted_and_written_as_json`.
+- [ ] T022 [US1] PIPE-READINESS-R007 Check row cells against the table header and read acceptance by header name.
