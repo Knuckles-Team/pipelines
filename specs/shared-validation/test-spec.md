@@ -36,6 +36,7 @@ decorated tools, prefixed tools, catalog dispatch, the baseline and the skip cas
 
 ## Row test entries
 
+- `PIPE-VALIDATION-R001.10`: `tests/hooks/test_connector_security_scaffold.py::test_fuzz_and_negative_checks_write_the_evidence_the_contract_expects` observes the written evidence.
 - `PIPE-VALIDATION-R001.5`: `tests/hooks/test_validation_lifecycle.py::test_advisory_report_is_visible_through_registration_and_cli`: both hook registrations are wired to the validation entry, and advisory fail, unavailable and timeout outcomes each render at that entry — exit zero, the grouped advisory line, the remedy and the versioned report.
 
 ## Failure modes
@@ -43,3 +44,4 @@ decorated tools, prefixed tools, catalog dispatch, the baseline and the skip cas
 | Row | Invalid input | Missing dependency | Concurrency or race | Partial failure | Retry and idempotency | Timeout or limit | Authz boundary | Upgrade, migration, rollback |
 |---|---|---|---|---|---|---|---|---|
 | `PIPE-VALIDATION-R001.5` | n/a: the summary is a function of the recorded outcomes; malformed policy is refused by the strict policy row | n/a: the entry needs no external prerequisite beyond the checks it declares | n/a: the summary prints after the run completes | n/a: a failed advisory check never blocks the run; nothing partial lands | n/a: the rendering is deterministic over the report | n/a: the run budget is set by the declared checks | n/a: a repository-local report with no tenant scope | PIPE-VALIDATION-R001.5 (a behaviour change re-renders the summary from the report) |
+| `PIPE-VALIDATION-R001.10` | PIPE-VALIDATION-R001.10 | n/a: the contract defaults ship inside the package | n/a: one command writes one evidence file; no shared state | n/a: a failed command exits non-zero, so its evidence is not used | n/a: the same tree gives the same evidence | n/a: a bounded run over the files of the tree; no network | n/a: it reads the checkout and writes the named output only | n/a: no stored data; rollback is reverting the change |
