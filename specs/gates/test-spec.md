@@ -386,6 +386,12 @@ Each row names its served test in `requirements.md`. The rows marked planned add
 - `PIPE-GATES-R147.3`: planned L2 `tests/test_eval_gate.py::test_a_changed_input_runs_the_cases_again`.
 - `PIPE-GATES-R147.4`: planned L3 `tests/test_eval_gate.py::test_the_gate_refuses_its_planted_loss_and_gap`.
 - `PIPE-GATES-R147.5`: planned L1 `tests/test_eval_gate.py::test_a_row_without_its_area_is_refused`.
+- `PIPE-GATES-R022`: `tests/test_spec_standard.py::test_optional_artifacts_are_accepted`, `::test_optional_artifact_of_the_wrong_kind_is_a_finding` and `::test_forbidden_files_stay_forbidden`. Optional files are accepted, a wrong kind is a finding and forbidden files stay forbidden.
+- `PIPE-GATES-R023`: `tests/test_spec_standard.py::test_missing_constitution_is_advisory` and `::test_constitution_present_is_clean`. A missing constitution is advisory and a present one is clean.
+- `PIPE-GATES-R024`: `tests/test_spec_standard.py::test_narrative_sections_fail_for_a_touched_spec`, `::test_narrative_sections_are_advisory_for_an_untouched_spec`, `::test_label_must_name_existing_rows` and `::test_complete_narrative_is_clean`. Missing sections fail a touched spec and labels name existing rows.
+- `PIPE-GATES-R025`: `tests/test_spec_standard.py::test_clarification_marker_is_a_finding` and `::test_marker_in_code_is_ignored`. An open marker is a finding and a marker in code is ignored.
+- `PIPE-GATES-R026`: `tests/test_spec_standard.py::test_task_line_needs_a_row_id`, `::test_task_line_with_unknown_row_is_a_finding`, `::test_task_lines_are_advisory_for_an_untouched_spec` and `::test_numbered_task_line_is_clean`. A task line names an existing row.
+- `PIPE-GATES-R027`: `tests/test_spec_standard.py::test_status_header_is_a_finding`. A hand-written status line is a finding.
 
 ## Failure modes
 

@@ -395,6 +395,8 @@ This test is planned; this documentation change does not implement it.
   - Asserts: the passing set writes a receipt with `median_wall_clock_s` 410, `steps_median` 11, `errors_total` 0 and `runs` 5 and exits 0; the receipt renders on the benchmarks page of PIPE-PAGES-R105.1; the weekly workflow uploads the receipt.
   - Negative: TTFA_TARGET_MISSED: the set with a median of 18 steps exits 1 with the code; TTFA_REGRESSION: the set with a median of 540 s against a previous median of 410 s exits 1 with the code because 540 is more than 1.25 times 410 (512.5).
 - `PIPE-PAGES-R118.1`: `tests/test_canopy_data.py::test_the_connector_tiles_read_the_coverage_report` (planned) — a report with three of four complete connectors gives 75 percent; `tests/test_canopy_data.py::test_a_report_with_another_schema_fails_the_build` (planned) — the code and the file name are printed.
+- `PIPE-PAGES-R010`: `tests/test_skill_graph_registry_comparison.py::test_contract_methods_page_matches_the_method_registry`. The page follows the method registry and changes when a method is added.
+- `PIPE-PAGES-R049`: `tests/test_architecture_explorer.py::test_every_surface_uses_a_glass_level_and_layers_stay_translucent` and `::test_glass_text_contrast_is_at_least_4_5_over_the_ocean_in_both_themes`. Every surface uses a glass level and text contrast is at least 4.5:1 in both themes.
 
 ## Failure modes
 
