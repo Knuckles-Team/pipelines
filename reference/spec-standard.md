@@ -517,6 +517,7 @@ priority = (10 x competency-question rows that transitively depend on the row
 ## Withdrawing invalid verification evidence
 
 Keep the owning IDs in `Spec:` trailers when correcting invalid acceptance evidence.
+The computed status does not count a commit as a landing of an ID that the same commit withdraws.
 Add these trailers to a commit in the correction PR:
 
 ```text

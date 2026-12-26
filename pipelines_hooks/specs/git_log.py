@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 from pipelines_hooks.core.gitenv import git_text, run_git
 from pipelines_hooks.specs.bindings import ids_in_match
-from pipelines_hooks.specs.ids import BIND_RE, expand_ranges, is_product_path
+from pipelines_hooks.specs.ids import BIND_RE, TOKEN_RE, expand_ranges, is_product_path
 from pipelines_hooks.specs.trailer_ids import NONE_EXEMPTION
 
 _RECORD_SEP = "\x1e"
@@ -18,6 +18,7 @@ _REVERT_RE = re.compile(r"This reverts commit ([0-9a-f]{40})")
 _SQUASH_SEPARATOR = re.compile(r"(?m)^-{3,}\s*$")
 _SQUASH_PR_SUBJECT = re.compile(r"\s\(#\d+\)\s*$")
 _SPEC_LINE = re.compile(r"(?m)^Spec:\s*(.+?)\s*$")
+_WITHDRAW_LINE = re.compile(r"(?m)^Spec-Withdraw:\s*(.+?)\s*$")
 
 
 class _Record(NamedTuple):
@@ -50,6 +51,18 @@ def _declarations(message: str, trailers: str) -> str:
         source_block = _SQUASH_SEPARATOR.split(message, maxsplit=1)[0]
         trailers += "\n" + "\n".join(_SPEC_LINE.findall(source_block))
     return expand_ranges("\n".join(line for line in trailers.splitlines() if not NONE_EXEMPTION.match(line.strip())))
+
+
+def _without_withdrawn(declared: str, message: str) -> str:
+    """``declared`` minus the IDs a ``Spec-Withdraw:`` line of the same commit names.
+
+    The whole message is read, so the withdrawal a squash carries in its body counts too.
+    """
+    lines = _WITHDRAW_LINE.findall(message)
+    if not lines:
+        return declared
+    withdrawn = set(TOKEN_RE.findall(expand_ranges("\n".join(lines))))
+    return TOKEN_RE.sub(lambda match: "" if match.group(1) in withdrawn else match.group(0), declared)
 
 
 def _merge_members(root: Path, sha: str) -> set[str]:
@@ -94,7 +107,7 @@ def landing_commits(root: Path, head: str) -> dict[str, str]:
         sha, message, trailers, files = parsed
         reverted |= set(_REVERT_RE.findall(message))
         if any(is_product_path(f) for f in files.split()):
-            commits[sha] = _declarations(message, trailers)
+            commits[sha] = _without_withdrawn(_declarations(message, trailers), message)
     for sha in expand_reverted(root, reverted):
         commits.pop(sha, None)
     return commits

@@ -58,11 +58,11 @@ No open unknowns. The grounding citations and the digest provenance of the forma
 
 ### Approach
 
-Each connector copies the reference callers named in PIPE-CONNSPEC-R004 and the hook configuration used in this repository. Nothing new is built here. Adoption is tracked per connector through the four child requirements, and the generated status rolls each connector up from its children.
+The reference hooks in this repository are the single implementation. The per-connector adoption rows are retired with the delivery pages, so no connector rollout is tracked here.
 
 ### Order
 
-Land the specs tree and hooks first, then the Pages caller, then the skill section, so each connector's dashboard shows real states from its first publish.
+Land the specs tree and the hooks first; the front site reads the computed states.
 
 ### Design answers
 

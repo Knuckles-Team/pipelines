@@ -421,3 +421,17 @@ def test_canonical_title_controls_generated_identity(repo):
     assert _status(repo)["spec_id"] == "TEST"
     assert _status(repo)["requirement_ids"] == ["TEST-R001"]
     assert repo.run("spec-status") == 0
+
+
+@pytest.mark.spec("PIPE-CONNSPEC-R001.6")
+@pytest.mark.parametrize("squashed", [False, True])
+def test_a_withdrawn_id_is_not_a_landing_of_its_commit(repo: Repo, squashed: bool) -> None:
+    repo.commit({"specs/demo/requirements.md": _LANDED_ROW}, "add spec")
+    withdrawal = "Spec: TEST-R001\nSpec-Withdraw: TEST-R001\nSpec-Withdrawal-Reason: nothing of this row is built yet."
+    message = f"feat: batch (#1)\n\n{withdrawal}\n\n---------" if squashed else f"feat: batch\n\n{withdrawal}"
+    repo.commit({"pkg/feature.py": "x = 1\n"}, message)
+    assert repo.run("spec-status", "--write") == 0
+    assert _by_id(repo)["TEST-R001"]["delivery_state"] == "SPECIFIED"
+    repo.commit({"pkg/feature.py": "x = 2\n"}, "feat: build it\n\nSpec: TEST-R001")
+    assert repo.run("spec-status", "--write") == 0
+    assert _by_id(repo)["TEST-R001"]["delivery_state"] == "LANDED"
