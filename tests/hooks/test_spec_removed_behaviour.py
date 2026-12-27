@@ -70,6 +70,34 @@ def test_a_row_that_says_where_the_behaviour_is_passes(repo: Repo, clause: str) 
 
 
 # spec: PIPE-CONNSPEC-R001.6
+@pytest.mark.parametrize(
+    ("instead", "tested", "status"),
+    [
+        (": a named refusal of an older report", True, 0),
+        (": a named refusal of an older report", False, 1),
+        ("", True, 1),
+        ("; see DEMO-R007", True, 1),
+    ],
+)
+def test_behaviour_ended_on_purpose_needs_what_holds_instead_and_a_test(
+    repo: Repo, capsys: pytest.CaptureFixture[str], instead: str, tested: bool, status: int
+) -> None:
+    base = _built(repo)
+    _delete(repo, "src/report.py")
+    clause = f"Removed file: `src/report.py`. Behaviour now: ended on purpose{instead}"
+    marker = "# spec: DEMO-R001\n" if tested else ""
+    test = f"{marker}def test_an_older_report_is_refused():\n    assert True\n"
+    repo.commit(
+        {"src/app.py": "VALUE = 1\n", "specs/demo/requirements.md": _rows(clause), "tests/test_report.py": test},
+        f"end the report\n\nSpec: {RID}",
+    )
+    capsys.readouterr()
+    assert repo.run("spec-trailers", "--base-ref", base) == status
+    if not tested:
+        assert f"{RID} says ended on purpose and no test is bound to it" in capsys.readouterr().out
+
+
+# spec: PIPE-CONNSPEC-R001.6
 def test_a_moved_or_unused_file_needs_none(repo: Repo) -> None:
     _built(repo)
     base = repo.commit({"src/orphan.py": "def lonely_helper():\n    return 2\n"}, "add\n\nSpec: none (scratch)")

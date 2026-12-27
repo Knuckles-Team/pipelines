@@ -528,7 +528,7 @@ What the tree can not decide is reported as not provable and keeps its state. A 
 
 ## Removing code
 
-A push that deletes a product source file that another file or a test named, without moving it, names a row for it (PIPE-CONNSPEC-R001.6). The row writes the file, or a directory above it ending in `/`, in backticks and says `Behaviour now: <repository> <row id>` or `Behaviour now: served nowhere`. A row that says served nowhere is sent back by `Spec-Reopen`. A built row never leaves `requirements.md`.
+A push that deletes a product source file that another file or a test named, without moving it, names a row for it (PIPE-CONNSPEC-R001.6). The row writes the file, or a directory above it ending in `/`, in backticks and says `Behaviour now: <repository> <row id>`, `Behaviour now: served nowhere` or `Behaviour now: ended on purpose: <what holds instead>`. A row that says served nowhere is sent back by `Spec-Reopen`. Ended on purpose is for behaviour that nobody gets back, such as the reading of an old store: the row says what a person gets instead, such as a named refusal, and counts only when a test of exactly that is bound to the row. A built row never leaves `requirements.md`.
 
 ## Sending a delivered row back to SPECIFIED
 

@@ -2,8 +2,9 @@
 
 A push that deletes a product source file names a row for it. The row writes the file (or its directory) in
 backticks and says where the behaviour is: ``Behaviour now: <repository> <row id>``, or ``Behaviour now: served
-nowhere`` together with a ``Spec-Reopen`` of that row. A file that the range moves needs none, and so does a
-file that no other product file and no test named before the range. A built row stays in ``requirements.md``.
+nowhere`` together with a ``Spec-Reopen`` of that row, or ``Behaviour now: ended on purpose: <what holds
+instead>`` when a test is bound to that row. A file that the range moves needs none, and so does a file that no
+other product file and no test named before the range. A built row stays in ``requirements.md``.
 """
 
 from __future__ import annotations
@@ -25,7 +26,12 @@ from pipelines_hooks.specs.ids import BIND_RE, ID, ROW_RE, is_product_path
 from pipelines_hooks.specs.records import mentioned_tokens
 from pipelines_hooks.specs.reopen import declarations
 
-_NOW = re.compile(rf"\bBehaviour now:\s*(?:(?P<nowhere>served nowhere)|[^|]*?(?P<row>{ID}))", re.I)
+_NOW = re.compile(
+    r"\bBehaviour now:\s*(?:(?P<nowhere>served nowhere)"
+    r"|(?P<ended>ended on purpose)(?::\s*(?P<instead>[^|\s]))?"
+    rf"|[^|]*?(?P<row>{ID}))",
+    re.I,
+)
 _IMPORT_WORD = re.compile(r"\b(?:import|from|use|mod|require)\b")
 _QUALIFIER = re.compile(r"\b(\w+)::")
 _QUOTED = re.compile(r"""[/"'](\w+)(?:\.[a-z]+)?["']""")
@@ -143,13 +149,21 @@ def _rows(root: Path, revision: str) -> dict[str, str]:
     return rows
 
 
-def _says_where(body: str, path: str, reopened: bool) -> bool:
-    """The row names the file or a directory above it, and says where its behaviour is."""
+def _clause(body: str, path: str) -> re.Match[str] | None:
+    """What the row says about the behaviour of ``path``, when it names the file or a directory above it."""
     written = re.findall(r"`([^`]+)`", body)
     if not any(token == path or (token.endswith("/") and path.startswith(token)) for token in written):
-        return False
-    now = _NOW.search(body)
-    return bool(now) and (reopened or not now["nowhere"])
+        return None
+    return _NOW.search(body)
+
+
+def _says_where(now: re.Match[str], reopened: bool, tested: bool) -> bool:
+    """Served nowhere needs the row sent back; ended on purpose needs what holds instead and a test of it."""
+    if now["nowhere"]:
+        return reopened
+    if now["ended"]:
+        return bool(now["instead"]) and tested
+    return True
 
 
 def _listed(label: str, items: list[str]) -> str:
@@ -157,14 +171,17 @@ def _listed(label: str, items: list[str]) -> str:
     return f"{label} {', '.join(items[:_SHOWN])}{more}" if items else f"no {label}"
 
 
-def _file_failures(root: Path, base: str, deleted: list[str], named: set[str], aliases: Aliases) -> list[str]:
+def _file_failures(
+    root: Path, base: str, deleted: list[str], named: set[str], aliases: Aliases, bound: set[str]
+) -> list[str]:
     reopened = {canonical_id(r, aliases) for _, ids, _ in declarations(root, f"{base}..HEAD") for r in ids}
     head = _rows(root, "HEAD")
     candidates = {rid: head[rid] for rid in named | reopened if rid in head}
     failures = []
     before: _Before | None = None
     for path in deleted:
-        if any(_says_where(body, path, rid in reopened) for rid, body in candidates.items()):
+        clauses = {rid: now for rid, body in candidates.items() if (now := _clause(body, path))}
+        if any(_says_where(now, rid in reopened, rid in bound) for rid, now in clauses.items()):
             continue
         before = before or _Before(_blobs(root, base))
         namers = before.namers(path)
@@ -172,10 +189,12 @@ def _file_failures(root: Path, base: str, deleted: list[str], named: set[str], a
             continue
         tests = [p for p in namers if is_test_path(p)]
         callers = [p for p in namers if not is_test_path(p)]
+        untested = sorted(rid for rid, now in clauses.items() if now["ended"] and rid not in bound)
+        note = f"; {', '.join(untested)} says ended on purpose and no test is bound to it" if untested else ""
         failures.append(
             f"spec-trailers: FAIL: {path} is deleted and no row of this range says where its behaviour is now; "
             f"before the range: {_listed('callers', callers)}; {_listed('tests', tests)}; "
-            f"{_listed('rows', _rows_of_tests(before.texts, tests))}"
+            f"{_listed('rows', _rows_of_tests(before.texts, tests))}{note}"
         )
     return failures
 
@@ -204,5 +223,6 @@ def removal_failures(
     if base is None:
         return []
     deleted = _removed(root, base)
-    failures = _file_failures(root, base, deleted, named, aliases) if deleted else []
+    bound = set(canonical_ids(bound_at("HEAD"), aliases)) if deleted else set()
+    failures = _file_failures(root, base, deleted, named, aliases, bound) if deleted else []
     return failures + _vanished_failures(root, base, aliases, bound_at)
