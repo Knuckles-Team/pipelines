@@ -10,12 +10,13 @@ from __future__ import annotations
 import bisect
 import posixpath
 import re
+import sys
 from collections import defaultdict
 from functools import cached_property
 from pathlib import Path, PurePosixPath
 
 from pipelines_hooks.core.gitenv import git_text
-from pipelines_hooks.specs.reach_closure import closure
+from pipelines_hooks.specs.caller_names import Names
 
 _SCRIPTED = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
 CODE = (".py", ".rs", *_SCRIPTED)
@@ -65,16 +66,32 @@ _NOT_USES = {
     ),
 }
 _RUST_TESTS = re.compile(
-    r"^[ \t]*#\[cfg\(test\)\][ \t]*\n(?:[ \t]*#\[[^\n]*\n)*[ \t]*(?:pub[ \t]+)?mod[ \t]+\w+[ \t]*\{", re.M
+    r"^(?P<indent>[ \t]*)#\[cfg\(test\)\][ \t]*\n(?:[ \t]*#\[[^\n]*\n)*[ \t]*(?:pub[ \t]+)?mod[ \t]+\w+[ \t]*\{", re.M
 )
+
+
+def _without_test_modules(text: str) -> str:
+    """Rust text without its test modules; code written after a test module stays."""
+    kept, at = [], 0
+    for cut in _RUST_TESTS.finditer(text):
+        if cut.start() < at:
+            continue
+        kept.append(text[at : cut.start()])
+        if text.startswith("}", cut.end()):
+            at = cut.end() + 1
+            continue
+        closing = re.compile(rf"\n{cut['indent']}\}}").search(text, cut.end())
+        at = closing.end() if closing else len(text)
+    return "".join([*kept, text[at:]])
+
+
+_HOLDER = re.compile(r"\b(?:def|fn|function)[ \t]+(\w+)")
 _WORD = re.compile(r"[A-Za-z_]\w*")
 _MODULE = re.compile(
     r"""(?:\bfrom|\bimport|\brequire)[ \t]*\(?[ \t]*['"]([^'"]+)['"]|^[ \t]*import[ \t]+['"]([^'"]+)['"]""", re.M
 )
 _ENTRY_TARGET = re.compile(r"""['"][\w.]+:([\w.]+)['"]""")
 _ROOT_FILE = re.compile(r"(?:\./)?((?:[\w@.-]+/)*[\w@.+-]+\.(?:tsx?|jsx?|mjs|cjs|html))")
-#: A shared name says nothing about which file is meant.
-_AMBIGUOUS = 5
 
 
 def suffix_of(path: str) -> str:
@@ -88,8 +105,10 @@ def _family(path: str) -> str:
 class Tree:
     """The tracked files of one repository, their definitions and their uses."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, consumers: tuple[Path, ...] = ()) -> None:
         self.root = root
+        #: Checkouts of repositories that import this one's package.
+        self.consumers = tuple(consumers)
         self.files = frozenset(p for p in git_text(root, ("ls-files", "-z")).split("\0") if p)
         self.directories = frozenset(str(parent) for p in self.files for parent in PurePosixPath(p).parents)
         self.by_name: dict[str, list[str]] = defaultdict(list)
@@ -144,8 +163,7 @@ class Tree:
         if not path.endswith(CODE):
             return text
         if path.endswith(".rs"):
-            cut = _RUST_TESTS.search(text)
-            text = text[: cut.start()] if cut else text
+            text = _without_test_modules(text)
         return _NOT_USES[_family(path)].sub("", text)
 
     @cached_property
@@ -185,6 +203,31 @@ class Tree:
                 names.update(t.rsplit(".", 1)[-1] for t in _ENTRY_TARGET.findall(text))
         return frozenset(names)
 
+    def is_called(self, name: str) -> bool:
+        """True when ``name`` is called from module level or from another declaration that is itself used."""
+        calls = re.compile(rf"(?<!def )(?<!fn )(?<!function )(?<!class )\b{re.escape(name)}\b\s*\(")
+        for path, text in self._stripped.items():
+            if name not in text or not path.endswith(CODE):
+                continue
+            for call in calls.finditer(text):
+                top_level = text[text.rfind("\n", 0, call.start()) + 1] not in " \t"
+                holders = _HOLDER.findall(text, 0, call.start())
+                holder = None if top_level or not holders else holders[-1]
+                if holder is None or holder != name and (self.uses.get(holder, 0) > 0 or self.framework_called(holder)):
+                    return True
+        return False
+
+    def handed_to(self, owner: str) -> str:
+        """The outside package that runs objects in a file naming ``owner``, such as a protocol server."""
+        for path, text in self.sources.items():
+            if owner not in text or not path.endswith(".py") or not re.search(rf"\b{re.escape(owner)}\b", text):
+                continue
+            for module in re.findall(r"^[ \t]*import[ \t]+(\w+)[ \t]*$", text, re.M):
+                local = module in sys.stdlib_module_names or module in self.directories
+                if not local and re.search(rf"\b{module}\.(?:run|serve)\w*\(", text):
+                    return module
+        return ""
+
     def framework_called(self, name: str) -> bool:
         """True when a declaration of ``name`` is registered or called by something a text search cannot see."""
         for path, offset in self.definitions.get(name, []):
@@ -194,6 +237,8 @@ class Tree:
                 return True
             above = text[:start].rstrip().rsplit("\n", 1)[-1].strip()
             if path.endswith(".py"):
+                if "Protocol" in text[start : text.find("\n", start)]:
+                    return True
                 if _decorated(text, start) or (name.startswith("__") and name.endswith("__")):
                     return True
                 if _in_subclass(text, start):
@@ -218,6 +263,17 @@ class Tree:
             words.update(_WORD.findall(text))
         return frozenset(words)
 
+    @cached_property
+    def names(self) -> Names:
+        return Names(self.sources, self.definitions)
+
+    @cached_property
+    def _consumer_uses(self) -> list[dict[str, int]]:
+        return [Tree(root).uses for root in self.consumers]
+
+    def used_by_a_consumer(self, name: str) -> bool:
+        return any(uses.get(name, 0) > 0 for uses in self._consumer_uses)
+
     def defining_files(self, name: str) -> list[str]:
         return sorted({path for path, _ in self.definitions.get(name, [])})
 
@@ -236,40 +292,6 @@ class Tree:
             places = self._by_place[path] = [(m.start(), next(g for g in m.groups() if g)) for m in found]
         index = bisect.bisect_left(places, (end,)) - 1
         return places[index][1] if index >= 0 else None
-
-    @cached_property
-    def _edges(self) -> dict[str, set[str]]:
-        owners: dict[str, list[str]] = {}
-        for name in self.definitions:
-            paths = self.defining_files(name)
-            if len(paths) <= _AMBIGUOUS:
-                owners[name] = paths
-        stems: dict[str, list[str]] = defaultdict(list)
-        for path in self.sources:
-            stem = PurePosixPath(path).stem
-            stems[PurePosixPath(path).parent.name if stem in ("__init__", "index", "mod", "lib") else stem].append(path)
-        edges: dict[str, set[str]] = {}
-        for path, words in self.words.items():
-            reached = {p for w in words & owners.keys() for p in owners[w]}
-            for word in words & stems.keys():
-                if len(stems[word]) <= _AMBIGUOUS:
-                    reached.update(stems[word])
-            edges[path] = reached | set(self._imports(path))
-        return edges
-
-    def refers(self, start: list[str], goal: list[str]) -> bool:
-        """True when some file of ``goal`` can be reached from a file of ``start`` by written references."""
-        number, reached = self._closure
-        wanted = 0
-        for path in goal:
-            if path in number:
-                wanted |= 1 << number[path]
-        return any(reached.get(path, 0) & wanted for path in start)
-
-    @cached_property
-    def _closure(self) -> tuple[dict[str, int], dict[str, int]]:
-        number = {path: index for index, path in enumerate(self.sources)}
-        return number, closure(self._edges, number)
 
     def _imports(self, path: str) -> list[str]:
         """Files a script-language module imports or loads by a written module path."""

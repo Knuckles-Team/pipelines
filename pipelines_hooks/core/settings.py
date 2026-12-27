@@ -42,6 +42,7 @@ KNOWN_SETTINGS = {
     "GITHUB_REPOSITORY": "GitHub Actions repository name, the repository of published records",
     "GITHUB_SHA": "GitHub Actions commit, the revision of published records",
     "PIPELINES_SPEC_STATUS_ENDPOINT": "URL of the served spec.status answer spec-status compares generated state with (unset: no comparison)",
+    "PIPELINES_SPEC_CONSUMERS": "checkouts of repositories that import the judged package, path-separated, for caller chains",
     "PIPELINES_RESULT_REUSE": "0 runs every declared check even when a trusted green result exists (PIPE-GATES-R110.3)",
     "GITHUB_STEP_SUMMARY": "GitHub Actions step-summary file that run-check and stage-budget append their totals to",
     "PLAYWRIGHT_BROWSERS_PATH": "directory of the playwright-managed browsers the browser search reads first",

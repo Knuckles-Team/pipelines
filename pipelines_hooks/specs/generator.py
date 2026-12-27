@@ -13,12 +13,14 @@ content hash; a stale or missing check downgrades the row (PIPE-CONNSPEC-R191.2)
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text
+from pipelines_hooks.core.settings import setting
 from pipelines_hooks.formal.proofs import PROOFS
 from pipelines_hooks.formal.registry import load_registry, proof_current
 from pipelines_hooks.formal.toolchain import PinError, load_pin
@@ -51,6 +53,7 @@ class Evidence(NamedTuple):
 
 
 LEGACY_FILE = ".config/spec-legacy-landings.json"
+CONSUMERS = "PIPELINES_SPEC_CONSUMERS"
 
 
 def render(document: dict) -> str:
@@ -125,6 +128,11 @@ def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner
     }
 
 
+def _configured_consumers() -> tuple[Path, ...]:
+    """Checkouts of importing repositories that a site build or a developer names for the whole run."""
+    return tuple(Path(p) for p in (setting(CONSUMERS) or "").split(os.pathsep) if p)
+
+
 def live_resolver(on_head: set[str], reverted: set[str]) -> Callable[[str], str | None]:
     """Map a recorded full SHA or SHA prefix to a reachable, non-reverted full SHA."""
     by_prefix = {sha[:12]: sha for sha in on_head}
@@ -177,7 +185,7 @@ def _history_is_cut(repo: Path, head: str) -> bool:
     return any(sha in reachable for sha in boundaries)
 
 
-def generate(repo: Path, head: str) -> dict[Path, dict]:
+def generate(repo: Path, head: str, consumers: tuple[Path, ...] = ()) -> dict[Path, dict]:
     """``specs/<dir>/status.json`` path -> computed document for every authored spec."""
     requirements_paths = sorted(repo.glob("specs/*/requirements.md"))
     if not requirements_paths:
@@ -197,7 +205,7 @@ def generate(repo: Path, head: str) -> dict[Path, dict]:
         legacy_by[rid] = [sha for sha in legacy_by.get(rid, []) if sha not in cancelled]
     evidence = Evidence(landed_by, tested_by, legacy_by, _proof_evidence(repo))
     owner = repository_owner(repo) or canonical_owner(repo.resolve().name) or repo.resolve().name
-    tree = Tree(repo)
+    tree = Tree(repo, consumers or _configured_consumers())
     result: dict[Path, dict] = {}
     for requirements_path in requirements_paths:
         spec_dir = requirements_path.parent

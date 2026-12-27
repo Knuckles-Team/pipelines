@@ -28,7 +28,7 @@ from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text, repo_root, run_git, sanitized_env
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.specs.bindings import test_bindings
-from pipelines_hooks.specs.caller_chain import BROKEN
+from pipelines_hooks.specs.caller_chain import BROKEN, STALE
 from pipelines_hooks.specs.engine_state import compare_engine_state
 from pipelines_hooks.specs.formal_field import FORMAL_CHECK_FAILED, validate
 from pipelines_hooks.specs.generator import freeze_legacy, generate, render
@@ -49,7 +49,7 @@ def _leaf_tally(generated: dict[Path, dict]) -> dict[str, int]:
     return dict(sorted(tally.items()))
 
 
-#: How many broken chains one run lists; ``--write`` records every one in status.json.
+#: How many findings of one kind one run lists; ``--write`` records every one in status.json.
 _MAX_LISTED = 40
 
 
@@ -63,13 +63,15 @@ def _chain_report(generated: dict[Path, dict]) -> list[str]:
     ]
     records = [r for r in delivered if "caller_chain" in r]
     tally = Counter(str(r["caller_chain"]) for r in records)
-    counted = ", ".join(f"{tally[state]} {state}" for state in ("wired", BROKEN, "not provable"))
+    counted = ", ".join(f"{tally[state]} {state}" for state in ("wired", BROKEN, STALE, "not provable"))
     lines = [
         f"caller chains of delivered leaf rows: {counted}; {len(delivered) - len(records)} without a chain keep today's rule"
     ]
-    broken = [f"    {r['id']}: SPECIFIED, {r['caller_chain_finding']}" for r in records if r["caller_chain"] == BROKEN]
-    hidden = len(broken) - _MAX_LISTED
-    return lines + broken[:_MAX_LISTED] + ([f"    and {hidden} more"] if hidden > 0 else [])
+    for state, stays in ((BROKEN, "SPECIFIED"), (STALE, STALE)):
+        found = [f"    {r['id']}: {stays}, {r['caller_chain_finding']}" for r in records if r["caller_chain"] == state]
+        hidden = len(found) - _MAX_LISTED
+        lines += found[:_MAX_LISTED] + ([f"    and {hidden} more"] if hidden > 0 else [])
+    return lines
 
 
 def tracked_status_files(root: Path) -> list[str]:
@@ -97,6 +99,13 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="spec-status", description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--head", default=None)
+    parser.add_argument(
+        "--consumer",
+        type=Path,
+        action="append",
+        default=[],
+        help="checkout of a repository that imports this package (repeatable)",
+    )
     parser.add_argument("--write", action="store_true", help="write computed status.json files (untracked)")
     parser.add_argument("--engine-endpoint", default=None, help="served spec.status URL to compare against")
     parser.add_argument("--freeze-legacy", action="store_true", help="cutover: freeze legacy landings")
@@ -187,7 +196,7 @@ def main(argv: list[str]) -> int:
         print(f"FAIL: the formal field is malformed ({FORMAL_CHECK_FAILED}):")
         for line in formal_findings:
             print(f"    {line}")
-    generated = generate(root, head)
+    generated = generate(root, head, tuple(arguments.consumer))
     if arguments.write:
         for path, document in generated.items():
             path.write_text(render(document), encoding="utf-8")

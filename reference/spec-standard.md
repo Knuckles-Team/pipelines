@@ -517,13 +517,14 @@ priority = (10 x competency-question rows that transitively depend on the row
 
 A delivered leaf row with a `Caller chain:` is checked when its status is computed (PIPE-CONNSPEC-R001.7). Write each step as one code reference, optionally with its file: `name` (`path`), joined by `->`. A broken chain leaves the row SPECIFIED, and `spec-status` names the step:
 
-- the last path or function of the chain is not in the tree;
-- nothing calls a named function outside tests;
+- a named function exists and nothing calls it outside tests;
 - no entry point loads a named TypeScript module;
-- nothing that a step refers to leads to the next step;
+- a table composes handler names for a named operation and no function has that name;
 - the chain says that no production caller exists.
 
-What the tree can not decide is reported as not provable and keeps its state, for example a caller in another repository. A row without a chain is counted and keeps the general rule.
+Chain text out of date is listed and counted, and keeps the state: a named path or function is not in the tree, or the tree contradicts the statement that no caller exists. Correct the text in the next change to the row.
+
+What the tree can not decide is reported as not provable and keeps its state. An exported name of a published package without a caller inside is one case; give `spec-status` a checkout of each importing repository with `--consumer PATH`, or set `PIPELINES_SPEC_CONSUMERS`, to decide it. A row without a chain is counted and keeps the general rule.
 
 ## Removing code
 

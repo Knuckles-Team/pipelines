@@ -1,10 +1,11 @@
 """Judge the ``Caller chain:`` of a delivered row (PIPE-CONNSPEC-R001.7).
 
-Three verdicts. ``broken``: the tree shows that a step is missing or that nothing
-calls it, so the row is not delivered. ``wired``: each named step exists, is used,
-and refers to the next one. ``not provable``: the text or the tree does not decide
-it; the finding names the step and the row keeps its state. A row without a chain
-is not judged.
+Four verdicts. ``broken``: a named function exists and nothing calls it, or the
+chain itself says that no production caller exists; the row is not delivered.
+``chain text out of date``: a named path or function is not in the tree, so the
+text is wrong and the state stays. ``wired``: each named step exists, is used and
+refers to the next one. ``not provable``: the text or the tree does not decide it.
+A row without a chain is not judged.
 """
 
 from __future__ import annotations
@@ -15,8 +16,7 @@ from typing import NamedTuple
 from pipelines_hooks.specs.caller_index import CODE, Tree, suffix_of
 
 WIRED, BROKEN, UNPROVEN, NO_CHAIN = "wired", "broken", "not provable", "no chain"
-#: A name that is gone: it breaks the chain only when no later step of the chain is found.
-_GONE = "gone"
+STALE = "chain text out of date"
 _FROM_A_TEST = re.compile(r"\btests?\b|tests/|\bCI\b")
 
 _CHAIN = re.compile(
@@ -34,6 +34,8 @@ _PATH = re.compile(
     r"(?:::(?P<name>[\w:.]+))?(?::(?P<line>\d+))?(?::\d+|-\d+|,\s*:?\d+)*$"
 )
 _NAME = re.compile(r"^(?P<name>[A-Za-z_]\w*(?:(?:::|\.)[A-Za-z_]\w*)*)!?(?:\([^()]*\))?$")
+_OPERATION = re.compile(r"^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$")
+_MARKED_NEW = re.compile(r"`([^`]+)`\s*\((?:new|planned)[),]")
 _AT = re.compile(r"\(\s*(?:called at |at )?`?([\w@./+-]+\.\w+)(?::(\d+))?[^()]*\)")
 #: Words that put a step, or its caller, outside this repository.
 _OUTSIDE = re.compile(
@@ -42,10 +44,6 @@ _OUTSIDE = re.compile(
     r"|the CI|CI runs)\b|\b(?:ARBORA|MEDULLA|MERISTEM|SCION|OVERSTORY|TUIG|UNDERSTORY|AXIL|CITY|IDE|RM|PIPE|US|CONN)-",
     re.I,
 )
-
-
-#: One code reference, optionally with its file in brackets, and nothing else.
-_PLAIN_STEP = re.compile(r"^\s*`[^`]+`\s*(?:\([^()]*\))?[\s.]*$")
 
 
 class Verdict(NamedTuple):
@@ -75,10 +73,6 @@ def _is_identifier(name: str) -> bool:
     return "_" in last or "::" in name or (last[0].isupper() and any(c.islower() for c in last[1:]))
 
 
-def _language(path: str) -> str:
-    return suffix_of(path) if suffix_of(path) in (".py", ".rs") else "script"
-
-
 class _Judge:
     def __init__(self, tree: Tree, own: str) -> None:
         self.tree, self.own = tree, own.lower()
@@ -94,7 +88,7 @@ class _Judge:
     def _missing(self, step: str, what: str) -> Verdict:
         if self._outside(step):
             return Verdict(UNPROVEN, f"`{what}` may belong to another repository")
-        return Verdict(_GONE, f"`{what}` is not in the tree")
+        return Verdict(STALE, f"`{what}` is not in the tree")
 
     def _path(self, step: str, written: str) -> list[str] | Verdict:
         found = self.tree.find(written)
@@ -102,7 +96,7 @@ class _Judge:
             return found
         name = written.strip("/").rsplit("/", 1)[-1]
         if name in self.tree.by_name:
-            return Verdict(UNPROVEN, f"`{written}` is not there; a file named `{name}` is elsewhere in the tree")
+            return Verdict(STALE, f"`{written}` is not there; a file named `{name}` is elsewhere in the tree")
         head = written.strip("/").split("/")[0]
         if "/" not in written or head not in self.tree.directories:
             return Verdict(UNPROVEN, f"`{written}` may be outside this repository")
@@ -119,7 +113,7 @@ class _Judge:
             if "." in name and name.islower():
                 return Verdict(UNPROVEN, f"no file writes the registry name `{name}`")
             if last in self.tree.all_words:
-                return Verdict(UNPROVEN, f"only a comment writes `{name}`")
+                return Verdict(STALE, f"only a comment writes `{name}`")
             return self._missing(so_far, name)
         files = [f for f in files if f in inside] or files
         if len(parts) > 1 and parts[0][:1].isupper() and not self.tree.defining_files(parts[0]):
@@ -131,11 +125,22 @@ class _Judge:
             or self.tree.framework_called(last)
         ):
             return files
+        receiver = self.tree.handed_to(parts[0]) if len(parts) > 1 else ""
+        if receiver:
+            return Verdict(UNPROVEN, f"`{name}` may be called by `{receiver}`, which receives the object")
+        composed = self.tree.names.fits(last, files)
+        if composed:
+            return files if composed == "listed" else Verdict(UNPROVEN, f"`{name}` fits a name that is composed")
         public = all(f.endswith(".py") for f in files)
         if self._outside(so_far if public else step) or all("/generated/" in f for f in files):
             return Verdict(UNPROVEN, f"the caller of `{name}` is outside this repository")
         if tested and last in self.tree.test_names:
             return Verdict(UNPROVEN, f"the chain starts at a test and only tests call `{name}`")
+        if last in self.tree.names.exported:
+            if not self.tree.consumers:
+                return Verdict(UNPROVEN, f"`{name}` is exported; a caller can be in another repository")
+            if self.tree.used_by_a_consumer(last):
+                return files
         return Verdict(BROKEN, f"nothing calls `{name}`")
 
     def _unloaded(self, step: str, path: str) -> Verdict | None:
@@ -172,6 +177,14 @@ class _Judge:
                     continue
                 written, inside = name, found
             symbol = _NAME.match(written)
+            operation = self.tree.names.operation(written) if symbol and _OPERATION.match(written) else None
+            if operation:
+                handler, declared = operation
+                if not declared:
+                    problems.append(Verdict(BROKEN, f"operation `{written}` has no function `{handler}`"))
+                files += declared
+                names += [handler] if declared else []
+                continue
             if not symbol or symbol["name"].endswith("_") or not _is_identifier(symbol["name"]):
                 continue
             declared = self._symbol(text, symbol["name"], inside, tested, so_far)
@@ -187,17 +200,55 @@ class _Judge:
                 problems.append(unloaded)
         return _Step(text, code, names[0] if names else (code[0] if code else ""), bool(names)), problems
 
+    def _functions(self, text: str) -> list[str]:
+        """The function and type names a piece of chain text writes, without operation ids."""
+        named = (_NAME.match(m.group(1).split("::")[-1]) for m in _TICKED.finditer(text))
+        found = (n["name"] for n in named if n and _is_identifier(n["name"]) and not _OPERATION.match(n["name"]))
+        return [re.split(r"\.", name)[-1] for name in found]
+
+    def _new_files_exist(self, chain: str) -> bool:
+        """True when the chain marks files or tests as still to be written and all of them are there."""
+        marked = [ref.split()[-1].partition("::") for ref in _MARKED_NEW.findall(chain) if "/" in ref]
+        found = [(self.tree.find(path), name) for path, _, name in marked]
+        return bool(found) and all(files and (not name or name in self.tree.read(files[0])) for files, name in found)
+
+    def _contradicted(self, chain: str) -> str:
+        """The name the statement is about, when the tree does call it.
+
+        A statement after a step is about the first name of that step. A statement that opens the chain is
+        about every name in it, so one name that nothing calls, or that is missing, upholds it.
+        """
+        stated = _SAYS_NONE.search(chain)
+        written = [step for step in _ARROW.split(chain[: stated.start()]) if "(planned" not in step]
+        steps = [self._functions(step) for step in written]
+        before = [names for names in steps if names]
+        if before:
+            # A port or a record type is handed around, not called: the statement is about the last function.
+            functions = [n for names in before for n in names if n[:1] not in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+            target = functions[-1] if functions else before[-1][0]
+            return target if self.tree.is_called(target) else ""
+        named = self._functions(chain[stated.end() :])
+        used = named and all(self.tree.definitions.get(n) and self.tree.uses.get(n, 0) > 0 for n in named)
+        return named[-1] if used else ""
+
     def chain(self, chain: str) -> Verdict:
         if _SAYS_NONE.search(chain):
             if _ASSERTS_ABSENCE.search(chain):
                 return Verdict(UNPROVEN, "the chain states that something is gone; no caller can show that")
+            if self._new_files_exist(chain):
+                return Verdict(
+                    STALE, "the chain says that no production caller exists, but what it marks as new is in the tree"
+                )
+            called = self._contradicted(chain)
+            if called:
+                return Verdict(STALE, f"the chain says that no production caller exists, but `{called}` is called")
             return Verdict(BROKEN, "the chain says that no production caller exists")
+        stale: list[str] = []
         unproven: list[str] = []
         judged = links = 0
         used = False
         for part in _SENTENCE.split(chain):
             previous: _Step | None = None
-            gone = ""
             texts = _ARROW.split(part)
             for index, text in enumerate(texts):
                 so_far = " ".join(texts[: index + 1])
@@ -205,28 +256,18 @@ class _Judge:
                 for problem in problems:
                     if problem.state == BROKEN:
                         return problem
-                    if problem.state == UNPROVEN:
-                        unproven.append(problem.reason)
-                missing = next((p.reason for p in problems if p.state == _GONE), "")
-                if missing:
-                    gone = missing
+                    (stale if problem.state == STALE else unproven).append(problem.reason)
                 if not step.files:
                     continue
                 judged += 1
                 used = used or step.used
-                if gone and not missing:
-                    unproven.append(f"{gone}, but a later step is")
-                    gone = ""
                 if previous is not None:
                     links += 1
-                    link = self._link(previous, step)
-                    if link.state == BROKEN:
-                        return link
-                    if link.state == UNPROVEN:
-                        unproven.append(link.reason)
+                    if not self._refers(previous, step):
+                        unproven.append(f"no direct reference shows `{previous.name}` -> `{step.name}`")
                 previous = step
-            if gone:
-                return Verdict(BROKEN, gone)
+        if stale:
+            return Verdict(STALE, stale[0])
         if unproven:
             return Verdict(UNPROVEN, unproven[0])
         if not judged:
@@ -235,25 +276,11 @@ class _Judge:
             return Verdict(UNPROVEN, "the chain names one file and no caller of it")
         return Verdict(WIRED)
 
-    def _link(self, caller: _Step, callee: _Step) -> Verdict:
-        """Does the caller refer to the next step: directly, through other files, or not at all."""
+    def _refers(self, caller: _Step, callee: _Step) -> bool:
+        """Does a file of the caller step write the next step's name, or hold it."""
         last = re.split(r"::|\.|/", callee.name)[-1]
-        languages = [{_language(f) for f in step.files} for step in (caller, callee)]
-        targets = set(callee.files)
-        if targets & set(caller.files) or any(last in self.tree.words.get(f, ()) for f in caller.files):
-            return Verdict(WIRED)
-        step = f"`{caller.name}` -> `{callee.name}`"
-        crossing = not languages[0] & languages[1]
-        # A step written as prose may name its caller anywhere, so only a plain reference can break a link.
-        prose = not _PLAIN_STEP.match(caller.text)
-        if (
-            crossing
-            or prose
-            or self.tree.refers(caller.files, callee.files)
-            or self._outside(caller.text + callee.text)
-        ):
-            return Verdict(UNPROVEN, f"no direct reference shows {step}")
-        return Verdict(BROKEN, f"nothing that `{caller.name}` refers to leads to `{callee.name}`")
+        same = set(callee.files) & set(caller.files)
+        return bool(same) or any(last in self.tree.words.get(f, ()) for f in caller.files)
 
 
 def judge(tree: Tree, own: str, chain: str) -> Verdict:
