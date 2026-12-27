@@ -156,4 +156,5 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [ ] T482 [US1] PIPE-CONNSPEC-R205 The `connector-api-parity` member reads the served surface census (`pipelines_hooks/connector/api_parity.py`, `pipelines_hooks/connector/served_tools.py`).
 - [ ] T483 [US1] PIPE-CONNSPEC-R001.6 Refuse a push that removes built behaviour without a row for it.
 - [ ] T484 [US1] PIPE-CONNSPEC-R001.7 Keep a row SPECIFIED while its caller chain does not exist.
+- [ ] T485 [US1] PIPE-CONNSPEC-R001.8 Send a delivered row that nothing reaches back to SPECIFIED (`pipelines_hooks/specs/reopen.py`).
 - [ ] T481 PIPE-CONNSPEC-R202 The pinned prover toolchain moves to Lean 4.37.1.

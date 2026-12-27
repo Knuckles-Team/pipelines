@@ -28,6 +28,7 @@ from pipelines_hooks.specs.formal_field import theorem_of
 from pipelines_hooks.specs.git_log import checked_attributions, landing_commits, reachable_shas, reverted_shas
 from pipelines_hooks.specs.legacy import legacy_landings
 from pipelines_hooks.specs.records import build_record, mentioned_tokens
+from pipelines_hooks.specs.reopen import cancelled_landings
 from pipelines_hooks.specs.repository_identity import canonical_owner, repository_owner
 from pipelines_hooks.specs.requirements_doc import Row, parse_rows
 from pipelines_hooks.specs.rollup import apply_rollup, overall_state
@@ -183,8 +184,12 @@ def generate(repo: Path, head: str) -> dict[Path, dict]:
         )
     aliases = load_aliases(repo)
     landed_by, tested_by = _history_evidence(repo, head, aliases)
-    resolve = live_resolver(reachable_shas(repo, head), reverted_shas(repo, head))
+    reverted = reverted_shas(repo, head)
+    resolve = live_resolver(reachable_shas(repo, head), reverted)
     legacy_by = canonical_lists(legacy_landings(_legacy_document(repo), resolve), aliases)
+    for rid, cancelled in canonical_sets(cancelled_landings(repo, head, reverted), aliases).items():
+        landed_by[rid] = landed_by.get(rid, set()) - cancelled
+        legacy_by[rid] = [sha for sha in legacy_by.get(rid, []) if sha not in cancelled]
     evidence = Evidence(landed_by, tested_by, legacy_by, _proof_evidence(repo))
     owner = repository_owner(repo) or canonical_owner(repo.resolve().name) or repo.resolve().name
     result: dict[Path, dict] = {}

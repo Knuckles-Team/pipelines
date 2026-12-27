@@ -513,6 +513,22 @@ priority = (10 x competency-question rows that transitively depend on the row
 - Only the page sees every repository, so cross-repository `Depends-on` edges count. It labels the unserved rows "No CQ dependency path". This means no CQ reaches the row through CQ → Depends-on → requirement edges, not that architecture placement or implementation links are missing.
 - A release bundle is a group of open rows joined by cross-repository `Depends-on` edges. The page derives it and nobody declares it. Its steps follow the release train: medulla, agent-connector-sdk, agent-utilities, arbora, the front ends, then connectors. Its priority is the maximum row priority.
 
+## Sending a delivered row back to SPECIFIED
+
+A row is never deleted because its work turned out to be missing. When no served way reaches the code of a delivered row,
+rewrite the row so that it can be built without a question, remove the test markers that claim it, and declare it:
+
+```text
+Spec: none (the behaviour is served by nothing)
+Spec-Reopen: DEMO-R001, DEMO-R002
+Spec-Reopen-Reason: No operation, tool, page or command calls the code of these rows.
+```
+
+The declaration cancels every landing of these IDs up to its own commit, also those of the legacy list.
+A later commit that names the ID in `Spec:` lands it again. Reverting the declaration restores the earlier state.
+The reason needs at least 20 characters. Every ID must be a requirement row, and no test may still claim it.
+Use the section below instead when the behaviour is served and only its test proves too little.
+
 ## Withdrawing invalid verification evidence
 
 Keep the owning IDs in `Spec:` trailers when correcting invalid acceptance evidence.
