@@ -28,7 +28,9 @@ from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text, repo_root, run_git, sanitized_env
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.specs.bindings import test_bindings
-from pipelines_hooks.specs.caller_chain import BROKEN, STALE
+from pipelines_hooks.specs.caller_chain import BROKEN, STALE, Verdict
+from pipelines_hooks.specs.consumers import checkouts
+from pipelines_hooks.specs.repository_identity import repository_owner
 from pipelines_hooks.specs.engine_state import compare_engine_state
 from pipelines_hooks.specs.formal_field import FORMAL_CHECK_FAILED, validate
 from pipelines_hooks.specs.generator import freeze_legacy, generate, render
@@ -49,28 +51,40 @@ def _leaf_tally(generated: dict[Path, dict]) -> dict[str, int]:
     return dict(sorted(tally.items()))
 
 
-#: How many findings of one kind one run lists; ``--write`` records every one in status.json.
+#: How many findings of one kind one run lists.
 _MAX_LISTED = 40
 
 
-def _chain_report(generated: dict[Path, dict]) -> list[str]:
-    """What the caller-chain check found on the delivered leaf rows (PIPE-CONNSPEC-R001.7)."""
-    delivered = [
-        r
+def _repository_name(root: Path) -> str:
+    return (repository_owner(root) or root.resolve().name).rsplit("/", 1)[-1]
+
+
+def _chain_report(generated: dict[Path, dict], findings: dict[str, Verdict]) -> list[str]:
+    """What the caller-chain check found on the delivered leaf rows (PIPE-CONNSPEC-R001.7).
+
+    A CI log can be public, so there a row is listed without the step its finding names.
+    """
+    public = bool(setting("CI") or setting("GITHUB_ACTIONS"))
+    delivered = {
+        str(r["id"])
         for d in generated.values()
         for r in d["requirements"]
-        if "rollup_of" not in r and (r["delivery_state"] in ("LANDED", "VERIFIED") or r.get("caller_chain") == BROKEN)
-    ]
-    records = [r for r in delivered if "caller_chain" in r]
-    tally = Counter(str(r["caller_chain"]) for r in records)
+        if "rollup_of" not in r and r["delivery_state"] in ("LANDED", "VERIFIED")
+    } | set(findings)
+    tally = Counter(verdict.state for verdict in findings.values())
     counted = ", ".join(f"{tally[state]} {state}" for state in ("wired", BROKEN, STALE, "not provable"))
-    lines = [
-        f"caller chains of delivered leaf rows: {counted}; {len(delivered) - len(records)} without a chain keep today's rule"
-    ]
+    without = len(delivered) - len(findings)
+    lines = [f"caller chains of delivered leaf rows: {counted}; {without} without a chain keep today's rule"]
     for state, stays in ((BROKEN, "SPECIFIED"), (STALE, STALE)):
-        found = [f"    {r['id']}: {stays}, {r['caller_chain_finding']}" for r in records if r["caller_chain"] == state]
+        found = [
+            f"    {rid}: {stays}" + ("" if public else f", {verdict.reason}")
+            for rid, verdict in findings.items()
+            if verdict.state == state
+        ]
         hidden = len(found) - _MAX_LISTED
         lines += found[:_MAX_LISTED] + ([f"    and {hidden} more"] if hidden > 0 else [])
+    if public and (tally[BROKEN] or tally[STALE]):
+        lines.append("    run spec-status on your own machine to see the step of each finding")
     return lines
 
 
@@ -196,12 +210,16 @@ def main(argv: list[str]) -> int:
         print(f"FAIL: the formal field is malformed ({FORMAL_CHECK_FAILED}):")
         for line in formal_findings:
             print(f"    {line}")
-    generated = generate(root, head, tuple(arguments.consumer))
+    importers = tuple(arguments.consumer) or checkouts(_repository_name(root))
+    if importers is None:
+        print("caller chains: an importing repository could not be fetched, so exports are not provable in this run")
+    findings: dict[str, Verdict] = {}
+    generated = generate(root, head, importers or (), findings)
     if arguments.write:
         for path, document in generated.items():
             path.write_text(render(document), encoding="utf-8")
     print(f"{root.name}: leaf rows {_leaf_tally(generated)}; {len(generated)} spec(s) computed")
-    print("\n".join(_chain_report(generated)))
+    print("\n".join(_chain_report(generated, findings)))
     _publish(root, head, generated)
     tracked = tracked_status_files(root)
     if tracked:

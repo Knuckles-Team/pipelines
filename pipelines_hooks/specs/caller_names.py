@@ -37,6 +37,11 @@ _TS_REEXPORT = re.compile(
 _CLASS = re.compile(r"\s*(?:export[ \t]+)?(?:default[ \t]+)?class[ \t]+\w+")
 _NEXT_TOP = re.compile(r"^[^ \t\n#)\]}]", re.M)
 _METHOD = re.compile(r"^(?:    |  )(?:(?:public |static )*(?:async[ \t]+)?(?:def[ \t]+)?)([a-zA-Z]\w*)[ \t]*\(", re.M)
+_HELD = re.compile(r"\bself\.[a-z]\w*[ \t]*=[ \t]*([A-Z]\w*)\(")
+#: A generated sender, or a request method given the operation's name.
+_SENDER = re.compile(r"\bsend_([a-z]\w*)[ \t\n]*\(")
+_SENT_NAME = re.compile(r"\._(?:send|request|request_tenant|call)\([ \t\n]*[\"']([A-Za-z][\w.]*)[\"']")
+_OWN_CALL = re.compile(r"\bself\.(\w+)[ \t]*\(")
 _WORD = re.compile(r"[A-Za-z_]\w*")
 
 
@@ -117,7 +122,12 @@ class Names:
 
     @cached_property
     def exported(self) -> frozenset[str]:
-        """Names a published package hands out: ``__all__``, package re-exports and entry re-exports."""
+        """What a published package hands out, with the public methods of its classes."""
+        return self._exported_names | self._methods_of(set(self._exported_names))
+
+    @cached_property
+    def _exported_names(self) -> frozenset[str]:
+        """``__all__``, package re-exports and entry re-exports."""
         found: set[str] = set()
         python = any(p == "pyproject.toml" and "[project]" in t for p, t in self.sources.items())
         manifest = self.sources.get("package.json", "")
@@ -137,12 +147,18 @@ class Names:
                         stem = PurePosixPath(match["from"]).name
                         behind = (p for p in self.sources if PurePosixPath(p).stem == stem)
                         found.update(n for p in behind for n, at in self.definitions.items() if p in dict(at))
-        return frozenset(found | self._methods_of(found))
+        return frozenset(found)
 
     def _methods_of(self, classes: set[str]) -> set[str]:
         """The public methods of exported classes: a consumer calls them on an object it holds."""
-        methods: set[str] = set()
-        for name in classes:
+        return {method for methods in self._published(frozenset(classes)).values() for method in methods}
+
+    def _published(self, names: frozenset[str]) -> dict[tuple[str, str], dict[str, str]]:
+        """``(path, class)`` -> method bodies, for exported classes and the ones they hold in attributes."""
+        found: dict[tuple[str, str], dict[str, str]] = {}
+        pending, seen = list(names), set(names)
+        while pending:
+            name = pending.pop()
             for path, offset in self.definitions.get(name, ()):
                 text = self.sources[path]
                 declared = _CLASS.match(text, offset) if path.endswith((".py", ".ts", ".tsx")) else None
@@ -150,5 +166,40 @@ class Names:
                     continue
                 end = _NEXT_TOP.search(text, declared.end())
                 body = text[declared.end() : end.start() if end else len(text)]
-                methods.update(_METHOD.findall(body))
-        return methods
+                methods = list(_METHOD.finditer(body))
+                ends = [*[m.start() for m in methods], len(body)][1:]
+                found[path, name] = {m[1]: body[m.end() : at] for m, at in zip(methods, ends, strict=False)}
+                held = set(_HELD.findall(body)) - seen
+                seen |= held
+                pending += held
+        return found
+
+    @cached_property
+    def client_classes(self) -> dict[tuple[str, str], dict[str, str]]:
+        return self._published(self._exported_names)
+
+    def sent(self, owner: str, method: str, files: list[str]) -> dict[str, bool] | None:
+        """The served operations a published client method sends, each with whether it exists.
+
+        ``None`` when the name is not such a method. A method may send through another method of its class.
+        """
+        for (path, name), methods in self.client_classes.items():
+            if path not in files or method not in methods or owner not in ("", name):
+                continue
+            operations: dict[str, bool] = {}
+            pending, seen = [method], {method}
+            while pending:
+                body = methods[pending.pop()]
+                operations.update({f"send_{o}": f"send_{o}" in self.definitions for o in _SENDER.findall(body)})
+                operations.update({o: self._declared_elsewhere(o, path) for o in _SENT_NAME.findall(body)})
+                more = {m for m in _OWN_CALL.findall(body) if m in methods} - seen
+                seen |= more
+                pending += more
+            if operations:
+                return operations
+        return None
+
+    def _declared_elsewhere(self, operation: str, client: str) -> bool:
+        """True when something other than the client writes the operation's name."""
+        word = re.compile(rf"(?<![\w.]){re.escape(operation)}(?![\w.])")
+        return any(path != client and operation in text and word.search(text) for path, text in self.sources.items())

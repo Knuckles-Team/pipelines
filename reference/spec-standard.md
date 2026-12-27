@@ -515,7 +515,7 @@ priority = (10 x competency-question rows that transitively depend on the row
 
 ## When a caller chain counts
 
-A delivered leaf row with a `Caller chain:` is checked when its status is computed (PIPE-CONNSPEC-R001.7). Write each step as one code reference, optionally with its file: `name` (`path`), joined by `->`. A broken chain leaves the row SPECIFIED, and `spec-status` names the step:
+A delivered leaf row with a `Caller chain:` is checked when its status is computed (PIPE-CONNSPEC-R001.7). Write each step as one code reference, optionally with its file: `name` (`path`), joined by `->`. A broken chain leaves the row SPECIFIED, and `spec-status` names the step. The step is printed only: status documents and pages carry the state, and a CI log lists the row alone.
 
 - a named function exists and nothing calls it outside tests;
 - no entry point loads a named TypeScript module;
@@ -524,7 +524,7 @@ A delivered leaf row with a `Caller chain:` is checked when its status is comput
 
 Chain text out of date is listed and counted, and keeps the state: a named path or function is not in the tree, or the tree contradicts the statement that no caller exists. Correct the text in the next change to the row.
 
-What the tree can not decide is reported as not provable and keeps its state. An exported name of a published package without a caller inside is one case; give `spec-status` a checkout of each importing repository with `--consumer PATH`, or set `PIPELINES_SPEC_CONSUMERS`, to decide it. A row without a chain is counted and keeps the general rule.
+What the tree can not decide is reported as not provable and keeps its state. A public method of a published client that sends a declared operation counts as called. Another exported name of a published package without a caller inside is decided in the importing repositories, which `spec-status` and the page build check out; `--consumer PATH` or `PIPELINES_SPEC_CONSUMERS` names other checkouts. A row without a chain is counted and keeps the general rule.
 
 ## Removing code
 

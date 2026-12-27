@@ -136,6 +136,10 @@ class _Judge:
             return Verdict(UNPROVEN, f"the caller of `{name}` is outside this repository")
         if tested and last in self.tree.test_names:
             return Verdict(UNPROVEN, f"the chain starts at a test and only tests call `{name}`")
+        sent = self.tree.names.sent(parts[0] if len(parts) > 1 else "", last, files)
+        if sent:
+            gone = sorted(operation for operation, exists in sent.items() if not exists)
+            return Verdict(BROKEN, f"`{name}` sends `{gone[0]}`, which no operation declares") if gone else files
         if last in self.tree.names.exported:
             if not self.tree.consumers:
                 return Verdict(UNPROVEN, f"`{name}` is exported; a caller can be in another repository")
@@ -290,16 +294,21 @@ def judge(tree: Tree, own: str, chain: str) -> Verdict:
     return _Judge(tree, own).chain(chain)
 
 
-def hold_back(tree: Tree, own: str, chains: dict[str, str], records: dict[str, dict[str, object]]) -> None:
-    """Judge each delivered record and send one with a broken chain back to SPECIFIED, naming the step."""
+def hold_back(
+    tree: Tree, own: str, chains: dict[str, str], records: dict[str, dict[str, object]]
+) -> dict[str, Verdict]:
+    """Judge each delivered record and send one with a broken chain back to SPECIFIED.
+
+    The verdicts are returned, not written into the records: a finding can say which check nothing calls.
+    """
+    found: dict[str, Verdict] = {}
     for rid, record in records.items():
         if record["delivery_state"] not in ("LANDED", "VERIFIED"):
             continue
         verdict = judge(tree, own, chains[rid])
         if verdict.state == NO_CHAIN:
-            continue  # today's rule, and the record stays as it is
-        record["caller_chain"] = verdict.state
-        if verdict.reason:
-            record["caller_chain_finding"] = verdict.reason
+            continue  # today's rule
+        found[rid] = verdict
         if verdict.state == BROKEN:
             record["delivery_state"] = "SPECIFIED"
+    return found

@@ -2,9 +2,13 @@
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
+from pipelines_hooks.specs import consumers
+from pipelines_hooks.specs.consumers import checkouts as consumers_of
+from pipelines_hooks.specs.generator import generate
 from tests.hooks.conftest import Repo
 
 RID = "DEMO-R001"
@@ -20,7 +24,12 @@ def _record(repo: Repo, chain: str, files: dict[str, str]) -> dict:
     table = "# Demo\n\n| ID | Requirement | Acceptance |\n|---|---|---|\n" + row
     repo.commit({"specs/demo/requirements.md": table, "tests/test_report.py": TEST, **files}, f"deliver\n\nSpec: {RID}")
     assert repo.run("spec-status", "--write") == 0
-    return json.loads((repo.root / "specs/demo/status.json").read_text())["requirements"][0]
+    record = json.loads((repo.root / "specs/demo/status.json").read_text())["requirements"][0]
+    assert not {"caller_chain", "caller_chain_finding"} & set(record), "a finding reached a published document"
+    findings: dict = {}
+    generate(repo.root, "HEAD", consumers_of("lib") or (), findings)
+    found = {"caller_chain": findings[RID].state, "caller_chain_finding": findings[RID].reason} if findings else {}
+    return {**record, **found}
 
 
 # spec: PIPE-CONNSPEC-R001.7
@@ -31,13 +40,21 @@ def test_a_wired_chain_stays_delivered(repo: Repo) -> None:
 
 
 # spec: PIPE-CONNSPEC-R001.7
-def test_a_chain_that_breaks_keeps_the_row_specified(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_chain_that_breaks_keeps_the_row_specified(
+    repo: Repo, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     chain = "Caller chain: `serve_request` -> `export_report`."
     idle = "def serve_request():\n    return 0\n\n\nserve_request()\n"
     record = _record(repo, chain, {"src/server.py": idle, "src/report.py": REPORT})
     assert record["delivery_state"] == "SPECIFIED"
     assert record["caller_chain_finding"] == "nothing calls `export_report`"
     assert f"{RID}: SPECIFIED, nothing calls `export_report`" in capsys.readouterr().out
+    monkeypatch.setenv("CI", "true")
+    assert repo.run("spec-status") == 0
+    public = capsys.readouterr().out
+    assert f"{RID}: SPECIFIED" in public and "export_report" not in public
 
 
 # spec: PIPE-CONNSPEC-R001.7
@@ -60,8 +77,10 @@ def test_a_chain_through_a_registry_passes(repo: Repo) -> None:
     ],
 )
 def test_a_missing_name_is_text_out_of_date(
-    repo: Repo, capsys: pytest.CaptureFixture[str], chain: str, finding: str
+    repo: Repo, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, chain: str, finding: str
 ) -> None:
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     record = _record(repo, chain, {"src/server.py": SERVER, "src/report.py": REPORT})
     assert (record["delivery_state"], record["caller_chain"]) == ("VERIFIED", "chain text out of date")
     assert f"{RID}: chain text out of date, {finding}" in capsys.readouterr().out
@@ -229,3 +248,26 @@ def test_a_method_of_an_exported_class_may_have_a_caller_elsewhere(repo: Repo) -
 )
 def test_a_planned_file_that_exists_makes_the_statement_out_of_date(repo: Repo, chain: str, verdict: str) -> None:
     assert _record(repo, chain, {"src/report.py": REPORT})["caller_chain"] == verdict
+
+
+# spec: PIPE-CONNSPEC-R001.7
+@pytest.mark.parametrize(("sender", "verdict"), [("send_list_servers", "wired"), ("send_gone", "broken")])
+def test_a_published_client_method_is_the_entry_point(repo: Repo, sender: str, verdict: str) -> None:
+    client = f"class Servers:\n    async def page(self):\n        return await gen.{sender}(self)\n\n"
+    files = {
+        "pyproject.toml": "[project]\nname = 'lib'\n",
+        "lib/__init__.py": "from lib.client import Client\n\n__all__ = ['Client']\n",
+        "lib/client.py": client + "    async def list_all(self):\n        return await self.page()\n\n\n"
+        "class Client:\n    def __init__(self):\n        self.servers = Servers()\n",
+        "lib/generated.py": "async def send_list_servers(client):\n    return client\n",
+    }
+    assert _record(repo, "Caller chain: `Servers.list_all`.", files)["caller_chain"] == verdict
+
+
+# spec: PIPE-CONNSPEC-R001.7
+def test_importers_are_checked_out_all_or_none(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.delenv("PIPELINES_SPEC_CONSUMERS", raising=False)
+    monkeypatch.setattr(consumers, "_clone", {"arbora": tmp_path, "overstory": tmp_path, "scion-sdk": None}.get)
+    assert consumers.checkouts("meristem") == (tmp_path, tmp_path)
+    assert consumers.checkouts("medulla") is None
+    assert consumers.checkouts("tuig") == ()

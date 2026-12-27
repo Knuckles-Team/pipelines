@@ -13,21 +13,20 @@ content hash; a stale or missing check downgrades the row (PIPE-CONNSPEC-R191.2)
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text
-from pipelines_hooks.core.settings import setting
 from pipelines_hooks.formal.proofs import PROOFS
 from pipelines_hooks.formal.registry import load_registry, proof_current
 from pipelines_hooks.formal.toolchain import PinError, load_pin
 from pipelines_hooks.specs.aliases import canonical_lists, canonical_sets, load_aliases
 from pipelines_hooks.specs.bindings import test_bindings
-from pipelines_hooks.specs.caller_chain import hold_back
+from pipelines_hooks.specs.caller_chain import Verdict, hold_back
 from pipelines_hooks.specs.caller_index import Tree
+from pipelines_hooks.specs.consumers import checkouts
 from pipelines_hooks.specs.formal_field import theorem_of
 from pipelines_hooks.specs.git_log import checked_attributions, landing_commits, reachable_shas, reverted_shas
 from pipelines_hooks.specs.legacy import legacy_landings
@@ -53,7 +52,6 @@ class Evidence(NamedTuple):
 
 
 LEGACY_FILE = ".config/spec-legacy-landings.json"
-CONSUMERS = "PIPELINES_SPEC_CONSUMERS"
 
 
 def render(document: dict) -> str:
@@ -106,7 +104,9 @@ def _row_theorem(row: Row) -> str:
     return theorem_of(row.formal[0]) or ""
 
 
-def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner: str, tree: Tree) -> dict:
+def _spec_document(
+    spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner: str, tree: Tree, findings: dict[str, Verdict]
+) -> dict:
     ids = [row.id for row in rows]
     records: dict[str, dict[str, object]] = {}
     for row in rows:
@@ -115,7 +115,7 @@ def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner
     # A parent takes its state from its children, so only leaf rows are judged by their own chain.
     live = [row.id for row in rows if row.retired_reason is None]
     leaves = {row.id: row.chain for row in rows if not has_children(row.id, live)}
-    hold_back(tree, owner.rsplit("/", 1)[-1], leaves, {rid: records[rid] for rid in leaves})
+    findings.update(hold_back(tree, owner.rsplit("/", 1)[-1], leaves, {rid: records[rid] for rid in leaves}))
     state = {rid: str(record["delivery_state"]) for rid, record in records.items()}
     apply_rollup(ids, state, records)
     return {
@@ -126,11 +126,6 @@ def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner
         "requirement_ids": ids,
         "requirements": [records[rid] for rid in ids],
     }
-
-
-def _configured_consumers() -> tuple[Path, ...]:
-    """Checkouts of importing repositories that a site build or a developer names for the whole run."""
-    return tuple(Path(p) for p in (setting(CONSUMERS) or "").split(os.pathsep) if p)
 
 
 def live_resolver(on_head: set[str], reverted: set[str]) -> Callable[[str], str | None]:
@@ -185,8 +180,13 @@ def _history_is_cut(repo: Path, head: str) -> bool:
     return any(sha in reachable for sha in boundaries)
 
 
-def generate(repo: Path, head: str, consumers: tuple[Path, ...] = ()) -> dict[Path, dict]:
-    """``specs/<dir>/status.json`` path -> computed document for every authored spec."""
+def generate(
+    repo: Path, head: str, consumers: tuple[Path, ...] = (), findings: dict[str, Verdict] | None = None
+) -> dict[Path, dict]:
+    """``specs/<dir>/status.json`` path -> computed document for every authored spec.
+
+    What the caller-chain check found is put into ``findings``, never into a document: documents are published.
+    """
     requirements_paths = sorted(repo.glob("specs/*/requirements.md"))
     if not requirements_paths:
         return {}
@@ -205,13 +205,14 @@ def generate(repo: Path, head: str, consumers: tuple[Path, ...] = ()) -> dict[Pa
         legacy_by[rid] = [sha for sha in legacy_by.get(rid, []) if sha not in cancelled]
     evidence = Evidence(landed_by, tested_by, legacy_by, _proof_evidence(repo))
     owner = repository_owner(repo) or canonical_owner(repo.resolve().name) or repo.resolve().name
-    tree = Tree(repo, consumers or _configured_consumers())
+    tree = Tree(repo, consumers)
+    findings = {} if findings is None else findings
     result: dict[Path, dict] = {}
     for requirements_path in requirements_paths:
         spec_dir = requirements_path.parent
         rows = parse_rows(requirements_path.read_text(encoding="utf-8"))
         result[spec_dir / "status.json"] = _spec_document(
-            spec_dir, rows=rows, evidence=evidence, owner=owner, tree=tree
+            spec_dir, rows=rows, evidence=evidence, owner=owner, tree=tree, findings=findings
         )
     return result
 
@@ -292,4 +293,5 @@ def generate_at(source: str, commit: str, reference: str | None = None) -> dict[
             timeout=600 if local else 75,  # a hung transfer is cut and the caller retries on a fresh clone
         )
         root = Path(tmp)
-        return {str(path.relative_to(root)): doc for path, doc in generate(root, "HEAD").items()}
+        importers = checkouts((repository_owner(root) or root.name).rsplit("/", 1)[-1]) or ()
+        return {str(path.relative_to(root)): doc for path, doc in generate(root, "HEAD", importers).items()}

@@ -20,7 +20,7 @@ from pipelines_hooks.formal.proofs import PROOFS
 from pipelines_hooks.formal.registry import load_registry, proof_current
 from pipelines_hooks.formal.toolchain import PinError, load_pin
 from pipelines_hooks.specs.formal_field import theorem_of
-from pipelines_hooks.specs.generator import computed
+from pipelines_hooks.specs.generator import generate
 from pipelines_hooks.specs.graph_laws import rollup_findings
 from pipelines_hooks.specs.ids import ORDER
 from pipelines_hooks.specs.requirements_doc import parse_rows
@@ -147,7 +147,7 @@ def _oracle_source(families: list[tuple[str, list[tuple[str, bool, bool, bool]]]
 def test_the_model_computes_the_real_export() -> None:
     """The differential oracle: the model's computation equals the Python computation over every spec.
 
-    The ground truth is the real status computation (:func:`computed` reads git
+    The ground truth is the real status computation (:func:`generate` reads git
     history, the test tree, the frozen legacy landings and the proof registry);
     the model input is the same per-row evidence, with the R191.2 formal-row
     rule folded in — a formal row whose proof check is not current computes
@@ -158,7 +158,8 @@ def test_the_model_computes_the_real_export() -> None:
     or a computation defect, never an expectation to relax.
     """
     require_toolchain()
-    documents = computed(REPO_ROOT, "HEAD")
+    findings: dict = {}
+    documents = generate(REPO_ROOT, "HEAD", findings=findings)
     assert documents, "the export carries spec documents"
     proof_by = _proof_currency()
 
@@ -178,7 +179,7 @@ def test_the_model_computes_the_real_export() -> None:
             if row is not None and row.formal:
                 theorem = theorem_of(row.formal[0]) or ""
                 tested = tested and proof_by.get(theorem, False)
-            landed = bool(record["landed_in"]) and record.get("caller_chain") != "broken"
+            landed = bool(record["landed_in"]) and (rid not in findings or findings[rid].state != "broken")
             evidence.append((rid, state == "RETIRED", landed, tested))
         name = path.parent.name
         families.append((name, evidence))
