@@ -218,7 +218,12 @@ class Tree:
         return False
 
     def handed_to(self, owner: str) -> str:
-        """The outside package that runs objects in a file naming ``owner``, such as a protocol server."""
+        """The outside package that runs objects of ``owner`` or of a class built on it, such as a protocol server."""
+        built_on = re.compile(rf"^class[ \t]+(\w+)[ \t]*\([^)]*\b{re.escape(owner)}\b", re.M)
+        classes = [owner, *(c for text in self.sources.values() if owner in text for c in built_on.findall(text))]
+        return next((module for name in classes if (module := self._runner_of(name))), "")
+
+    def _runner_of(self, owner: str) -> str:
         for path, text in self.sources.items():
             if owner not in text or not path.endswith(".py") or not re.search(rf"\b{re.escape(owner)}\b", text):
                 continue

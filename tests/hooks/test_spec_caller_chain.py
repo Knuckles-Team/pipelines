@@ -271,3 +271,13 @@ def test_importers_are_checked_out_all_or_none(monkeypatch: pytest.MonkeyPatch, 
     assert consumers.checkouts("meristem") == (tmp_path, tmp_path)
     assert consumers.checkouts("medulla") is None
     assert consumers.checkouts("tuig") == ()
+
+
+# spec: PIPE-CONNSPEC-R001.7
+def test_a_method_inherited_by_a_served_object_is_not_refused(repo: Repo) -> None:
+    files = {
+        "src/sessions.py": "class Sessions:\n    async def list_sessions(self):\n        return []\n",
+        "src/agent.py": "from src.sessions import Sessions\n\n\nclass HostedAgent(Sessions):\n    pass\n",
+        "src/serve.py": SERVES,
+    }
+    assert _record(repo, "Caller chain: `Sessions.list_sessions`.", files)["caller_chain"] == "not provable"
