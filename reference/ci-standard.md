@@ -54,7 +54,7 @@ A connector carries ONE workflow, `.github/workflows/connector.yml`, copied from
 | Event | Jobs |
 |---|---|
 | `pull_request` (main) | `pr` (`connector_pr_pipeline.yml`: gates, affected tests, image check), Python 3.14 only |
-| `push` to main | `org-site` (`notify_org_site.yml`, so spec updates reach the architecture page) and `main` (`main_pipeline.yml`, backward Python 3.12). For a new version also `release-plan`, `release-judge`, `release-gates` when needed, and the publish jobs |
+| `push` to main | `org-site` (`notify_org_site.yml`, so spec updates reach the architecture page) and `main` (`main_pipeline.yml`, backward Python 3.12). For a new version also `release-plan`, `release-judge`, `release-gates` when needed, `release-answers` (the checks of the connector SDK, 0.18.0 or newer) and the publish jobs |
 | `push` of a `v*` tag | `publish-pypi` (`python_pipeline.yml`, `require-tag`), then `publish-docker` (`container_pipeline.yml`), and `publish-pages` (`pages_pipeline.yml`) |
 | `schedule`, `repository_dispatch` (`sdk-release`), `workflow_dispatch` | `sdk-rebuild` (`connector_sdk_rebuild_pipeline.yml`) |
 

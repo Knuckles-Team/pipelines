@@ -353,6 +353,11 @@ commit).
   - Outcome: The test must give a good wheel and one wheel for each fault to both ways and compare the answers.
   - Refusal triggers: WHEEL_STRAY_TOP_LEVEL, WHEEL_PACKAGE_MISSING, WHEEL_CONNECTOR_UNDECLARED.
   - Accept: `pytest tests/test_local_wheel_proof.py::test_the_local_proof_and_the_release_agree -q`.
+- [ ] T196 [US1] PIPE-RELEASE-R019.10 Stop a release whose SDK checks are red.
+  - Files: `.github/workflows/connector_pipeline.yml`, `pipelines_hooks/connector/cli.py`, new: `pipelines_hooks/connector/release_check.py`, new: `tests/test_connector_release_check.py`.
+  - Outcome: The publish jobs wait for a green check, and an old SDK or a missing command is red.
+  - Refusal triggers: RELEASE_SDK_TOO_OLD, RELEASE_CHECK_MISSING, RELEASE_CHECK_FAILED.
+  - Accept: `pytest tests/test_connector_release_check.py -q`.
 - [ ] T192 [US1] PIPE-RELEASE-R035.10 Write the candidate machine.
   - Files: new: `pipelines_hooks/release/candidate_machine.py`, new: `tests/release/test_candidate_machine.py`.
   - Outcome: The test must try every pair and stop a tool between its work and its step.

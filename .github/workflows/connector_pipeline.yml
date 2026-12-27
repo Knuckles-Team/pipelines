@@ -289,10 +289,45 @@ jobs:
       sync-args: ${{ inputs.sync-args }}
       skip-hooks: ${{ inputs.skip-hooks }}
 
+  # PIPE-RELEASE-R019.10: the connector SDK judges its own connector before anything is built or
+  # published. Fails closed: an SDK before 0.18.0, a missing command and a red check all stop the release.
+  release-answers:
+    name: release-answers
+    needs: [release-plan]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '')
+    runs-on: ${{ fromJSON(inputs.runner) }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Install the connector from its lock, with the gates of this revision
+        env:
+          PIPELINES_REPOSITORY: ${{ job.workflow_repository }}
+          PIPELINES_SHA: ${{ job.workflow_sha }}
+          SYNC_ARGS: ${{ inputs.sync-args }}
+        run: |
+          set -euo pipefail
+          read -ra sync_args <<< "$SYNC_ARGS"
+          uv sync --frozen "${sync_args[@]}"
+          uv pip install --python .venv/bin/python "git+https://github.com/${PIPELINES_REPOSITORY}@${PIPELINES_SHA}"
+
+      - name: Run the release checks of the connector SDK
+        run: .venv/bin/pipelines-connector release-check --root .
+
   publish-pypi:
     name: publish-pypi
-    needs: [release-gate, release-plan, release-judge, release-gates, image-required]
-    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure') || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure')
+    needs: [release-gate, release-plan, release-judge, release-gates, release-answers, image-required]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-answers.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure') || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.release-answers.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && needs.image-required.result != 'failure')
     permissions:
       contents: write
     uses: Knuckles-Team/pipelines/.github/workflows/python_pipeline.yml@main
@@ -406,8 +441,8 @@ jobs:
 
   publish-pages:
     name: publish-pages
-    needs: [release-gate, release-plan, release-judge, release-gates, publish-pypi]
-    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && inputs.pages-enabled) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.publish-pypi.result == 'success' && inputs.pages-enabled) || (!cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pages-enabled)
+    needs: [release-gate, release-plan, release-judge, release-gates, release-answers, publish-pypi]
+    if: (!cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.release-gate.result == 'success' && needs.release-answers.result == 'success' && needs.release-judge.result == 'success' && (needs.release-judge.outputs.gated == 'true' || needs.release-gates.result == 'success') && inputs.pages-enabled) || (!cancelled() && needs.release-plan.result == 'success' && needs.release-plan.outputs.tag != '' && needs.publish-pypi.result == 'success' && inputs.pages-enabled) || (!cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.pages-enabled)
     permissions:
       contents: read
       pages: write
@@ -440,7 +475,7 @@ jobs:
   ci-required:
     name: CI required
     if: always()
-    needs: [pr, org-site, main, scanner-cache, release-plan, release-gate, release-judge, release-gates, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
+    needs: [pr, org-site, main, scanner-cache, release-plan, release-gate, release-judge, release-gates, release-answers, publish-pypi, publish-docker, image-target-list, docker-targets, image-required, publish-pages, sdk-rebuild]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
