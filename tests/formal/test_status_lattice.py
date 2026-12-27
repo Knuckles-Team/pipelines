@@ -151,7 +151,9 @@ def test_the_model_computes_the_real_export() -> None:
     history, the test tree, the frozen legacy landings and the proof registry);
     the model input is the same per-row evidence, with the R191.2 formal-row
     rule folded in — a formal row whose proof check is not current computes
-    as if untested, exactly what ``records.py`` computes for it. Every row
+    as if untested, exactly what ``records.py`` computes for it — and the
+    caller-chain rule of PIPE-CONNSPEC-R001.7: a row whose chain is broken
+    has no landing that counts. Every row
     state and every spec-level state must agree; a mismatch is a model defect
     or a computation defect, never an expectation to relax.
     """
@@ -176,7 +178,8 @@ def test_the_model_computes_the_real_export() -> None:
             if row is not None and row.formal:
                 theorem = theorem_of(row.formal[0]) or ""
                 tested = tested and proof_by.get(theorem, False)
-            evidence.append((rid, state == "RETIRED", bool(record["landed_in"]), tested))
+            landed = bool(record["landed_in"]) and record.get("caller_chain") != "broken"
+            evidence.append((rid, state == "RETIRED", landed, tested))
         name = path.parent.name
         families.append((name, evidence))
         expected[name] = (states, str(document["delivery_state"]))

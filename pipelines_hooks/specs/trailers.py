@@ -64,6 +64,7 @@ from pipelines_hooks.specs.aliases import (
 from pipelines_hooks.specs.bindings import test_bindings
 from pipelines_hooks.specs.dependency_bots import Bot, is_dependency_only_bot_commit, load_bots
 from pipelines_hooks.specs.git_log import reverted_shas
+from pipelines_hooks.specs.removed_behaviour import removal_failures
 from pipelines_hooks.specs.reopen import reopen_failures
 from pipelines_hooks.specs.requirements_doc import parse_rows
 from pipelines_hooks.specs.imported_history import Boundary, load_boundaries
@@ -382,6 +383,9 @@ def main(argv: list[str]) -> int:
         bound_at=lambda revision: _bound_ids(root, aliases, revision),
     )
     failures += withdrawal_errors
+    failures += removal_failures(
+        root, base, named=set(named), aliases=aliases, bound_at=lambda revision: _bound_ids(root, aliases, revision)
+    )
     failures += _unbound_id_failures([rid for rid in named if rid not in withdrawn], known, root, aliases=aliases)
     if failures:
         for line in failures:

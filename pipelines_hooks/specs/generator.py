@@ -24,6 +24,8 @@ from pipelines_hooks.formal.registry import load_registry, proof_current
 from pipelines_hooks.formal.toolchain import PinError, load_pin
 from pipelines_hooks.specs.aliases import canonical_lists, canonical_sets, load_aliases
 from pipelines_hooks.specs.bindings import test_bindings
+from pipelines_hooks.specs.caller_chain import hold_back
+from pipelines_hooks.specs.caller_index import Tree
 from pipelines_hooks.specs.formal_field import theorem_of
 from pipelines_hooks.specs.git_log import checked_attributions, landing_commits, reachable_shas, reverted_shas
 from pipelines_hooks.specs.legacy import legacy_landings
@@ -31,7 +33,7 @@ from pipelines_hooks.specs.records import build_record, mentioned_tokens
 from pipelines_hooks.specs.reopen import cancelled_landings
 from pipelines_hooks.specs.repository_identity import canonical_owner, repository_owner
 from pipelines_hooks.specs.requirements_doc import Row, parse_rows
-from pipelines_hooks.specs.rollup import apply_rollup, overall_state
+from pipelines_hooks.specs.rollup import apply_rollup, has_children, overall_state
 from pipelines_hooks.specs.standard import check_title
 
 SCHEMA_VERSION = 2
@@ -101,14 +103,17 @@ def _row_theorem(row: Row) -> str:
     return theorem_of(row.formal[0]) or ""
 
 
-def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner: str) -> dict:
+def _spec_document(spec_dir: Path, *, rows: list[Row], evidence: Evidence, owner: str, tree: Tree) -> dict:
     ids = [row.id for row in rows]
-    state: dict[str, str] = {}
     records: dict[str, dict[str, object]] = {}
     for row in rows:
         landed, tests = _requirement_state(row.id, evidence)
         records[row.id] = build_record(row, landed, tests, evidence.proof_by.get(_row_theorem(row), False))
-        state[row.id] = str(records[row.id]["delivery_state"])
+    # A parent takes its state from its children, so only leaf rows are judged by their own chain.
+    live = [row.id for row in rows if row.retired_reason is None]
+    leaves = {row.id: row.chain for row in rows if not has_children(row.id, live)}
+    hold_back(tree, owner.rsplit("/", 1)[-1], leaves, {rid: records[rid] for rid in leaves})
+    state = {rid: str(record["delivery_state"]) for rid, record in records.items()}
     apply_rollup(ids, state, records)
     return {
         "schema_version": SCHEMA_VERSION,
@@ -192,11 +197,14 @@ def generate(repo: Path, head: str) -> dict[Path, dict]:
         legacy_by[rid] = [sha for sha in legacy_by.get(rid, []) if sha not in cancelled]
     evidence = Evidence(landed_by, tested_by, legacy_by, _proof_evidence(repo))
     owner = repository_owner(repo) or canonical_owner(repo.resolve().name) or repo.resolve().name
+    tree = Tree(repo)
     result: dict[Path, dict] = {}
     for requirements_path in requirements_paths:
         spec_dir = requirements_path.parent
         rows = parse_rows(requirements_path.read_text(encoding="utf-8"))
-        result[spec_dir / "status.json"] = _spec_document(spec_dir, rows=rows, evidence=evidence, owner=owner)
+        result[spec_dir / "status.json"] = _spec_document(
+            spec_dir, rows=rows, evidence=evidence, owner=owner, tree=tree
+        )
     return result
 
 

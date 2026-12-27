@@ -21,13 +21,14 @@ from __future__ import annotations
 
 import argparse
 import subprocess
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from pipelines_hooks.core.errors import CannotRun
 from pipelines_hooks.core.gitenv import git_text, repo_root, run_git, sanitized_env
 from pipelines_hooks.core.settings import setting
 from pipelines_hooks.specs.bindings import test_bindings
+from pipelines_hooks.specs.caller_chain import BROKEN
 from pipelines_hooks.specs.engine_state import compare_engine_state
 from pipelines_hooks.specs.formal_field import FORMAL_CHECK_FAILED, validate
 from pipelines_hooks.specs.generator import freeze_legacy, generate, render
@@ -46,6 +47,29 @@ def _leaf_tally(generated: dict[Path, dict]) -> dict[str, int]:
             if "rollup_of" not in requirement:
                 tally[requirement["delivery_state"]] += 1
     return dict(sorted(tally.items()))
+
+
+#: How many broken chains one run lists; ``--write`` records every one in status.json.
+_MAX_LISTED = 40
+
+
+def _chain_report(generated: dict[Path, dict]) -> list[str]:
+    """What the caller-chain check found on the delivered leaf rows (PIPE-CONNSPEC-R001.7)."""
+    delivered = [
+        r
+        for d in generated.values()
+        for r in d["requirements"]
+        if "rollup_of" not in r and (r["delivery_state"] in ("LANDED", "VERIFIED") or r.get("caller_chain") == BROKEN)
+    ]
+    records = [r for r in delivered if "caller_chain" in r]
+    tally = Counter(str(r["caller_chain"]) for r in records)
+    counted = ", ".join(f"{tally[state]} {state}" for state in ("wired", BROKEN, "not provable"))
+    lines = [
+        f"caller chains of delivered leaf rows: {counted}; {len(delivered) - len(records)} without a chain keep today's rule"
+    ]
+    broken = [f"    {r['id']}: SPECIFIED, {r['caller_chain_finding']}" for r in records if r["caller_chain"] == BROKEN]
+    hidden = len(broken) - _MAX_LISTED
+    return lines + broken[:_MAX_LISTED] + ([f"    and {hidden} more"] if hidden > 0 else [])
 
 
 def tracked_status_files(root: Path) -> list[str]:
@@ -168,6 +192,7 @@ def main(argv: list[str]) -> int:
         for path, document in generated.items():
             path.write_text(render(document), encoding="utf-8")
     print(f"{root.name}: leaf rows {_leaf_tally(generated)}; {len(generated)} spec(s) computed")
+    print("\n".join(_chain_report(generated)))
     _publish(root, head, generated)
     tracked = tracked_status_files(root)
     if tracked:

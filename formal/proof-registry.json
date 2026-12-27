@@ -3,25 +3,25 @@
   "proofs": {
     "formal/models/spec-status-field.lean": {
       "theorem": "st/formal_field_is_typed",
-      "content_hash": "aaf3e52f23b75ea171c93d3ddc5680223630c84b2e00f96d8000c9773e51136e",
+      "content_hash": "ba5e3955bfec48b6bd90bb57ae4177af3356163299d52e71998572c6084a68f8",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     },
     "formal/models/spec-status-proof.lean": {
       "theorem": "st/verified_requires_current_proof",
-      "content_hash": "0eb6834a4f8980b30762cc968bd265892f61abca786e36cbab0dd929d8b4f4d5",
+      "content_hash": "f6cc65fabe080594aff5d383cd52d60797071ce78564193b16e80b3523a607cf",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     },
     "formal/models/spec-graph-laws.lean": {
       "theorem": "st/spec_graph_laws",
-      "content_hash": "ef000f0b25476fc9ffa32c58a776b06522af5f23f9dc1cfb5a9369508828caa2",
+      "content_hash": "514e1781b332941942d7affff591f22519b489e03a84808b80466a55e1f88a0b",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     },
     "formal/models/spec-status-lattice.lean": {
       "theorem": "st/status_computation_is_a_lattice",
-      "content_hash": "10bbdcd7b3bdfd8c98b4768254c034dc7da3ad7f05c24886b0a20ec52ef148f0",
+      "content_hash": "b7bc9734ce0e89e74de3ed0903d0717d4b6f5e61300208d41280064c40afb7d4",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     }

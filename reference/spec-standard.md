@@ -513,6 +513,22 @@ priority = (10 x competency-question rows that transitively depend on the row
 - Only the page sees every repository, so cross-repository `Depends-on` edges count. It labels the unserved rows "No CQ dependency path". This means no CQ reaches the row through CQ → Depends-on → requirement edges, not that architecture placement or implementation links are missing.
 - A release bundle is a group of open rows joined by cross-repository `Depends-on` edges. The page derives it and nobody declares it. Its steps follow the release train: medulla, agent-connector-sdk, agent-utilities, arbora, the front ends, then connectors. Its priority is the maximum row priority.
 
+## When a caller chain counts
+
+A delivered leaf row with a `Caller chain:` is checked when its status is computed (PIPE-CONNSPEC-R001.7). Write each step as one code reference, optionally with its file: `name` (`path`), joined by `->`. A broken chain leaves the row SPECIFIED, and `spec-status` names the step:
+
+- the last path or function of the chain is not in the tree;
+- nothing calls a named function outside tests;
+- no entry point loads a named TypeScript module;
+- nothing that a step refers to leads to the next step;
+- the chain says that no production caller exists.
+
+What the tree can not decide is reported as not provable and keeps its state, for example a caller in another repository. A row without a chain is counted and keeps the general rule.
+
+## Removing code
+
+A push that deletes a product source file that another file or a test named, without moving it, names a row for it (PIPE-CONNSPEC-R001.6). The row writes the file, or a directory above it ending in `/`, in backticks and says `Behaviour now: <repository> <row id>` or `Behaviour now: served nowhere`. A row that says served nowhere is sent back by `Spec-Reopen`. A built row never leaves `requirements.md`.
+
 ## Sending a delivered row back to SPECIFIED
 
 A row is never deleted because its work turned out to be missing. When no served way reaches the code of a delivered row,

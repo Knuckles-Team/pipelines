@@ -18,6 +18,11 @@ def _direct_children(parent: str, ids: list[str]) -> list[str]:
     return [child for child in ids if child.rsplit(".", 1)[0] == parent and "." in child[len(parent) :]]
 
 
+def has_children(parent: str, ids: list[str]) -> bool:
+    """True when ``parent`` is a rollup row: its own chain is not what delivers it."""
+    return bool(_direct_children(parent, ids))
+
+
 def apply_rollup(ids: list[str], state: dict[str, str], records: dict[str, dict[str, object]]) -> None:
     """Mutate ``state``/``records`` in place, deepest requirement first."""
     for parent in sorted(ids, key=lambda rid: -rid.count(".")):

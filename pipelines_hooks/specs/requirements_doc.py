@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import NamedTuple
 
+from pipelines_hooks.specs.caller_chain import chain_of
 from pipelines_hooks.specs.formal_field import clauses
 from pipelines_hooks.specs.ids import ID, ROW_RE
 
@@ -27,6 +28,8 @@ class Row(NamedTuple):
     #: The ``Formal:`` clause payloads the row body carries (PIPE-CONNSPEC-R191.1);
     #: a clean row holds none or exactly one well-formed clause.
     formal: tuple[str, ...] = ()
+    #: The ``Caller chain:`` text of the row body (PIPE-CONNSPEC-R001.7), or "".
+    chain: str = ""
 
 
 def _row_title(body: str) -> str:
@@ -148,6 +151,7 @@ def parse_rows(text: str) -> list[Row]:
                 _retired_reason(title),
                 _declared_ids(body, match.group(1)),
                 clauses(body),
+                chain_of(body) or "",
             )
         )
     return rows
