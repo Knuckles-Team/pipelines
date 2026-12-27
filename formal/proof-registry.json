@@ -9,7 +9,7 @@
     },
     "formal/models/spec-status-proof.lean": {
       "theorem": "st/verified_requires_current_proof",
-      "content_hash": "d68e2eb1515ba8fc86b0aa80ba751f8687494fb4a339c18f80fc4c81c37e2dc4",
+      "content_hash": "0eb6834a4f8980b30762cc968bd265892f61abca786e36cbab0dd929d8b4f4d5",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     },
@@ -21,7 +21,7 @@
     },
     "formal/models/spec-status-lattice.lean": {
       "theorem": "st/status_computation_is_a_lattice",
-      "content_hash": "dea9fe4d959d9809474c139190de2708140462f7c57fe49b04252b261a0467bb",
+      "content_hash": "10bbdcd7b3bdfd8c98b4768254c034dc7da3ad7f05c24886b0a20ec52ef148f0",
       "toolchain_digest": "f34fee92c2da8262b9d3c5eb3a5dadd3e4f963026e0bdf1569711af4f902f7ec",
       "verdict": "clean"
     }
