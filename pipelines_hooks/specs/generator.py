@@ -293,5 +293,5 @@ def generate_at(source: str, commit: str, reference: str | None = None) -> dict[
             timeout=600 if local else 75,  # a hung transfer is cut and the caller retries on a fresh clone
         )
         root = Path(tmp)
-        importers = checkouts((repository_owner(root) or root.name).rsplit("/", 1)[-1]) or ()
+        importers = checkouts((repository_owner(root) or root.name).rsplit("/", 1)[-1], fetch=True)
         return {str(path.relative_to(root)): doc for path, doc in generate(root, "HEAD", importers).items()}

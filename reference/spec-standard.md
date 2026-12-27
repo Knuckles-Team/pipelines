@@ -524,7 +524,7 @@ A delivered leaf row with a `Caller chain:` is checked when its status is comput
 
 Chain text out of date is listed and counted, and keeps the state: a named path or function is not in the tree, or the tree contradicts the statement that no caller exists. Correct the text in the next change to the row.
 
-What the tree can not decide is reported as not provable and keeps its state. A public method of a published client that sends a declared operation counts as called. Another exported name of a published package without a caller inside is decided in the importing repositories, which `spec-status` and the page build check out; `--consumer PATH` or `PIPELINES_SPEC_CONSUMERS` names other checkouts. A row without a chain is counted and keeps the general rule.
+What the tree can not decide is reported as not provable and keeps its state. A public method of a published client that sends a declared operation counts as called. Another exported name of a published package without a caller inside is decided in the importing repositories, which the page build checks out; when one can not be fetched the build fails and names it. `spec-status` fetches nothing by itself: such a name is not provable there unless `--importers` fetches them or `--consumer PATH` or `PIPELINES_SPEC_CONSUMERS` names checkouts. A row without a chain is counted and keeps the general rule.
 
 ## Removing code
 

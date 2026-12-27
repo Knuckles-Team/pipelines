@@ -1,7 +1,8 @@
 """The public repositories that import a repository's package, checked out for the caller chains.
 
-``spec-status`` and the page build both decide the exports of a library with these checkouts, so both show the
-same states. A repository whose importers are too many to check out is not listed: its exports stay not provable.
+The page build decides the exports of a library with these checkouts. ``spec-status`` runs in hooks and in offline
+validation, so it fetches them only with ``--importers``; then both show the same states. A repository whose
+importers are too many to check out is not listed: its exports stay not provable.
 """
 
 from __future__ import annotations
@@ -28,6 +29,10 @@ SOURCE = "https://github.com/Knuckles-Team/{}.git"
 SETTING = "PIPELINES_SPEC_CONSUMERS"
 
 
+class ImporterUnavailable(RuntimeError):
+    """An importer could not be fetched, so the states that depend on it can not be computed."""
+
+
 @cache
 def _clone(name: str) -> Path | None:
     """A shallow clone of ``name`` kept until the process ends; ``None`` when it can not be fetched."""
@@ -42,13 +47,19 @@ def _clone(name: str) -> Path | None:
     return target
 
 
-def checkouts(repository: str) -> tuple[Path, ...] | None:
-    """The importers of ``repository`` as directories, or ``None`` when one of them can not be had.
+def checkouts(repository: str, *, fetch: bool) -> tuple[Path, ...]:
+    """The importers of ``repository`` as directories: the ones ``PIPELINES_SPEC_CONSUMERS`` names, else, with
+    ``fetch``, a clone of each. Without any, an export without a caller inside is not provable.
 
-    ``PIPELINES_SPEC_CONSUMERS`` names them instead. All or none: a missing importer would read as no caller.
+    All or none: a missing importer would read as no caller, so it raises :class:`ImporterUnavailable`.
     """
     named = setting(SETTING)
     if named:
         return tuple(Path(path) for path in named.split(os.pathsep) if path)
-    found = [_clone(name) for name in IMPORTERS.get(repository, ())]
-    return None if None in found else tuple(found)
+    found: list[Path] = []
+    for name in IMPORTERS.get(repository, ()) if fetch else ():
+        target = _clone(name)
+        if target is None:
+            raise ImporterUnavailable(f"the importing repository {name} of {repository} could not be fetched")
+        found.append(target)
+    return tuple(found)

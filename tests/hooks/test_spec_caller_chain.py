@@ -27,7 +27,7 @@ def _record(repo: Repo, chain: str, files: dict[str, str]) -> dict:
     record = json.loads((repo.root / "specs/demo/status.json").read_text())["requirements"][0]
     assert not {"caller_chain", "caller_chain_finding"} & set(record), "a finding reached a published document"
     findings: dict = {}
-    generate(repo.root, "HEAD", consumers_of("lib") or (), findings)
+    generate(repo.root, "HEAD", consumers_of("lib", fetch=False), findings)
     found = {"caller_chain": findings[RID].state, "caller_chain_finding": findings[RID].reason} if findings else {}
     return {**record, **found}
 
@@ -265,12 +265,14 @@ def test_a_published_client_method_is_the_entry_point(repo: Repo, sender: str, v
 
 
 # spec: PIPE-CONNSPEC-R001.7
-def test_importers_are_checked_out_all_or_none(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_importers_are_fetched_only_on_request_and_all_or_none(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.delenv("PIPELINES_SPEC_CONSUMERS", raising=False)
     monkeypatch.setattr(consumers, "_clone", {"arbora": tmp_path, "overstory": tmp_path, "scion-sdk": None}.get)
-    assert consumers.checkouts("meristem") == (tmp_path, tmp_path)
-    assert consumers.checkouts("medulla") is None
-    assert consumers.checkouts("tuig") == ()
+    assert consumers.checkouts("meristem", fetch=True) == (tmp_path, tmp_path)
+    assert consumers.checkouts("medulla", fetch=False) == ()
+    assert consumers.checkouts("tuig", fetch=True) == ()
+    with pytest.raises(consumers.ImporterUnavailable, match="scion-sdk"):
+        consumers.checkouts("medulla", fetch=True)
 
 
 # spec: PIPE-CONNSPEC-R001.7
