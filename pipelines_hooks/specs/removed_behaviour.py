@@ -86,9 +86,9 @@ def _blobs(root: Path, base: str) -> dict[str, str]:
     texts, offset = {}, 0
     for path, _ in wanted:
         header_end = output.index(b"\n", offset)
-        size = int(output[offset:header_end].split()[-1])
-        texts[path] = output[header_end + 1 : header_end + 1 + size].decode("utf-8", "replace")
-        offset = header_end + size + 2
+        length = int(output[offset:header_end].split()[-1])
+        texts[path] = output[header_end + 1 : header_end + 1 + length].decode("utf-8", "replace")
+        offset = header_end + length + 2
     return texts
 
 

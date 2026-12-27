@@ -191,11 +191,11 @@ class _Judge:
                 continue
             if not symbol or symbol["name"].endswith("_") or not _is_identifier(symbol["name"]):
                 continue
-            declared = self._symbol(text, symbol["name"], inside, tested, so_far)
-            if isinstance(declared, Verdict):
-                problems.append(declared)
-            elif declared:
-                files += declared
+            places = self._symbol(text, symbol["name"], inside, tested, so_far)
+            if isinstance(places, Verdict):
+                problems.append(places)
+            elif places:
+                files += places
                 names.append(symbol["name"])
         code = [f for f in dict.fromkeys(files) if f.endswith(CODE) and f in self.tree.sources]
         for path_name in code if len(code) == 1 else []:
@@ -216,13 +216,12 @@ class _Judge:
         found = [(self.tree.find(path), name) for path, _, name in marked]
         return bool(found) and all(files and (not name or name in self.tree.read(files[0])) for files, name in found)
 
-    def _contradicted(self, chain: str) -> str:
-        """The name the statement is about, when the tree does call it.
+    def _contradicted(self, chain: str, stated: re.Match[str]) -> str:
+        """The name that the statement ``stated`` is about, when the tree does call it.
 
         A statement after a step is about the first name of that step. A statement that opens the chain is
         about every name in it, so one name that nothing calls, or that is missing, upholds it.
         """
-        stated = _SAYS_NONE.search(chain)
         written = [step for step in _ARROW.split(chain[: stated.start()]) if "(planned" not in step]
         steps = [self._functions(step) for step in written]
         before = [names for names in steps if names]
@@ -236,14 +235,14 @@ class _Judge:
         return named[-1] if used else ""
 
     def chain(self, chain: str) -> Verdict:
-        if _SAYS_NONE.search(chain):
+        if stated := _SAYS_NONE.search(chain):
             if _ASSERTS_ABSENCE.search(chain):
                 return Verdict(UNPROVEN, "the chain states that something is gone; no caller can show that")
             if self._new_files_exist(chain):
                 return Verdict(
                     STALE, "the chain says that no production caller exists, but what it marks as new is in the tree"
                 )
-            called = self._contradicted(chain)
+            called = self._contradicted(chain, stated)
             if called:
                 return Verdict(STALE, f"the chain says that no production caller exists, but `{called}` is called")
             return Verdict(BROKEN, "the chain says that no production caller exists")
