@@ -63,6 +63,15 @@ def test_a_reverted_declaration_cancels_nothing(repo: Repo) -> None:
 
 
 # spec: PIPE-CONNSPEC-R001.8
+def test_a_note_under_specs_claims_nothing(repo: Repo) -> None:
+    base = _delivered(repo)
+    note = {"specs/demo/evidence/note.md": MARKED}
+    repo.commit({"tests/test_query.py": UNMARKED, **note}, DECLARED)
+    assert repo.run("spec-trailers", "--base-ref", base) == 0
+    assert _state(repo) == "SPECIFIED"
+
+
+# spec: PIPE-CONNSPEC-R001.8
 @pytest.mark.parametrize(
     ("message", "test", "finding"),
     [

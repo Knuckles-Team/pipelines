@@ -61,6 +61,7 @@ from pipelines_hooks.specs.aliases import (
     load_aliases,
     canonical_trailer_ids,
 )
+from pipelines_hooks.specs.bindings import test_bindings
 from pipelines_hooks.specs.dependency_bots import Bot, is_dependency_only_bot_commit, load_bots
 from pipelines_hooks.specs.git_log import reverted_shas
 from pipelines_hooks.specs.reopen import reopen_failures
@@ -370,7 +371,8 @@ def main(argv: list[str]) -> int:
     failures = _missing_trailer_failures(commits, load_bots(root))
     failures += _unknown_id_failures(named, known)
     bound = _bound_ids(root, aliases)
-    failures += reopen_failures(root, base, known=known, bound=bound, gone=reverted)
+    claimed = set(canonical_ids(set(test_bindings(root)), aliases))
+    failures += reopen_failures(root, base, known=known, bound=claimed, gone=reverted)
     withdrawn, withdrawal_errors = withdrawals(
         root,
         base,
