@@ -15,12 +15,12 @@ these assets:
 
 | Asset | Content |
 |---|---|
-| `player.json` | The record: title, summary, length, the film as text, and the SHA-256 value and size of each other asset. |
+| `player.json` | The record: title, summary, length, the film as text, and the SHA-256 value and size of each other asset, and `served`, the sizes that the site copies. |
 | `captions.vtt` | The captions. |
 | `poster.jpg` | The picture before the film plays. |
 | `poster-play.jpg` | The same picture with a play sign, for a README and a card. |
 | `final.mp4` | The gated master: 1920x1080 at 30 fps, H.264 video and AAC audio. |
-| `final-720.mp4` | The smaller film for narrow screens. |
+| `final-720.mp4` | The smaller film for narrow screens. For a connector film it is the only size that the site serves, of about 6 MB. |
 | `audit.jpg` | The audit contact sheet the variety gate passed. |
 | `digest.json` | The scene content digest record of the rendered scenes. |
 
@@ -47,7 +47,11 @@ versions of its version line. One edit in that list adds a film, changes the
 line or removes it. No project's own Pages deploy carries film bytes.
 
 A published site may hold 1 GB. All films of one site together stay below
-800 MB, and the build refuses more.
+800 MB, and the build refuses more. Only the files that are copied count.
+
+A connector film is short, 60 to 75 seconds, and its record names one size in
+`served`: `final-720.mp4`. The full size stays in the release. Without
+`served` the site copies both sizes.
 
 A README shows `poster-play.jpg` from the site and links the film's page
 there.

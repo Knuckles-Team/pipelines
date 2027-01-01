@@ -84,6 +84,7 @@ def test_the_reference_doc_states_the_asset_set_and_the_digest_check() -> None:
         assert f"| `{asset}` |" in text, asset
     assert "immutable" in text
     assert "no git history" in text
+    assert "`served`: `final-720.mp4`" in text  # a connector film puts one size on the site
     assert "--check" in text
     for code in ("SCENE_DIGEST_STALE", "FILM_TAG_UNSOUND", "FILM_TAG_STARTS_WORKFLOW"):
         assert code in text, code
