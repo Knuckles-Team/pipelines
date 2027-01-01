@@ -82,9 +82,9 @@
    "kind": "core"
   },
   {
-   "name": "adb-manager",
-   "slug": "adb-manager",
-   "local": "agent-packages/agents/adb-manager",
+   "name": "portside",
+   "slug": "portside",
+   "local": "agent-packages/agents/portside",
    "kind": "connector"
   },
   {

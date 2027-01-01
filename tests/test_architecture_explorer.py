@@ -2920,7 +2920,7 @@ def test_a_repository_address_opens_that_repositorys_part(monkeypatch, tmp_path:
     import threading
 
     chrome = _chrome()
-    wanted = ["pipelines", "adb-manager", "agfields-mcp", "air-quality-connector"]
+    wanted = ["pipelines", "portside", "agfields-mcp", "air-quality-connector"]
     names = {e["name"] for e in json.loads((PKG / "registry.json").read_text())["repositories"]}
     assert set(wanted) <= names
     snaps = _detail_snapshots()
