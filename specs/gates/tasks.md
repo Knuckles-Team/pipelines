@@ -452,3 +452,9 @@
   - Outcome: The test must check a row with an area, one without and one of another family.
   - Refusal triggers: EVAL_AREA_UNTAGGED.
   - Accept: `pytest tests/test_eval_gate.py::test_a_row_without_its_area_is_refused -q`.
+
+- [x] T399 [US1] PIPE-GATES-R148 A tool that asks because its effect is not settled passes the effects check.
+  - Files: `pipelines_hooks/connector/effects.py`, `tests/hooks/test_connector_effects.py`.
+  - Outcome: An unsettled tool that asks is accepted and listed.
+  - Refusal triggers: DECLARED_READ_WRITES, WRITE_NOT_SERVED_DESTRUCTIVE, ENTRY_NAMES_NO_TOOL.
+  - Accept: `pytest tests/hooks/test_connector_effects.py -q`.

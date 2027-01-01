@@ -54,6 +54,8 @@ def served_tool(
     verb: str | None = None,
     lookalike_verb: str | None = None,
     annotated: bool = True,
+    unresolved: bool = False,
+    stated: str | None = None,
 ) -> dict:
     """One served tool as the probe reads it from a built server."""
     annotations = None
@@ -69,6 +71,8 @@ def served_tool(
         "fn_declared": fn_declared,
         "verb": verb,
         "lookalike_verb": lookalike_verb,
+        "unresolved": unresolved,
+        "stated": stated,
     }
 
 
@@ -1178,3 +1182,64 @@ def test_the_json_report_carries_the_violations(
     assert report["checked"] == 2
     assert any(v["tool"] == "demo_search_items" and v["code"] == "POST_READ_UNDECLARED" for v in report["violations"])
     assert report["unverified_reads"] == ["demo_list_users"]
+
+
+@pytest.mark.spec("PIPE-GATES-R148")
+def test_a_tool_without_a_stated_effect_asks_and_is_counted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    asks = {"destructive": True, "read_only": False, "unresolved": True}
+    data = payload(
+        [
+            served_tool("demo_run_job", verb="POST", **asks),
+            served_tool("demo_get_thing", **asks),
+            served_tool("demo_set_mode", verb="PUT", **asks),
+            # The SDK states this one from its verb, so it needs no second declaration.
+            served_tool("demo_delete_thing", verb="DELETE", destructive=True, read_only=False, stated="destructive"),
+        ],
+        {"demo_set_mode": "write", "demo_get_thing": "not stated"},
+    )
+    code, output = run_gate_on(tmp_path, monkeypatch, connector_root(tmp_path), data)
+    assert code == 0, output
+    assert "3 asking without a stated effect" in output
+    assert output.count("effect not stated, asks a person: demo_") == 3
+
+
+@pytest.mark.spec("PIPE-GATES-R148")
+@pytest.mark.parametrize(
+    ("tool", "table", "code"),
+    [
+        (
+            {"verb": "DELETE", "destructive": True, "read_only": False, "unresolved": True},
+            {"demo_x": "read"},
+            effects.DECLARED_READ_WRITES,
+        ),
+        (
+            {"verb": "POST", "destructive": False, "read_only": False, "unresolved": True},
+            {},
+            effects.WRITE_NOT_SERVED_DESTRUCTIVE,
+        ),
+        (
+            {"verb": "POST", "destructive": True, "read_only": True, "unresolved": True},
+            {},
+            "CONTRADICTORY_EFFECT_HINTS",
+        ),
+    ],
+)
+def test_a_false_read_and_an_unasked_write_stay_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tool: dict, table: dict, code: str
+) -> None:
+    data = payload([served_tool("demo_x", **tool)], table)
+    status, output = run_gate_on(tmp_path, monkeypatch, connector_root(tmp_path), data)
+    assert status == 1
+    assert code in codes(output), output
+
+
+@pytest.mark.spec("PIPE-GATES-R148")
+def test_an_entry_for_no_tool_is_a_violation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def refuse(root: Path, package: str) -> None:
+        raise Unavailable(f"SERVER_UNBUILDABLE: ValueError: {effects.ENTRY_NAMES_NO_TOOL}: EFFECTS['demo_gone']")
+
+    monkeypatch.setattr(effects, "served_effects", refuse)
+    assert effects.main(["--root", str(connector_root(tmp_path)), "--full"]) == 1
+    assert "EFFECTS['demo_gone']" in capsys.readouterr().out

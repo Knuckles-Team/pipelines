@@ -15,9 +15,14 @@ command, takes the server it is about to run, and checks its tools too:
 * a tool without annotations is a violation;
 * a tool served with both ``read_only_hint`` True and ``destructive_hint`` True is
   a violation: clients treat the pair as a plain read;
-* a write is served ``destructive_hint`` True and carries an explicit declaration
-  (``scion_sdk.mcp.destructive.is_declared_destructive`` on its Api method or on
-  its served tool function); the name-token rule never counts as a declaration;
+* a tool that asks a person before each call (``destructive_hint`` True and not
+  ``read_only_hint`` True) is accepted when the SDK states it destructive (metadata
+  ``effect``) or leaves its effect unresolved, unless ``EFFECTS`` names it ``read``.
+  The unresolved ones are counted and listed;
+* an ``EFFECTS`` entry that names no tool is ``ENTRY_NAMES_NO_TOOL``;
+* any other write is served ``destructive_hint`` True and carries an explicit
+  declaration (``scion_sdk.mcp.destructive.is_declared_destructive`` on its Api
+  method or on its served tool function); the name-token rule never counts;
 * a read is served ``read_only_hint`` True. An undeclared tool is only called a
   read when its method sends GET and its name has no write word; any other tool
   without a sign of its effect is ``EFFECT_UNKNOWN``;
@@ -163,9 +168,9 @@ def effect_table():
         return {}, None if exc.name == name else str(exc)[:200]
     except Exception as exc:
         return {}, str(exc)[:200]
-    unknown = {tool: value for tool, value in table.items() if value not in ("read", "write", "destructive")}
+    unknown = {tool: value for tool, value in table.items() if value not in ("read", "write", "destructive", "not stated")}
     if unknown:
-        return {}, "EFFECTS holds values outside read, write and destructive: %%s" %% str(unknown)[:200]
+        return {}, "EFFECTS holds values outside read, write, destructive and not stated: %%s" %% str(unknown)[:200]
     return table, None
 
 effects, effects_error = effect_table()
@@ -253,6 +258,8 @@ for name, tool in sorted(served.items()):
         "api_declared": all(declared(fn) for fn, _ in owners) if owners else None,
         "lookalike_declared": any(declared(fn) for fn, _ in lookalikes),
         "fn_declared": declared(fns.get(name)),
+        "unresolved": (getattr(tool, "meta", None) or {}).get("effect_unresolved") is True,
+        "stated": (getattr(tool, "meta", None) or {}).get("effect"),
         "verb": verb,
         "requests": requests_of(name, owners, verb),
         "calls": calls_of(name),
@@ -351,6 +358,8 @@ EFFECT_READ = "read"
 EFFECT_WRITE = "write"
 EFFECT_DESTRUCTIVE = "destructive"
 
+#: The SDK's own refusal of a table entry for a tool that the server does not have.
+ENTRY_NAMES_NO_TOOL = "ENTRY_NAMES_NO_TOOL"
 #: The surface of the declared connector; every other surface is named by its start command.
 DECLARED_SURFACE = "the declared connector"
 
@@ -390,6 +399,18 @@ class ServedEffect:
     lookalike_verb: str | None = None
     lookalike_declared: bool = False
     surface: str = DECLARED_SURFACE
+    unresolved: bool = False
+    stated: str | None = None
+
+    @property
+    def asks(self) -> bool:
+        """True when a person is asked before each call."""
+        return self.destructive_hint is True and self.read_only_hint is not True
+
+    @property
+    def asks_unstated(self) -> bool:
+        """True when the SDK settled no effect and a person is asked before each call."""
+        return self.unresolved and self.asks
 
     @property
     def read_only_hint(self) -> bool | None:
@@ -650,6 +671,9 @@ def _effect_violations(tool: ServedEffect, effects: Mapping[str, str], *, secret
     effect = effects.get(tool.name)
     if is_declared_read(tool, effects, secrets=secrets):
         return _declared_read_violations(tool)
+    # A call that asks because of the SDK's own statement needs no second declaration.
+    if tool.asks and (tool.unresolved or tool.stated == EFFECT_DESTRUCTIVE):
+        return []
     if effect == EFFECT_WRITE:
         return _declared_write_violations(tool, secrets=secrets)
     return _undeclared_effect_violations(tool, destructive=effect == EFFECT_DESTRUCTIVE, secrets=secrets)
@@ -692,6 +716,7 @@ class Admitted:
     unverified_reads: list[str]
     own_writes: list[str]
     reading_writes: list[str]
+    asks: list[str]
 
     @property
     def lines(self) -> list[str]:
@@ -702,6 +727,7 @@ class Admitted:
             ("declared read, not verified", self.unverified_reads),
             ("declared write to our own state", self.own_writes),
             ("declared write to our own state, reads through the client", self.reading_writes),
+            ("effect not stated, asks a person", self.asks),
         )
         return [f"connector-effects: {label}: {name}" for label, names in listed for name in names]
 
@@ -716,13 +742,16 @@ def admitted(tools: Sequence[ServedEffect], effects: Mapping[str, str], *, secre
         and tool.annotations is not None
         and not _declared_read_violations(tool)
     ]
-    own = [tool for tool in tools if is_own_write(tool, effects, secrets=secrets)]
+    open_ones = [t for t in tools if t.asks_unstated and not is_declared_read(t, effects, secrets=secrets)]
+    asks = [tool.name for tool in open_ones]
+    own = [t for t in tools if t.name not in asks and is_own_write(t, effects, secrets=secrets)]
     return Admitted(
         declared_reads=[tool.name for tool in reads if tool.sent and READABLE_WRITE_VERB not in tool.sent],
         post_reads=[tool.name for tool in reads if READABLE_WRITE_VERB in tool.sent],
         unverified_reads=[tool.name for tool in reads if not tool.sent],
         own_writes=[tool.name for tool in own if "GET" not in tool.calls],
         reading_writes=[tool.name for tool in own if "GET" in tool.calls],
+        asks=asks,
     )
 
 
@@ -799,6 +828,8 @@ def _served(payload: Mapping[str, Any], surface: str) -> list[ServedEffect]:
             calls=tuple(item.get("calls") or ()),
             lookalike_verb=item.get("lookalike_verb"),
             lookalike_declared=bool(item.get("lookalike_declared")),
+            unresolved=bool(item.get("unresolved")),
+            stated=item.get("stated"),
             surface=surface,
         )
         for item in payload.get("tools") or []
@@ -851,7 +882,13 @@ def main(argv: list[str]) -> int:
     if not (args.full or args.as_json) and documentation_only(args.root):
         print("connector-effects: only documentation changed, so the served tools did not; pass")
         return 0
-    tools, effects, effects_error = served_effects(args.root, package)
+    try:
+        tools, effects, effects_error = served_effects(args.root, package)
+    except Unavailable as exc:
+        if ENTRY_NAMES_NO_TOOL not in str(exc):
+            raise
+        print(Finding("", ENTRY_NAMES_NO_TOOL, str(exc)).line)
+        return 1
     started, unreadable = started_effects(args.root, package)
     tools += started
     findings, listed = evaluate(tools, effects, package=package, effects_error=effects_error)
@@ -870,7 +907,8 @@ def main(argv: list[str]) -> int:
         )
     else:
         print(
-            f"connector-effects: {len({tool.name for tool in tools})} served tool(s) of {package}; {len(findings)} violation(s)"
+            f"connector-effects: {len({tool.name for tool in tools})} served tool(s) of {package}; {len(findings)} violation(s), "
+            f"{len(listed.asks)} asking without a stated effect"
         )
         for finding in findings:
             print(finding.line)
