@@ -32,28 +32,34 @@ Target derivation, stated as starting defaults. The 30-second page build is the 
   re-uploads the whole artifact on every deploy, so every deploy pays the
   full video weight. A hosted render also costs 35–50 runner-minutes per
   repository per video change and 405 MB of cold cache.
-- **Decision (D-video-hosting):** each repository's video is a release asset
-  of a dedicated, immutable `video-<version>` release. README and Pages embed
-  it by release asset URL. Pages artifacts carry zero video bytes, so a Pages
-  deploy costs nothing per video. A video re-renders only when the scene
-  content digest changes; the digest is recorded in the repository and a
-  release cut refuses a stale record. The render stays offline and gated by
-  the explainer-video skill. The decision and its costs are flagged for owner
-  review before the fleet adopts them.
-- **Rejected alternative — video inside the Pages artifact (the PIPE-PAGES-
-  R068.3 path):** rejected because every Pages deploy re-uploads the whole
-  artifact; the fleet cost grows with every deploy and with the fleet size.
+- **Measured (2027-01-01):** a release asset answers with the type
+  `application/octet-stream` and `nosniff`, and its signed address ends after
+  300 seconds. A page that plays it directly stops when a viewer pauses.
+- **Decision (D-video-hosting):** everything that belongs to a film is an
+  asset of a dedicated, immutable `film-<version>` release. The one site that
+  shows the films lists project, tag and the digest of the record, compares
+  the files and copies them beside the page. No git history and no project's
+  own Pages deploy carries film bytes. A film re-renders only when the scene
+  content digest changes. The render stays offline and gated by the
+  explainer-video skill.
+- **Adopted path costs:** the site artifact grows by the films it shows. A
+  published site may hold 1 GB, so the films may use 800 MB. That is about
+  fifteen films of 50 MB. A fleet of 120 films fits only with files of at
+  most 6 MB each, or needs another host for the files.
+- **Decision (film tag):** the tag begins with `film-`. A tag that begins with
+  `v` matches `v*` and starts the package release of a repository.
+- **Rejected alternative — playing the release asset directly:** rejected
+  because of the measured type and the address that ends.
+- **Rejected alternative — video inside each project's Pages artifact (the
+  PIPE-PAGES-R068.3 path):** rejected because every deploy of every project
+  would upload its film again.
 - **Rejected alternative — an orphan video branch:** rejected because it
-  commits video bytes into git history, against the hosting rule, and every
-  re-render appends about 45 MB per repository to the branch history.
+  commits video bytes into git history, against the hosting rule.
 - **Rejected alternative — external object storage with a CDN:** rejected
   because it adds a dependency outside the forge, a storage and egress cost
   per view, and a credential surface the fleet does not own.
 - **Rejected alternative — a third-party video host:** rejected because the
   embed would depend on a third party outside the platform's control.
-- **Adopted path costs:** one release cut per repository per video change,
-  about 45 MB of release assets per repository (free for public repositories),
-  and an embed edit when the release tag changes. A Pages deploy pays nothing.
 
 ## Open questions
 

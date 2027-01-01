@@ -1,38 +1,56 @@
 # Video hosting
 
-A repository's explainer video publishes as a release asset and never inside
-the Pages artifact. This reference states the hosting rule every repository
-with a video follows (PIPE-PAGES-R071). The explainer-video skill owns the
-render: it is offline, deterministic, and refuses without the skill's audit
-record.
+Everything that belongs to a project's film lies in one release of that
+project and in no git history. The site build copies the files beside the
+page. This reference states the rule for every repository with a film
+(PIPE-PAGES-R071). The explainer-video skill owns the render: it is offline,
+deterministic, and refuses without the skill's audit record.
 
 ## Hosting: one dedicated immutable release
 
-Each repository publishes its video as a GitHub release tagged
-`video-<version>`. The version counts the video channel and is independent of
-the package version. The release carries exactly four assets:
+Each repository publishes its film as a GitHub release tagged
+`film-<version>`. The version counts the films and is independent of the
+package version. The release is never marked as the latest one. It carries
+these assets:
 
 | Asset | Content |
 |---|---|
+| `player.json` | The record: title, summary, length, the film as text, and the SHA-256 value and size of each other asset. |
+| `captions.vtt` | The captions. |
+| `poster.jpg` | The picture before the film plays. |
+| `poster-play.jpg` | The same picture with a play sign, for a README and a card. |
 | `final.mp4` | The gated master: 1920x1080 at 30 fps, H.264 video and AAC audio. |
-| `poster.png` | The poster frame for embeds. |
+| `final-720.mp4` | The smaller film for narrow screens. |
 | `audit.jpg` | The audit contact sheet the variety gate passed. |
 | `digest.json` | The scene content digest record of the rendered scenes. |
 
-A cut tag is immutable: a new video change cuts the next `video-<version>`
-tag. The video release never runs inside a Pages deploy, and the Pages
-artifact carries zero video bytes.
+A cut tag is immutable: a new film cuts the next `film-<version>` tag.
 
-## Embedding by release asset URL
+The tag never begins with `v`. Package releases start on tags `v*`, so a tag
+such as "video-1.0.0" would start one. The digest check refuses such a tag
+(`FILM_TAG_UNSOUND`) and a tag that starts any workflow of the repository
+(`FILM_TAG_STARTS_WORKFLOW`).
 
-The README and the Pages pages embed the video by linking the release
-assets: the poster image and a link to the MP4. The URL pattern is:
+## Showing a film: the site copies the files beside the page
 
-    https://github.com/<org>/<repository>/releases/download/video-<version>/final.mp4
+A page does not play the release asset itself. GitHub answers a release asset
+with the type `application/octet-stream`, and the signed address behind it
+ends after five minutes, so a paused film stops. The site build therefore
+reads the assets from
 
-A Pages page embeds the poster at the same base path with `poster.png`. No
-page copies video bytes into the Pages artifact; the deploy stays text and
-images.
+    https://github.com/<org>/<repository>/releases/download/film-<version>/
+
+compares each one with its recorded SHA-256 value and copies the files beside
+the page. The site keeps one small list: project, tag, SHA-256 value of
+`player.json` and, if the film shows a version that is not out yet, the two
+versions of its version line. One edit in that list adds a film, changes the
+line or removes it. No project's own Pages deploy carries film bytes.
+
+A published site may hold 1 GB. All films of one site together stay below
+800 MB, and the build refuses more.
+
+A README shows `poster-play.jpg` from the site and links the film's page
+there.
 
 ## Re-rendering on scene change
 
@@ -43,7 +61,7 @@ reformat that does not change content does not change the digest.
 
 The repository records the digest in `docs/video/digest.json`:
 
-    {"digest": "<sha256 hex>", "release_tag": "video-<version>"}
+    {"digest": "<sha256 hex>", "release_tag": "film-<version>"}
 
 A scene edit changes the digest. The repository's bound test fails until the
 video re-renders and the digest is recorded again. An unchanged scene never
@@ -51,8 +69,8 @@ re-renders. `scripts/video_digest.py` is the reference implementation:
 
     python scripts/video_digest.py --video-dir docs/video --check
 
-The check refuses `VIDEO_SOURCE_MISSING`, `DIGEST_FILE_MISSING` and
-`SCENE_DIGEST_STALE`.
+The check refuses `VIDEO_SOURCE_MISSING`, `DIGEST_FILE_MISSING`,
+`SCENE_DIGEST_STALE`, `FILM_TAG_UNSOUND` and `FILM_TAG_STARTS_WORKFLOW`.
 
 ## Cutting a video release
 
@@ -61,10 +79,11 @@ The check refuses `VIDEO_SOURCE_MISSING`, `DIGEST_FILE_MISSING` and
    claim gates all passed.
 2. Record the scene content digest in `docs/video/digest.json` with the new
    release tag.
-3. Verify the tree: the digest check passes on the committed sources.
-4. Create the release `video-<version>` at the current commit and upload the
-   four assets.
-5. Point the README and the Pages embed at the new release asset URL.
+3. Verify the tree: the digest check passes on the committed sources and the
+   release tag.
+4. Create the release `film-<version>` at the current commit, not as the
+   latest one, and upload the assets.
+5. Add the film to the list of the site, or change its tag and digest there.
 
 ## One central source, no per-repository video files
 
@@ -90,15 +109,13 @@ A README holds an empty marked block until the release asset answers
     <!-- video:start -->
     <!-- video:end -->
 
-The publisher requests the `final.mp4` asset URL; only on success does it write
-the link between the markers, and the registry entry gains its video URL. A
-repository never links a video that is not published.
+The block is filled when the film's page on the site answers, and the registry
+entry gains its video URL.
+A repository never links a video that is not published.
 
 ## Relationship to the Pages render path
 
-PIPE-PAGES-R068.3 renders a repository video inside the Pages deploy and
-copies the outputs into the site artifact. That path is an opt-in input and
-off by default. Adopting this reference retires it for the fleet: video bytes
-never enter the Pages artifact and every deploy carries zero video bytes.
-Until the owner adopts this rule, PIPE-PAGES-R068.3 stays the live opt-in
-rule.
+PIPE-PAGES-R068.3 renders a repository video inside the Pages deploy of that
+repository and copies the outputs into its artifact. That path is an opt-in
+input and off by default. This reference retires it for the fleet: only the
+one site that shows the films carries their bytes.

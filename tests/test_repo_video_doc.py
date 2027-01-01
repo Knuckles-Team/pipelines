@@ -90,6 +90,5 @@ def test_the_readme_video_block_never_links_an_unpublished_video() -> None:
     text = README.read_text(encoding="utf-8")
     assert "<!-- video:start -->" in text and "<!-- video:end -->" in text
     block = text.split("<!-- video:start -->")[1].split("<!-- video:end -->")[0]
-    record = json.loads(DIGEST.read_text(encoding="utf-8"))
     if block.strip():
-        assert f"releases/download/{record['release_tag']}/final.mp4" in block
+        assert "https://knuckles-team.github.io/videos/pipelines/" in block

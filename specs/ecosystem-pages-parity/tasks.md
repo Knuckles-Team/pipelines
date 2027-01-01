@@ -344,8 +344,8 @@
 - [ ] T511 PIPE-PAGES-R070.4 Refuse an unknown or ambiguous repository identity with exit 2. Bind the refusal test.
 - [ ] T512 PIPE-PAGES-R070.5 Emit the header line, the resolved destinations and each missing pointer in the gate result. Bind the evidence test.
 - [ ] T513 PIPE-PAGES-R070.6 Bind the CLI subprocess test of pipelines-hook front-door-header on a generated README fixture.
-- [ ] T515 PIPE-PAGES-R071.1 State the hosting rule, the four release assets and the digest gate in `reference/video-hosting.md`.
-- [ ] T516 PIPE-PAGES-R071.2 State the embed URL pattern and the zero-video-bytes rule in `reference/video-hosting.md`.
+- [ ] T515 PIPE-PAGES-R071.1 State the hosting rule, the release assets and the digest gate in `reference/video-hosting.md`, and refuse an unsafe release tag in `scripts/video_digest.py`.
+- [ ] T516 PIPE-PAGES-R071.2 State in `reference/video-hosting.md` how the site build copies, compares and limits the films.
 - [ ] T514 PIPE-PAGES-R071.3 Add `scripts/video_digest.py` with `compute_digest` and `check`; the digest is the SHA-256 of the canonical JSON of the two scene sources.
 - [ ] T517 PIPE-PAGES-R071.4 Wire the digest check into the release procedure in `reference/video-hosting.md`; the CLI prints the digest and exits non-zero on a refusal.
 - [ ] T518 PIPE-PAGES-R071.5 Add the CLI pass and refusal tests to `tests/test_video_hosting.py`.

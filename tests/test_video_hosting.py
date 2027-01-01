@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "reference" / "video-hosting.md"
 SCRIPT = ROOT / "scripts" / "video_digest.py"
@@ -50,7 +52,7 @@ def _make_tree(tmp_path: Path, *, digest: str | None = None) -> Path:
     )
     if digest is not None:
         (video_dir / "digest.json").write_text(
-            json.dumps({"digest": digest, "release_tag": "video-0.1.0"}),
+            json.dumps({"digest": digest, "release_tag": "film-0.1.0"}),
             encoding="utf-8",
         )
     return video_dir
@@ -68,22 +70,70 @@ def _run_cli(video_dir: Path, *extra: str) -> subprocess.CompletedProcess[str]:
 # spec: PIPE-PAGES-R071.1
 def test_the_reference_doc_states_the_asset_set_and_the_digest_check() -> None:
     text = REFERENCE.read_text(encoding="utf-8")
-    assert "video-<version>" in text
-    for asset in ("final.mp4", "poster.png", "audit.jpg", "digest.json"):
-        assert asset in text, asset
+    assert "film-<version>" in text and "video-<version>" not in text
+    for asset in (
+        "player.json",
+        "captions.vtt",
+        "poster.jpg",
+        "poster-play.jpg",
+        "final.mp4",
+        "final-720.mp4",
+        "audit.jpg",
+        "digest.json",
+    ):
+        assert f"| `{asset}` |" in text, asset
     assert "immutable" in text
-    assert "zero video bytes" in text
-    assert "digest" in text.lower()
+    assert "no git history" in text
     assert "--check" in text
-    assert "SCENE_DIGEST_STALE" in text
+    for code in ("SCENE_DIGEST_STALE", "FILM_TAG_UNSOUND", "FILM_TAG_STARTS_WORKFLOW"):
+        assert code in text, code
+
+
+# spec: PIPE-PAGES-R071.1
+@pytest.mark.parametrize("tag", ["video-1.0.0", "v1.0.0", "film-1", "1.0.0", None])
+def test_a_tag_that_is_no_film_tag_is_refused(tmp_path: Path, tag: str | None) -> None:
+    module = _load_script()
+    with pytest.raises(module.VideoDigestError, match="FILM_TAG_UNSOUND"):
+        module.check_tag(tag, tmp_path)
+
+
+# spec: PIPE-PAGES-R071.1
+@pytest.mark.parametrize(
+    ("triggers", "starts"),
+    [
+        ("{push: {tags: ['v*', '!v*-rc.*']}}", False),
+        ("{push: {branches: [main]}, pull_request: null}", False),
+        ("{push: {tags: ['**', '!film-*']}}", False),
+        ("{push: {tags-ignore: ['film-*']}}", False),
+        ("{push: {tags: ['f*']}}", True),
+        ("{push: {tags: ['**']}}", True),
+        ("{push: {tags: ['film-[0-9]+.[0-9]+.[0-9]+']}}", True),
+        ("{push: {tags-ignore: ['v*']}}", True),
+        ("[push, pull_request]", True),
+        ("{release: {types: [published]}}", True),
+    ],
+)
+def test_a_film_tag_that_starts_a_workflow_is_refused(tmp_path: Path, triggers: str, starts: bool) -> None:
+    module = _load_script()
+    tree = _make_tree(tmp_path)
+    record = {"digest": module.compute_digest(tree), "release_tag": "film-0.1.0"}
+    (tree / "digest.json").write_text(json.dumps(record), encoding="utf-8")
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "release.yml").write_text(f"on: {triggers}\njobs: {{}}\n", encoding="utf-8")
+    result = _run_cli(tree, "--check")
+    assert result.returncode == int(starts), result.stderr
+    assert ("FILM_TAG_STARTS_WORKFLOW: film-0.1.0 starts release.yml" in result.stderr) is starts
 
 
 # spec: PIPE-PAGES-R071.2
-def test_the_reference_doc_states_the_embed_url_pattern() -> None:
+def test_the_reference_doc_states_how_a_page_shows_a_film() -> None:
     text = REFERENCE.read_text(encoding="utf-8")
-    assert "releases/download/video-<version>/final.mp4" in text
-    assert "poster.png" in text
-    assert "never inside" in text or "zero video bytes" in text
+    assert "releases/download/film-<version>/" in text
+    assert "copies the files beside the page" in text
+    assert "application/octet-stream" in text
+    assert "SHA-256" in text
+    assert "800 MB" in text
 
 
 # spec: PIPE-PAGES-R071.3
@@ -104,7 +154,7 @@ def test_the_digest_is_canonical_and_deterministic(tmp_path: Path) -> None:
     assert module.compute_digest(tree_a) == module.compute_digest(tree_a)
     # The record matches the sources, and check returns the digest.
     digest = module.compute_digest(tree_a)
-    (tree_a / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "video-0.1.0"}), encoding="utf-8")
+    (tree_a / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "film-0.1.0"}), encoding="utf-8")
     assert module.check(tree_a) == digest
 
 
@@ -113,7 +163,7 @@ def test_the_cli_passes_a_matching_tree(tmp_path: Path) -> None:
     module = _load_script()
     tree = _make_tree(tmp_path, digest=None)
     digest = module.compute_digest(tree)
-    (tree / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "video-0.1.0"}), encoding="utf-8")
+    (tree / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "film-0.1.0"}), encoding="utf-8")
     result = _run_cli(tree, "--check")
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == digest
@@ -124,7 +174,7 @@ def test_the_cli_refuses_a_stale_digest_and_a_missing_source(tmp_path: Path) -> 
     module = _load_script()
     tree = _make_tree(tmp_path, digest=None)
     digest = module.compute_digest(tree)
-    (tree / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "video-0.1.0"}), encoding="utf-8")
+    (tree / "digest.json").write_text(json.dumps({"digest": digest, "release_tag": "film-0.1.0"}), encoding="utf-8")
     # A scene edit makes the record stale.
     scene_path = tree / "scene.json"
     scene = json.loads(scene_path.read_text(encoding="utf-8"))
@@ -151,7 +201,16 @@ def test_the_cli_refuses_a_stale_digest_and_a_missing_source(tmp_path: Path) -> 
 def test_the_reference_doc_states_the_central_source_and_the_gates() -> None:
     text = REFERENCE.read_text(encoding="utf-8")
     assert "One central source" in text
-    for code in ("RETIRED_NAME", "JARGON", "UNGROUNDED", "DEAD_LINK", "EMPTY_FRAME", "CLIPPED", "OVERLAP", "HALF_FADED"):
+    for code in (
+        "RETIRED_NAME",
+        "JARGON",
+        "UNGROUNDED",
+        "DEAD_LINK",
+        "EMPTY_FRAME",
+        "CLIPPED",
+        "OVERLAP",
+        "HALF_FADED",
+    ):
         assert code in text, code
     assert "reviewer other than the author" in text
 
