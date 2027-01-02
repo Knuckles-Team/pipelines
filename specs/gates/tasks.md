@@ -465,3 +465,4 @@
 - [ ] T404 [US1] PIPE-GATES-R150.4 commit the meta-correctness journey: a planted regression fails the gate and a coverage hole refuses.
 - [ ] T405 [US1] PIPE-GATES-R150.5 add the eval_areas registry and the READY-ROW-EVAL-AREA check to the spec-standard gate.
 - [ ] T406 [US1] PIPE-GATES-R150.6 write the gate journey: merge, reuse, blocked regression and coverage refusal.
+- [ ] T916 [US1] PIPE-GATES-R151 Live uncommitted work parked in the patch cache fails the run: confirm the code against the row and bind its tests.

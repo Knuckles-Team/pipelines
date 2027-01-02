@@ -158,3 +158,5 @@ The per-connector children (PIPE-CONNSPEC-R101.1 and following) are the work ord
 - [x] T484 [US1] PIPE-CONNSPEC-R001.7 Keep a row SPECIFIED while its caller chain does not exist.
 - [ ] T485 [US1] PIPE-CONNSPEC-R001.8 Send a delivered row that nothing reaches back to SPECIFIED (`pipelines_hooks/specs/reopen.py`).
 - [ ] T481 PIPE-CONNSPEC-R202 The pinned prover toolchain moves to Lean 4.37.1.
+- [ ] T914 [US1] PIPE-CONNSPEC-R206 The spec graph tool reports the delivery frontier and the split proposals: confirm the code against the row and bind its tests.
+- [ ] T915 [US1] PIPE-CONNSPEC-R207 The spec graph tool applies one proposed split under the target repository's own checker: confirm the code against the row and bind its tests.
