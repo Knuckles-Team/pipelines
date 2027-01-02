@@ -1,7 +1,6 @@
 # Contract — eval-gate
 
 Provider: medulla MEDULLA-DECISION-ENGINE-R904.2
-Provider: meristem MERISTEM-RUN-R021.6
 Provider: arbora ARBORA-FLEET-R094.4
 Consumer: pipelines PIPE-GATES-R150.1
 Consumer: pipelines PIPE-GATES-R150.2
@@ -10,7 +9,7 @@ Consumer: pipelines PIPE-GATES-R150.2
 
 The gate consumes three received sources and computes nothing of their own. The engine's stored
 sample facts (`MEDULLA-DECISION-ENGINE-R904.2`) answer the per-sample verdicts and the pass@k
-reads over the frozen case sets; the harness suite reports (`MERISTEM-RUN-R021.6` grade events
+reads over the frozen case sets; the harness suite reports (grade events of the harness
 assembled by the host) answer the per-run grades of the in-run eval modes; the first-try reports
 (`ARBORA-FLEET-R094.4`, the `report.json` shape already bound by
 `contracts/mcp-first-try-report.md`) answer the release-side first-try rates. The gate reads the
@@ -41,7 +40,7 @@ copy of any source type.
 - `MEDULLA-DECISION-ENGINE-R904.2` <-> `PIPE-GATES-R150.2`: fixture sample facts below the floor
   with significance block the merge; `tests/test_eval_gate.py::test_a_significant_regression_blocks_the_merge`
   (planned).
-- `MERISTEM-RUN-R021.6` <-> `PIPE-GATES-R150.1`: a fixture suite report resolves as a case-set
+- The grade events of the harness <-> `PIPE-GATES-R150.1`: a fixture suite report resolves as a case-set
   reference of the configuration; the loader digests it into the verdict.
 - `ARBORA-FLEET-R094.4` <-> `PIPE-GATES-R150.1`: the `report.json` of a fixture first-try run
   resolves through the existing report contract; a missing report passes its own code through.
