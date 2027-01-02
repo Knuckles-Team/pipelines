@@ -458,3 +458,10 @@
   - Outcome: An unsettled tool that asks is accepted and listed.
   - Refusal triggers: DECLARED_READ_WRITES, WRITE_NOT_SERVED_DESTRUCTIVE, ENTRY_NAMES_NO_TOOL.
   - Accept: `pytest tests/hooks/test_connector_effects.py -q`.
+- [ ] T400 [US1] PIPE-GATES-R150 The CI eval gate: seeded, cached, significance-tested thresholds block the merge (rollup).
+- [ ] T401 [US1] PIPE-GATES-R150.1 commit the eval-gate configuration and its loader in the new pipelines_hooks/gates package; add EVAL_GATE_CONFIG_INVALID.
+- [ ] T402 [US1] PIPE-GATES-R150.2 build the seeded scoring with the two-proportion significance tests; add EVAL_GATE_REGRESSION, EVAL_GATE_UNDECIDABLE and EVAL_GATE_COVERAGE_INCOMPLETE.
+- [ ] T403 [US1] PIPE-GATES-R150.3 wire the gate result key into the R110 result reuse; record every reuse and pass the R110 refusals through.
+- [ ] T404 [US1] PIPE-GATES-R150.4 commit the meta-correctness journey: a planted regression fails the gate and a coverage hole refuses.
+- [ ] T405 [US1] PIPE-GATES-R150.5 add the eval_areas registry and the READY-ROW-EVAL-AREA check to the spec-standard gate.
+- [ ] T406 [US1] PIPE-GATES-R150.6 write the gate journey: merge, reuse, blocked regression and coverage refusal.
