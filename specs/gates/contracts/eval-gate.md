@@ -1,6 +1,6 @@
 # Contract — eval-gate
 
-Provider: medulla MEDULLA-DECISION-ENGINE-R904.2
+Provider: medulla MEDULLA-DECISION-ENGINE-R909
 Provider: arbora ARBORA-FLEET-R094.4
 Consumer: pipelines PIPE-GATES-R150.1
 Consumer: pipelines PIPE-GATES-R150.2
@@ -8,7 +8,7 @@ Consumer: pipelines PIPE-GATES-R150.2
 ## Wire shape
 
 The gate consumes three received sources and computes nothing of their own. The engine's stored
-sample facts (`MEDULLA-DECISION-ENGINE-R904.2`) answer the per-sample verdicts and the pass@k
+sample facts (`MEDULLA-DECISION-ENGINE-R909`) answer the per-sample verdicts and the pass@k
 reads over the frozen case sets; the harness suite reports (grade events of the harness
 assembled by the host) answer the per-run grades of the in-run eval modes; the first-try reports
 (`ARBORA-FLEET-R094.4`, the `report.json` shape already bound by
@@ -37,7 +37,7 @@ copy of any source type.
 
 ## Test vectors
 
-- `MEDULLA-DECISION-ENGINE-R904.2` <-> `PIPE-GATES-R150.2`: fixture sample facts below the floor
+- `MEDULLA-DECISION-ENGINE-R909` <-> `PIPE-GATES-R150.2`: fixture sample facts below the floor
   with significance block the merge; `tests/test_eval_gate.py::test_a_significant_regression_blocks_the_merge`
   (planned).
 - The grade events of the harness <-> `PIPE-GATES-R150.1`: a fixture suite report resolves as a case-set
